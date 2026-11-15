@@ -634,8 +634,6 @@ export const mt1Older: ExamQuestion[] = [
     },
     solution:
       'A quarta descreve o hipervisor. Containers partilham o kernel do host, ao contrário de VMs que podem executar kernels convidados. A correção antiga assinala também a primeira, mas esta formulação não distingue user space de kernel e não deve ser aprendida como independência do sistema operativo anfitrião.',
-    reasoning:
-      'A quarta descreve o hipervisor. Containers partilham o kernel do host, ao contrário de VMs que podem executar kernels convidados. A correção antiga assinala também a primeira, mas esta formulação não distingue user space de kernel e não deve ser aprendida como independência do sistema operativo anfitrião.',
     explanation: '/cadeiras/fsi/sistemas-seguros/#princípios-de-construção',
   },
   {
@@ -694,8 +692,6 @@ export const mt1Older: ExamQuestion[] = [
       ],
     },
     solution:
-      'As opções 1 e 2 estão duplicadas no original; a correção marca a primeira. Em Linux, `setuid(uid)` chamado com os privilégios apropriados altera RUID, EUID e saved UID, permitindo abandonar permanentemente o UID 0. `seteuid` permite uma redução temporária preservando o saved UID.',
-    reasoning:
       'As opções 1 e 2 estão duplicadas no original; a correção marca a primeira. Em Linux, `setuid(uid)` chamado com os privilégios apropriados altera RUID, EUID e saved UID, permitindo abandonar permanentemente o UID 0. `seteuid` permite uma redução temporária preservando o saved UID.',
     explanation: '/cadeiras/fsi/sistemas-seguros/#princípios-de-construção',
   },
@@ -797,8 +793,6 @@ export const mt1Older: ExamQuestion[] = [
       ],
     },
     solution:
-      'A correção antiga escolhe a terceira: o curso discute defesas para proteger armazenamento e arranque mesmo com acesso físico. Isto não significa que qualquer sistema operativo resista a qualquer acesso físico, nem que RAM e disco tenham as mesmas garantias. A validade depende do modelo de ameaça, cifragem, proteção de chaves e arranque verificado; hardware, bootloader ou software privilegiado comprometidos podem quebrar a confiança.',
-    reasoning:
       'A correção antiga escolhe a terceira: o curso discute defesas para proteger armazenamento e arranque mesmo com acesso físico. Isto não significa que qualquer sistema operativo resista a qualquer acesso físico, nem que RAM e disco tenham as mesmas garantias. A validade depende do modelo de ameaça, cifragem, proteção de chaves e arranque verificado; hardware, bootloader ou software privilegiado comprometidos podem quebrar a confiança.',
     explanation: '/cadeiras/fsi/sistemas-seguros/#princípios-de-construção',
   },
@@ -1028,8 +1022,6 @@ export const mt1Older: ExamQuestion[] = [
       ],
     },
     solution:
-      'A correção escolhe GET, opção 2. Contudo, a SOP não proíbe por si só todos os POST cross-origin: um formulário pode fazer um POST simples para outra origem. A distinção essencial é enviar versus ler a resposta ou manipular o DOM. As opções 1 e 4 violam a separação de origens; 2 é possível, e 3 depende do mecanismo e dos cabeçalhos, pelo que o enunciado não justifica uma única escolha universal.',
-    reasoning:
       'A correção escolhe GET, opção 2. Contudo, a SOP não proíbe por si só todos os POST cross-origin: um formulário pode fazer um POST simples para outra origem. A distinção essencial é enviar versus ler a resposta ou manipular o DOM. As opções 1 e 4 violam a separação de origens; 2 é possível, e 3 depende do mecanismo e dos cabeçalhos, pelo que o enunciado não justifica uma única escolha universal.',
     explanation:
       '/cadeiras/fsi/seguranca-web/#mesma-origem-não-significa-mesmo-site',
@@ -1554,8 +1546,6 @@ export const mt1Older: ExamQuestion[] = [
       ],
     },
     solution:
-      'A correção marca 0xFFBB0190. O intervalo copiado começa em 0xFFBB0030 e termina em 0xFFBB022F; o destino escolhido fica depois da posição do retorno e antes do shellcode. Saltar para o início do buffer faria a execução passar pelos bytes do endereço sobrescrito em 0xFFBB0090, que já não são NOPs. Sem especificar todos os bytes e o tamanho do shellcode, não se deve prometer sucesso para qualquer endereço no intervalo.',
-    reasoning:
       'A correção marca 0xFFBB0190. O intervalo copiado começa em 0xFFBB0030 e termina em 0xFFBB022F; o destino escolhido fica depois da posição do retorno e antes do shellcode. Saltar para o início do buffer faria a execução passar pelos bytes do endereço sobrescrito em 0xFFBB0090, que já não são NOPs. Sem especificar todos os bytes e o tamanho do shellcode, não se deve prometer sucesso para qualquer endereço no intervalo.',
     explanation: '/cadeiras/fsi/programacao-defensiva/#buffer-overflow',
   },
@@ -2327,8 +2317,6 @@ export const mt1Older: ExamQuestion[] = [
     },
     solution:
       'Por exemplo, roubar dados ou credenciais de muitos utilizadores e comprometer a cadeia de fornecimento para distribuir código malicioso aos clientes. Em cada caso, explica o ganho que o acesso ao servidor dá ao atacante.',
-    reasoning:
-      'Por exemplo, roubar dados ou credenciais de muitos utilizadores e comprometer a cadeia de fornecimento para distribuir código malicioso aos clientes. Em cada caso, explica o ganho que o acesso ao servidor dá ao atacante.',
     explanation:
       '/cadeiras/fsi/principios-seguranca/#modelo-binário-e-gestão-de-risco',
   },
@@ -2347,8 +2335,6 @@ export const mt1Older: ExamQuestion[] = [
       ],
     },
     solution:
-      'Os eixos representam probabilidade de ocorrência e gravidade do impacto. Cada célula cruza uma probabilidade com uma gravidade para classificar o risco. A matriz é qualitativa e não substitui dados sobre frequências e perdas.',
-    reasoning:
       'Os eixos representam probabilidade de ocorrência e gravidade do impacto. Cada célula cruza uma probabilidade com uma gravidade para classificar o risco. A matriz é qualitativa e não substitui dados sobre frequências e perdas.',
     explanation:
       '/cadeiras/fsi/principios-seguranca/#modelo-binário-e-gestão-de-risco',
@@ -2369,8 +2355,6 @@ export const mt1Older: ExamQuestion[] = [
     },
     solution:
       'a) Em x86, uma sequência de NOP antes do shellcode permite saltar para vários pontos e ainda chegar ao código, reduzindo a precisão necessária. b) Se a injeção usar uma função de strings C como strcpy, 0x00 termina a cópia e pode impedir que o resto do payload chegue à memória. O efeito do nulo depende do canal de entrada; não é uma proibição universal de código de máquina.',
-    reasoning:
-      'a) Em x86, uma sequência de NOP antes do shellcode permite saltar para vários pontos e ainda chegar ao código, reduzindo a precisão necessária. b) Se a injeção usar uma função de strings C como strcpy, 0x00 termina a cópia e pode impedir que o resto do payload chegue à memória. O efeito do nulo depende do canal de entrada; não é uma proibição universal de código de máquina.',
     explanation: '/cadeiras/fsi/programacao-defensiva/#buffer-overflow',
   },
   {
@@ -2388,8 +2372,6 @@ export const mt1Older: ExamQuestion[] = [
       ],
     },
     solution:
-      'a) No modelo simplificado com stack descendente e funções/gadgets que só consomem o retorno, coloca de endereços baixos para altos: &f1, &f2, &f3, &f4, &f5. Cada ret consome o endereço seguinte. b) É mais fácil passar argumentos à última função f5: depois de &f5 coloca um endereço de retorno final e os argumentos segundo a convenção de chamada na stack. Nas funções anteriores, os argumentos podem interferir com os retornos seguintes, exigindo gadgets de limpeza. Em ABIs com argumentos em registos, são necessários gadgets para carregar esses registos.',
-    reasoning:
       'a) No modelo simplificado com stack descendente e funções/gadgets que só consomem o retorno, coloca de endereços baixos para altos: &f1, &f2, &f3, &f4, &f5. Cada ret consome o endereço seguinte. b) É mais fácil passar argumentos à última função f5: depois de &f5 coloca um endereço de retorno final e os argumentos segundo a convenção de chamada na stack. Nas funções anteriores, os argumentos podem interferir com os retornos seguintes, exigindo gadgets de limpeza. Em ABIs com argumentos em registos, são necessários gadgets para carregar esses registos.',
     explanation: '/cadeiras/fsi/programacao-defensiva/#buffer-overflow',
   },
@@ -2409,8 +2391,6 @@ export const mt1Older: ExamQuestion[] = [
     },
     solution:
       'JIT traduz código para instruções nativas durante a execução. Se input do atacante influenciar os bytes gerados, pode colocar instruções úteis em memória executável e depois desviar a execução para elas, como em JIT spraying. O problema exige controlar geração e desvio; usar JIT não implica automaticamente uma vulnerabilidade.',
-    reasoning:
-      'JIT traduz código para instruções nativas durante a execução. Se input do atacante influenciar os bytes gerados, pode colocar instruções úteis em memória executável e depois desviar a execução para elas, como em JIT spraying. O problema exige controlar geração e desvio; usar JIT não implica automaticamente uma vulnerabilidade.',
     explanation: '/cadeiras/fsi/programacao-defensiva/#buffer-overflow',
   },
   {
@@ -2428,8 +2408,6 @@ export const mt1Older: ExamQuestion[] = [
       ],
     },
     solution:
-      'Uma fuga de informação pode revelar um endereço e permitir calcular outros deslocamentos no mesmo módulo. Tentativas repetidas podem ainda adivinhar endereços se a entropia for baixa e o serviço permitir novas tentativas. ROP também precisa de localizar gadgets; não elimina por si a necessidade de conhecer endereços.',
-    reasoning:
       'Uma fuga de informação pode revelar um endereço e permitir calcular outros deslocamentos no mesmo módulo. Tentativas repetidas podem ainda adivinhar endereços se a entropia for baixa e o serviço permitir novas tentativas. ROP também precisa de localizar gadgets; não elimina por si a necessidade de conhecer endereços.',
     explanation: '/cadeiras/fsi/programacao-defensiva/#buffer-overflow',
   },
@@ -2449,8 +2427,6 @@ export const mt1Older: ExamQuestion[] = [
     },
     solution:
       'No modelo de stack descendente, de endereços altos para baixos: parâmetros recebidos (5), frame/return address (4), canário (3), buffer (1), variáveis sensíveis como apontador para função (2) e cópia de parâmetros (6). Assim um overflow sequencial do buffer em direção a endereços maiores encontra o canário antes do retorno; os apontadores e cópias usados pela função ficam do outro lado do buffer. A ordem exata entre 2 e 6 pode variar. O canário não impede escritas arbitrárias nem protege automaticamente todos os dados.',
-    reasoning:
-      'No modelo de stack descendente, de endereços altos para baixos: parâmetros recebidos (5), frame/return address (4), canário (3), buffer (1), variáveis sensíveis como apontador para função (2) e cópia de parâmetros (6). Assim um overflow sequencial do buffer em direção a endereços maiores encontra o canário antes do retorno; os apontadores e cópias usados pela função ficam do outro lado do buffer. A ordem exata entre 2 e 6 pode variar. O canário não impede escritas arbitrárias nem protege automaticamente todos os dados.',
     explanation: '/cadeiras/fsi/programacao-defensiva/#buffer-overflow',
   },
   {
@@ -2468,8 +2444,6 @@ export const mt1Older: ExamQuestion[] = [
       ],
     },
     solution:
-      'É uma estrutura protegida que conserva endereços de retorno legítimos, em paralelo com a stack normal. Antes de retornar, compara o destino com a cópia. Pode detetar sobrescrita do retorno e cadeias ROP que dependem dessa sobrescrita. A proteção exige que o atacante não consiga modificar também a shadow stack e não cobre todos os desvios por apontadores de função.',
-    reasoning:
       'É uma estrutura protegida que conserva endereços de retorno legítimos, em paralelo com a stack normal. Antes de retornar, compara o destino com a cópia. Pode detetar sobrescrita do retorno e cadeias ROP que dependem dessa sobrescrita. A proteção exige que o atacante não consiga modificar também a shadow stack e não cobre todos os desvios por apontadores de função.',
     explanation: '/cadeiras/fsi/programacao-defensiva/#buffer-overflow',
   },
@@ -2489,8 +2463,6 @@ export const mt1Older: ExamQuestion[] = [
     },
     solution:
       'O acesso é negado salvo autorização explícita. Por exemplo, um novo endpoint administrativo começa por recusar todos os utilizadores e só permite a operação após verificar o papel necessário. Uma falha a carregar a política deve manter a negação, em vez de abrir o acesso.',
-    reasoning:
-      'O acesso é negado salvo autorização explícita. Por exemplo, um novo endpoint administrativo começa por recusar todos os utilizadores e só permite a operação após verificar o papel necessário. Uma falha a carregar a política deve manter a negação, em vez de abrir o acesso.',
     explanation: '/cadeiras/fsi/sistemas-seguros/#princípios-de-construção',
   },
   {
@@ -2508,8 +2480,6 @@ export const mt1Older: ExamQuestion[] = [
       ],
     },
     solution:
-      'Positivo: junto de cada recurso, é fácil consultar e alterar quem pode aceder-lhe. Negativo: descobrir ou revogar todos os acessos de um utilizador pode exigir percorrer muitas ACLs, criando trabalho de gestão e risco de entradas esquecidas.',
-    reasoning:
       'Positivo: junto de cada recurso, é fácil consultar e alterar quem pode aceder-lhe. Negativo: descobrir ou revogar todos os acessos de um utilizador pode exigir percorrer muitas ACLs, criando trabalho de gestão e risco de entradas esquecidas.',
     explanation: '/cadeiras/fsi/sistemas-seguros/#princípios-de-construção',
   },
@@ -2529,8 +2499,6 @@ export const mt1Older: ExamQuestion[] = [
     },
     solution:
       '1. O processo solicita operações privilegiadas através de chamadas de sistema; o kernel valida argumentos e permissões antes de as executar. 2. Espaços virtuais e permissões de páginas impedem um processo de aceder à memória de outro. O enunciado agrupa isto com fault isolation, mas a memória virtual Linux usa suporte de hardware MMU; SFI em sentido estrito insere verificações ou reescreve código em software.',
-    reasoning:
-      '1. O processo solicita operações privilegiadas através de chamadas de sistema; o kernel valida argumentos e permissões antes de as executar. 2. Espaços virtuais e permissões de páginas impedem um processo de aceder à memória de outro. O enunciado agrupa isto com fault isolation, mas a memória virtual Linux usa suporte de hardware MMU; SFI em sentido estrito insere verificações ou reescreve código em software.',
     explanation: '/cadeiras/fsi/sistemas-seguros/#princípios-de-construção',
   },
   {
@@ -2548,8 +2516,6 @@ export const mt1Older: ExamQuestion[] = [
       ],
     },
     solution:
-      'Por exemplo, páginas de dados do kernel podem ser não executáveis e páginas de código não graváveis, aplicando W^X. Isto reduz o que um erro no kernel permite fazer e segue privilégio mínimo e defesa em profundidade. O facto de executar em kernel mode não exige que todas as páginas tenham todas as permissões.',
-    reasoning:
       'Por exemplo, páginas de dados do kernel podem ser não executáveis e páginas de código não graváveis, aplicando W^X. Isto reduz o que um erro no kernel permite fazer e segue privilégio mínimo e defesa em profundidade. O facto de executar em kernel mode não exige que todas as páginas tenham todas as permissões.',
     explanation: '/cadeiras/fsi/sistemas-seguros/#princípios-de-construção',
   },
@@ -2569,8 +2535,6 @@ export const mt1Older: ExamQuestion[] = [
     },
     solution:
       'Nas permissões Unix, o proprietário pode conceder ou retirar acessos ao seu ficheiro, dentro das regras do sistema: é DAC. Em MAC, uma política central imposta pelo sistema restringe acessos e o proprietário não a pode ultrapassar simplesmente mudando permissões.',
-    reasoning:
-      'Nas permissões Unix, o proprietário pode conceder ou retirar acessos ao seu ficheiro, dentro das regras do sistema: é DAC. Em MAC, uma política central imposta pelo sistema restringe acessos e o proprietário não a pode ultrapassar simplesmente mudando permissões.',
     explanation: '/cadeiras/fsi/sistemas-seguros/#princípios-de-construção',
   },
   {
@@ -2588,8 +2552,6 @@ export const mt1Older: ExamQuestion[] = [
       ],
     },
     solution:
-      '1. Numa análise de malware, ocultar a VM evita que o programa suspenda o comportamento malicioso para enganar o analista. 2. Num programa cooperante, detetar a VM permite usar drivers paravirtualizados ou ajustar temporizadores e recursos ao ambiente. O benefício depende do objetivo; transparência completa não é garantida.',
-    reasoning:
       '1. Numa análise de malware, ocultar a VM evita que o programa suspenda o comportamento malicioso para enganar o analista. 2. Num programa cooperante, detetar a VM permite usar drivers paravirtualizados ou ajustar temporizadores e recursos ao ambiente. O benefício depende do objetivo; transparência completa não é garantida.',
     explanation: '/cadeiras/fsi/sistemas-seguros/#princípios-de-construção',
   },
@@ -2734,8 +2696,6 @@ export const mt1Older: ExamQuestion[] = [
     },
     solution:
       'A correção da prova escolhe a quarta no contraste didático entre servidores e máquinas de utilizadores. Contudo, servidores também podem integrar botnets; não é uma impossibilidade técnica. As três primeiras motivam diretamente o acesso a um serviço usado por muitos clientes, enquanto botnets são frequentemente discutidas como exploração de muitas máquinas finais.',
-    reasoning:
-      'A correção da prova escolhe a quarta no contraste didático entre servidores e máquinas de utilizadores. Contudo, servidores também podem integrar botnets; não é uma impossibilidade técnica. As três primeiras motivam diretamente o acesso a um serviço usado por muitos clientes, enquanto botnets são frequentemente discutidas como exploração de muitas máquinas finais.',
     explanation:
       '/cadeiras/fsi/principios-seguranca/#modelo-binário-e-gestão-de-risco',
   },
@@ -2877,8 +2837,6 @@ export const mt1Older: ExamQuestion[] = [
       ],
     },
     solution:
-      'A correção escolhe todas. A fuga de endereços remove a incerteza e tentativas repetidas podem vencer entropia insuficiente. ROP só ajuda se os gadgets forem localizados, por exemplo num módulo não aleatorizado ou após uma fuga; não é, isoladamente, uma forma universal de contornar ASLR.',
-    reasoning:
       'A correção escolhe todas. A fuga de endereços remove a incerteza e tentativas repetidas podem vencer entropia insuficiente. ROP só ajuda se os gadgets forem localizados, por exemplo num módulo não aleatorizado ou após uma fuga; não é, isoladamente, uma forma universal de contornar ASLR.',
     explanation: '/cadeiras/fsi/programacao-defensiva/#buffer-overflow',
   },
@@ -3188,8 +3146,6 @@ export const mt1Older: ExamQuestion[] = [
     },
     solution:
       'A correção escolhe a terceira. O mecanismo descrito é memória virtual com tradução e verificação de permissões pela MMU. O curso usa aqui fault isolation em sentido amplo; software fault isolation em sentido estrito usa instrumentação de código. System call interposition controla operações na fronteira do kernel, não as traduções de cada acesso de memória.',
-    reasoning:
-      'A correção escolhe a terceira. O mecanismo descrito é memória virtual com tradução e verificação de permissões pela MMU. O curso usa aqui fault isolation em sentido amplo; software fault isolation em sentido estrito usa instrumentação de código. System call interposition controla operações na fronteira do kernel, não as traduções de cada acesso de memória.',
     explanation: '/cadeiras/fsi/sistemas-seguros/#princípios-de-construção',
   },
   {
@@ -3249,8 +3205,6 @@ export const mt1Older: ExamQuestion[] = [
       ],
     },
     solution:
-      'A correção antiga escolhe a segunda, interpretando transparentemente como indistinguível de hardware real. VMs podem executar software sem alterações, mas não garantem invisibilidade: diferenças de hardware e temporização podem revelar o ambiente. Root convidado não dá automaticamente root no host, embora uma vulnerabilidade no hipervisor possa permitir escape.',
-    reasoning:
       'A correção antiga escolhe a segunda, interpretando transparentemente como indistinguível de hardware real. VMs podem executar software sem alterações, mas não garantem invisibilidade: diferenças de hardware e temporização podem revelar o ambiente. Root convidado não dá automaticamente root no host, embora uma vulnerabilidade no hipervisor possa permitir escape.',
     explanation: '/cadeiras/fsi/sistemas-seguros/#princípios-de-construção',
   },
@@ -3480,8 +3434,6 @@ export const mt1Older: ExamQuestion[] = [
       ],
     },
     solution:
-      'A correção escolhe a primeira, assumindo uma política restritiva com script-src ou default-src e sem unsafe-inline, nonce ou hash que autorize o script. Não existe uma política protetora universal só por enviar um cabeçalho CSP. DOM XSS ocorre no cliente, stored XSS também pode ser limitado por CSP, e SRI não é requisito universal para impedir reflected XSS.',
-    reasoning:
       'A correção escolhe a primeira, assumindo uma política restritiva com script-src ou default-src e sem unsafe-inline, nonce ou hash que autorize o script. Não existe uma política protetora universal só por enviar um cabeçalho CSP. DOM XSS ocorre no cliente, stored XSS também pode ser limitado por CSP, e SRI não é requisito universal para impedir reflected XSS.',
     explanation:
       '/cadeiras/fsi/seguranca-web/#mesma-origem-não-significa-mesmo-site',

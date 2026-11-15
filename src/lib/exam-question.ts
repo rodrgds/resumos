@@ -46,7 +46,8 @@ export interface ExamQuestion {
   answer: ExamAnswer;
   /** Markdown for non-code answers; source code for code answers. */
   solution: string;
-  reasoning: string;
+  /** Additional reasoning when it is not already included in the solution. */
+  reasoning?: string;
   explanation?: string;
   revision?: number;
   hint?: string;

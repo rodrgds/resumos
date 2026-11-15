@@ -1,5 +1,30 @@
 import { expect, test } from '@playwright/test';
 
+for (const bank of ['mt1', 'mt2']) {
+  test(`FSI ${bank} solutions do not repeat explanation paragraphs`, async ({
+    page,
+  }) => {
+    await page.goto(`/cadeiras/fsi/exercicios-${bank}/`);
+    await expect(page.locator('[data-exercise]')).toHaveCount(
+      bank === 'mt1' ? 189 : 190,
+    );
+    const duplicates = await page
+      .locator('[data-exercise]')
+      .evaluateAll((exercises) =>
+        exercises.flatMap((exercise) => {
+          const paragraphs = Array.from(
+            exercise.querySelectorAll('[data-solution] p'),
+            (paragraph) => paragraph.textContent?.replace(/\s+/g, ' ').trim(),
+          ).filter(Boolean);
+          return paragraphs.length !== new Set(paragraphs).size
+            ? [exercise.id]
+            : [];
+        }),
+      );
+    expect(duplicates).toEqual([]);
+  });
+}
+
 test('an old-exam bank renders its questions and worked solution', async ({
   page,
 }) => {

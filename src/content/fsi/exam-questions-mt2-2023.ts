@@ -92,8 +92,6 @@ export const mt2Of2023: ExamQuestion[] = [
       'The non-repudiation property is important in the context of message authentication. When using public-key encryption and signatures, what should you do to guarantee this property?\n\n- **A.** Sign the plaintext.\n- **B.** Sign the ciphertext.\n- **C.** Sign the plaintext and the ciphertext.\n- **D.** Encryption should never be used when this property is needed.\n\nCompare the alternatives and justify your answer.',
     solution:
       'Assinar o plaintext liga a assinatura ao conteúdo legível que se pretende atribuir ao signatário. Assinar apenas ciphertext atribui os bytes cifrados, sem por si provar qual a mensagem. A chave A é a construção mínima pretendida; assinar ambos também inclui uma assinatura do plaintext e não é incompatível com esse objetivo.',
-    reasoning:
-      'Assinar o plaintext liga a assinatura ao conteúdo legível que se pretende atribuir ao signatário. Assinar apenas ciphertext atribui os bytes cifrados, sem por si provar qual a mensagem. A chave A é a construção mínima pretendida; assinar ambos também inclui uma assinatura do plaintext e não é incompatível com esse objetivo.',
     explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
     answer: {
       kind: 'self',
@@ -565,8 +563,6 @@ export const mt2Of2023: ExamQuestion[] = [
       'Which of the following is correct in the context of certificate chains?\n\n- **A.** A certificate chain may be formed by two certificates: an end-user certificate and an intermediate certification authority certificate.\n- **B.** A certificate chain may include many certificates that do not belong to certification authorities.\n- **C.** A certificate chain can be formed by three certificates: an end-user certificate, an intermediate certification authority certificate and a root certification authority certificate.\n- **D.** A certificate chain includes all trusted root certificates.\n\nCompare the alternatives and justify your answer.',
     solution:
       'C é o caminho completo até à trust anchor. Porém A pode descrever a cadeia transmitida pelo servidor, que normalmente omite a raiz já confiada. A chave C pressupõe uma cadeia completa, não apenas a lista enviada no handshake. D confunde uma cadeia com todo o repositório de raízes.',
-    reasoning:
-      'C é o caminho completo até à trust anchor. Porém A pode descrever a cadeia transmitida pelo servidor, que normalmente omite a raiz já confiada. A chave C pressupõe uma cadeia completa, não apenas a lista enviada no handshake. D confunde uma cadeia com todo o repositório de raízes.',
     explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
     answer: {
       kind: 'self',
@@ -872,8 +868,6 @@ export const mt2Of2023: ExamQuestion[] = [
       'Mechanisms such as firewalls and proxies permit protecting machines connected in a network. Which of the following statements is not not true?\n\n- **A.** A proxy is oriented to specific protocols.\n- **B.** A local firewall may include filters for specific applications.\n- **C.** A network firewall controls external accesses using specific proxies.\n- **D.** A firewall is oriented to packets.\n\nCompare the alternatives and justify your answer.',
     solution:
       'A prova tem uma dupla negação e a chave C procura a afirmação falsa: uma firewall de rede não precisa de usar proxies específicos. Filtra tráfego por regras; um proxy termina e interpreta um protocolo. Produtos modernos podem combinar funções, mas não tornam C uma definição geral.',
-    reasoning:
-      'A prova tem uma dupla negação e a chave C procura a afirmação falsa: uma firewall de rede não precisa de usar proxies específicos. Filtra tráfego por regras; um proxy termina e interpreta um protocolo. Produtos modernos podem combinar funções, mas não tornam C uma definição geral.',
     explanation: '/cadeiras/fsi/seguranca-redes/#tls-ssh-e-ipsec',
     answer: {
       kind: 'self',
@@ -930,8 +924,6 @@ export const mt2Of2023: ExamQuestion[] = [
     prompt:
       'One of the most basic network attacks is the so-called wiretapping. Which of the following statements is not true?\n\n- **A.** It permits Denial of Service of a communication channel.\n- **B.** It is typically at the level of the physical/logical layer.\n- **C.** It does not permit modifying packets in a network.\n- **D.** It permits eavesdropping/sending packets in a network.\n\nCompare the alternatives and justify your answer.',
     solution:
-      'A chave C usa wiretapping no sentido amplo de acesso ao meio: um atacante ativo pode observar, injetar, alterar ou interromper tráfego. Escuta passiva, num sentido mais restrito do termo, só observa e não altera pacotes. A distinção ativo/passivo é necessária para interpretar as alternativas.',
-    reasoning:
       'A chave C usa wiretapping no sentido amplo de acesso ao meio: um atacante ativo pode observar, injetar, alterar ou interromper tráfego. Escuta passiva, num sentido mais restrito do termo, só observa e não altera pacotes. A distinção ativo/passivo é necessária para interpretar as alternativas.',
     explanation: '/cadeiras/fsi/seguranca-redes/#tls-ssh-e-ipsec',
     answer: {
@@ -1115,8 +1107,6 @@ export const mt2Of2023: ExamQuestion[] = [
     prompt:
       'When a Certification Authority is corrupted in a TLS/HTTPS connection:\n\n- **A.** All the security of past sessions is potentially lost.\n- **B.** Attacker won’t be able to decrypt future messages.\n- **C.** It is only problematic for versions prior to TLS 1.3.\n- **D.** It will allow Man-in-the-Middle attacks.\n\nCompare the alternatives and justify your answer.',
     solution:
-      'A chave fornecida assinala A, mas comprometer só a CA permite emitir certificados fraudulentos, não recupera chaves de sessões anteriores. D é o risco correto: um atacante ativo pode personificar o servidor se o cliente aceitar a CA e o certificado fraudulento. PFS protege o passado mesmo perante compromisso posterior de chaves de autenticação.',
-    reasoning:
       'A chave fornecida assinala A, mas comprometer só a CA permite emitir certificados fraudulentos, não recupera chaves de sessões anteriores. D é o risco correto: um atacante ativo pode personificar o servidor se o cliente aceitar a CA e o certificado fraudulento. PFS protege o passado mesmo perante compromisso posterior de chaves de autenticação.',
     explanation: '/cadeiras/fsi/seguranca-redes/#tls-ssh-e-ipsec',
     answer: {

@@ -75,11 +75,18 @@ for (const target of targets) {
       } else {
         seen.set(question.id, relative);
       }
-      for (const field of ['title', 'prompt', 'solution', 'reasoning']) {
+      for (const field of ['title', 'prompt', 'solution']) {
         if (typeof question[field] !== 'string' || !question[field].trim()) {
           console.error(`${where}: missing ${field}.`);
           failed = true;
         }
+      }
+      if (
+        question.reasoning !== undefined &&
+        typeof question.reasoning !== 'string'
+      ) {
+        console.error(`${where}: reasoning must be a string when provided.`);
+        failed = true;
       }
       if (
         question.explanation !== undefined &&

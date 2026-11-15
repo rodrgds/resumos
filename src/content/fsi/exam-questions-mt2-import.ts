@@ -1199,8 +1199,6 @@ export const mt2Imported: ExamQuestion[] = [
     },
     solution:
       'Enviar a chave permite a qualquer observador fabricar outro par mensagem/MAC. A mensagem também está em claro: A e B descrevem ambas falhas reais, embora A destaque a perda de integridade.',
-    reasoning:
-      'Enviar a chave permite a qualquer observador fabricar outro par mensagem/MAC. A mensagem também está em claro: A e B descrevem ambas falhas reais, embora A destaque a perda de integridade.',
     explanation: '/cadeiras/fsi/criptografia/#escolher-a-primitiva',
     revision: 2,
   },
@@ -1260,8 +1258,6 @@ export const mt2Imported: ExamQuestion[] = [
       ],
     },
     solution:
-      'Como c1 XOR c2 = m1 XOR m2, um resultado só com uns implica que os bits diferem em todas as posições. A opção que diz apenas m1 diferente de m2 também é verdadeira, mas menos precisa.',
-    reasoning:
       'Como c1 XOR c2 = m1 XOR m2, um resultado só com uns implica que os bits diferem em todas as posições. A opção que diz apenas m1 diferente de m2 também é verdadeira, mas menos precisa.',
     explanation: '/cadeiras/fsi/modos-protocolos/#ecb-cbc-e-ctr',
     revision: 2,
@@ -2301,8 +2297,6 @@ export const mt2Imported: ExamQuestion[] = [
     },
     solution:
       'A grelha da prova assinala A, mas a taxa base exige controlar sobretudo os falsos positivos: como o tráfego benigno é muito mais frequente, uma pequena fração dele pode gerar mais alertas do que os ataques reais. Isso corresponde a B, uma taxa de verdadeiros negativos muito elevada. A taxa de verdadeiros positivos também importa, mas não resolve por si só este problema. Por exemplo, com 10 ataques em 10 000 eventos, detetar os 10 ataques e sinalizar 1% dos 9990 eventos benignos produz cerca de 100 falsos alertas.',
-    reasoning:
-      'A grelha da prova assinala A, mas a taxa base exige controlar sobretudo os falsos positivos: como o tráfego benigno é muito mais frequente, uma pequena fração dele pode gerar mais alertas do que os ataques reais. Isso corresponde a B, uma taxa de verdadeiros negativos muito elevada. A taxa de verdadeiros positivos também importa, mas não resolve por si só este problema. Por exemplo, com 10 ataques em 10 000 eventos, detetar os 10 ataques e sinalizar 1% dos 9990 eventos benignos produz cerca de 100 falsos alertas.',
     explanation: '/cadeiras/fsi/seguranca-redes/#firewalls-e-deteção',
     revision: 2,
   },
@@ -2448,8 +2442,6 @@ export const mt2Imported: ExamQuestion[] = [
       ],
     },
     solution:
-      'Cada chave deve ter a mesma probabilidade. Bits equilibrados são uma consequência necessária, mas não suficiente: também é preciso excluir correlações entre bits.',
-    reasoning:
       'Cada chave deve ter a mesma probabilidade. Bits equilibrados são uma consequência necessária, mas não suficiente: também é preciso excluir correlações entre bits.',
     explanation:
       '/cadeiras/fsi/criptografia/#aleatoriedade-e-bits-de-segurança',
@@ -3234,8 +3226,6 @@ export const mt2Imported: ExamQuestion[] = [
     },
     solution:
       'O mecanismo esgota ligações TCP semiabertas com SYNs. A alternativa que fala em TLS tem uma gralha: o protocolo visado é TCP, não TLS. Nenhuma opção está literalmente correta.',
-    reasoning:
-      'O mecanismo esgota ligações TCP semiabertas com SYNs. A alternativa que fala em TLS tem uma gralha: o protocolo visado é TCP, não TLS. Nenhuma opção está literalmente correta.',
     explanation: '/cadeiras/fsi/seguranca-redes/#dos-syn-flood-e-amplificação',
     revision: 2,
   },
@@ -4015,8 +4005,6 @@ export const mt2Imported: ExamQuestion[] = [
       ],
     },
     solution:
-      'O salt impede reutilizar tabelas pré-computadas, mas não impede testar palavras-passe offline por conta. Nenhuma opção é rigorosa: C parece referir-se apenas ao uso de dicionários pré-computados.',
-    reasoning:
       'O salt impede reutilizar tabelas pré-computadas, mas não impede testar palavras-passe offline por conta. Nenhuma opção é rigorosa: C parece referir-se apenas ao uso de dicionários pré-computados.',
     explanation: '/cadeiras/fsi/seguranca-web/#autenticação-e-palavras-passe',
     revision: 2,

@@ -10,8 +10,6 @@ export const mt1Recent: ExamQuestion[] = [
       'A zero-day attack is devastating because it:\n\n- **A.** Explores an unknown vulnerability.\n- **B.** Explores a recently published but not yet fixed vulnerability.\n- **C.** Does not require any user intervention, also known as zero-click.\n- **D.** Explores calendar issues during leap years.\n\nCompare the alternatives and justify your answer.',
     solution:
       'A chave aceita A e B: uma falha desconhecida ou sem correção pode permitir um ataque zero-day. Zero-click é ausência de interação, uma propriedade diferente.',
-    reasoning:
-      'A chave aceita A e B: uma falha desconhecida ou sem correção pode permitir um ataque zero-day. Zero-click é ausência de interação, uma propriedade diferente.',
     explanation:
       '/cadeiras/fsi/principios-seguranca/#ativo-ameaça-e-vulnerabilidade',
     answer: {
@@ -362,8 +360,6 @@ export const mt1Recent: ExamQuestion[] = [
       'In the semantics of the C language, unsafe behavior includes:\n\n- **A.** Accessing an invalid memory region.\n- **B.** Optimization that eliminates dead code.\n- **C.** All the options are true.\n- **D.** Overflows in bounded integer arithmetic.\n\nCompare the alternatives and justify your answer.',
     solution:
       'A é inequívoca. D depende do tipo: overflow signed é indefinido, mas unsigned tem wrap-around definido. A chave marca A; a formulação não permite rejeitar D sem fixar o tipo. Eliminar código morto não é, por si, um erro.',
-    reasoning:
-      'A é inequívoca. D depende do tipo: overflow signed é indefinido, mas unsigned tem wrap-around definido. A chave marca A; a formulação não permite rejeitar D sem fixar o tipo. Eliminar código morto não é, por si, um erro.',
     explanation: '/cadeiras/fsi/programacao-defensiva/#outros-erros-de-memória',
     answer: {
       kind: 'self',
@@ -422,8 +418,6 @@ export const mt1Recent: ExamQuestion[] = [
       'Remember the code from the Buffer Overflow Attack Lab. Assume that strlen(str)=516 and that the shellcode has 20 bytes. Consider an architecture where addresses are aligned with multiples of 4 bytes. Which of the following input strings would yield a successful attack? \n\n```c\nint bof(char *str) {\n  char buffer[100];\n  strcpy(buffer, str);\n  return 1;\n}\n```\n\n- **A.** Place the shellcode at all 20-byte positions from 20 to 80, write 0x90 to all 4-byte positions from 0 to 16, and write &buffer to all 4-byte positions from 100 to 512.\n- **B.** Place the shellcode at str[400] and write &buffer+400 to all 4-byte positions from 100 to 396.\n- **C.** All the options are correct.\n- **D.** Place the shellcode at str[496], write 0x90 to all 4-byte positions from 0 to 100, and write &buffer+496 to all 4-byte positions from 100 to 492.\n\nCompare the alternatives and justify your answer.',
     solution:
       'A chave C pressupõe o layout e proteções desativadas do laboratório: A salta para um NOP sled, B e D para shellcode. O enunciado não fixa a posição do retorno; sem garantir que está no intervalo sobrescrito, nem todas têm sucesso garantido.',
-    reasoning:
-      'A chave C pressupõe o layout e proteções desativadas do laboratório: A salta para um NOP sled, B e D para shellcode. O enunciado não fixa a posição do retorno; sem garantir que está no intervalo sobrescrito, nem todas têm sucesso garantido.',
     explanation: '/cadeiras/fsi/programacao-defensiva/#outros-erros-de-memória',
     answer: {
       kind: 'self',
@@ -440,8 +434,6 @@ export const mt1Recent: ExamQuestion[] = [
     prompt:
       'A stack buffer overflow of 1 byte, known as off-by-1, will never directly allow to change:\n\n- **A.** A stack canary.\n- **B.** A local variable.\n- **C.** A return address.\n- **D.** A frame pointer.\n\nCompare the alternatives and justify your answer.',
     solution:
-      'No layout do laboratório, um byte após o buffer pode alcançar uma variável, canário ou frame pointer, mas não o retorno além desses campos. A chave C depende desse layout; não é regra universal.',
-    reasoning:
       'No layout do laboratório, um byte após o buffer pode alcançar uma variável, canário ou frame pointer, mas não o retorno além desses campos. A chave C depende desse layout; não é regra universal.',
     explanation: '/cadeiras/fsi/programacao-defensiva/#outros-erros-de-memória',
     answer: {
@@ -877,8 +869,6 @@ export const mt1Recent: ExamQuestion[] = [
     prompt:
       'According to the default Same Origin Policy (SOP):\n\n- **A.** Javascript in origin A can make POST requests to origin B.\n- **B.** A page in origin A cannot send messages to a sub-frame in origin B.\n- **C.** A page in origin A can make POST requests to origin B.\n- **D.** Javascript in origin A cannot download scripts from origin B.\n\nCompare the alternatives and justify your answer.',
     solution:
-      'C é a pretendida, pois um formulário pode enviar POST cross-origin. A também pode ser verdadeira para fetch simples. SOP restringe sobretudo a leitura; preflight só é exigido em pedidos não simples. postMessage comunica entre frames.',
-    reasoning:
       'C é a pretendida, pois um formulário pode enviar POST cross-origin. A também pode ser verdadeira para fetch simples. SOP restringe sobretudo a leitura; preflight só é exigido em pedidos não simples. postMessage comunica entre frames.',
     explanation:
       '/cadeiras/fsi/seguranca-web/#mesma-origem-não-significa-mesmo-site',
@@ -1727,8 +1717,6 @@ export const mt1Recent: ExamQuestion[] = [
       'Remember the Environment Variable and Set-UID Program Lab. We have experimented with environment variables and processes. Which of the following sentences is true?\n\n- **A.** The execve function calls a shell function with a programmer-supplied environment.\n- **B.** The system function calls a shell function with the environment loaded from ∼/.bashrc.\n- **C.** The system function forks a process before calling a shell function with an empty environment.\n- **D.** The execve function calls a shell function with the environment of the calling process.\n\nCompare the alternatives and justify your answer.',
     solution:
       'A chave marca A, mas execve substitui a imagem pelo executável indicado com argv e envp fornecidos. Só invoca shell se esse for o executável escolhido. system usa ambiente herdado, não necessariamente ~/.bashrc nem ambiente vazio. Nenhuma alternativa é verdadeira como regra geral.',
-    reasoning:
-      'A chave marca A, mas execve substitui a imagem pelo executável indicado com argv e envp fornecidos. Só invoca shell se esse for o executável escolhido. system usa ambiente herdado, não necessariamente ~/.bashrc nem ambiente vazio. Nenhuma alternativa é verdadeira como regra geral.',
     explanation: '/cadeiras/fsi/sistemas-seguros/#princípios-de-construção',
     answer: {
       kind: 'self',
@@ -1995,8 +1983,6 @@ export const mt1Recent: ExamQuestion[] = [
       'Does the client always need to communicate with the web server for a successful XSS attack?\n\n- **A.** No, because in a DOM XSS attack the browser automatically interprets the request’s parameters.\n- **B.** Yes, because the browser will store the request, but only execute eventual malicious payloads when it processes the response.\n- **C.** Yes, because the malicious JavaScript needs to be provided by the server.\n- **D.** No, because the browser may interpret JavaScript code injected in parameters before sending the request.\n\nCompare the alternatives and justify your answer.',
     solution:
       'A chave marca B, mas uma página já carregada pode ler um fragmento URL e passá-lo a um sink inseguro sem novo pedido. D exprime essa possibilidade. A é imprecisa: é preciso código vulnerável, não interpretação automática de todos os parâmetros.',
-    reasoning:
-      'A chave marca B, mas uma página já carregada pode ler um fragmento URL e passá-lo a um sink inseguro sem novo pedido. D exprime essa possibilidade. A é imprecisa: é preciso código vulnerável, não interpretação automática de todos os parâmetros.',
     explanation:
       '/cadeiras/fsi/seguranca-web/#mesma-origem-não-significa-mesmo-site',
     answer: {
@@ -2058,8 +2044,6 @@ export const mt1Recent: ExamQuestion[] = [
       'According to the default Same Origin Policy (SOP), the web browser shall:\n\n- **A.** Always disallow inline JavaScript scripts.\n- **B.** Never download inline JavaScript scripts.\n- **C.** Accept HTTP GET cross-origin requests arising from HTML but reject AJAX POST cross-origin requests coming from JavaScript.\n- **D.** Reject HTTP POST cross-origin requests arising from HTML and accept AJAX GET cross-origin requests coming from JavaScript.\n\nCompare the alternatives and justify your answer.',
     solution:
       'A chave C usa o modelo simplificado da prova. Um fetch POST simples pode ser enviado sem preflight; o que permanece bloqueado sem CORS é a leitura. POST HTML também pode ser enviado cross-origin.',
-    reasoning:
-      'A chave C usa o modelo simplificado da prova. Um fetch POST simples pode ser enviado sem preflight; o que permanece bloqueado sem CORS é a leitura. POST HTML também pode ser enviado cross-origin.',
     explanation:
       '/cadeiras/fsi/seguranca-web/#mesma-origem-não-significa-mesmo-site',
     answer: {
@@ -2119,8 +2103,6 @@ export const mt1Recent: ExamQuestion[] = [
     prompt:
       'A malicious webpage contains the following code. If a user is logged in, the url will redirect to the Medium logo image, otherwise to the Medium login page which is not an image and trigger an error. Which countermeasure could never be used to mitigate this attack? \n\n```html\n<img src="https://medium.com/m/login-redirect?redirectUrl=https%3A%2F%2Fmedium.com%2Ffavicon.ico"\n  onerror="alert(\'Not logged in\')" onload="alert(\'logged in\')">\n```\n\n- **A.** The Medium server defining SameSite=Strict cookies.\n- **B.** The browser setting the request’s Referrer and Origin headers.\n- **C.** The Medium server defining CSRF tokens on the login page.\n- **D.** The browser defining Sec-Fetch-Site=same-origin in the request.\n\nCompare the alternatives and justify your answer.',
     solution:
-      'A chave C: um token só no login não altera o endpoint observado pela imagem. D é mal formulada: um navegador correto não marca um pedido cross-site como same-origin. SameSite e políticas de contexto podem bloquear a fuga.',
-    reasoning:
       'A chave C: um token só no login não altera o endpoint observado pela imagem. D é mal formulada: um navegador correto não marca um pedido cross-site como same-origin. SameSite e políticas de contexto podem bloquear a fuga.',
     explanation:
       '/cadeiras/fsi/seguranca-web/#mesma-origem-não-significa-mesmo-site',
@@ -2308,8 +2290,6 @@ export const mt1Recent: ExamQuestion[] = [
     prompt:
       'There are various countermeasures to avoid attackers from usurping control of an application. Which of these statements is not true?\n\n- **A.** Memory tagging checks in hardware that pointers to allocated memory regions do not overflow.\n- **B.** Position-independent executables ensure that the relative positions of generated code can be randomised on each execution.\n- **C.** A shadow stack keeps copies of control structures and checks at program run-time that the original stack has not been compromised.\n- **D.** Control-flow integrity enforces that direct calls to system calls in the program follow a pre-determined control-flow graph.\n\nCompare the alternatives and justify your answer.',
     solution:
-      'A chave assinala D: CFI verifica transferências de controlo, sobretudo indiretas, não apenas chamadas diretas de system calls. Há imprecisões adicionais: PIE permite relocalizar a imagem, não aleatoriza necessariamente posições relativas internas; tagging verifica etiquetas de regiões e pode não detetar overflow dentro da mesma região. Compara o objetivo real de cada defesa.',
-    reasoning:
       'A chave assinala D: CFI verifica transferências de controlo, sobretudo indiretas, não apenas chamadas diretas de system calls. Há imprecisões adicionais: PIE permite relocalizar a imagem, não aleatoriza necessariamente posições relativas internas; tagging verifica etiquetas de regiões e pode não detetar overflow dentro da mesma região. Compara o objetivo real de cada defesa.',
     explanation: '/cadeiras/fsi/programacao-defensiva/#outros-erros-de-memória',
     answer: {
