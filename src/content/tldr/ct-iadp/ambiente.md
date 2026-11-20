@@ -19,6 +19,8 @@ No Jupyter, `Shift+Enter` executa a célula. A ordem de execução pode diferir 
 
 A biblioteca tem de estar instalada no intérprete selecionado. Nos blocos do site, cada execução começa num ambiente descartável e não partilha variáveis com outros blocos.
 
+Nos modelos do exame, a leitura carrega `df` e o teste chama `solve()` sem argumentos. Usa `print` para produzir uma saída e modifica `df` diretamente quando pedem uma alteração. Volta a carregar o CSV antes de cada questão. [Testar solve em Jupyter](/cadeiras/ct-iadp/ambiente/#testar-solve-em-jupyter).
+
 ## Diagnosticar erros
 
 | Erro                               | Conferir                                    |

@@ -28,6 +28,7 @@ Poucas observações ou valores constantes podem tornar medidas de forma pouco i
 
 - `len(df)` conta linhas; `s.count()` conta valores conhecidos; `nunique()` conta distintos, excluindo nulos por defeito.
 - `value_counts(dropna=False)` inclui ausências. Com `normalize=True`, as proporções usam o total de valores considerados como denominador.
+- Para uma percentagem dentro de um subconjunto, filtra primeiro. Divide o número de linhas que satisfazem a condição pelo número total de linhas do subconjunto. [Percentagem dentro de um subconjunto](/cadeiras/ct-iadp/estatistica/#percentagem-dentro-de-um-subconjunto).
 - `describe()` resume a coluna; seleciona colunas quantitativas antes de calcular estatísticas de uma tabela mista.
 - `cumsum`, `cumprod`, `cummax` e `cummin` usam o prefixo de cada posição. Com `skipna=True`, a posição ausente mantém-se ausente, mas o acumulado pode continuar depois; `skipna=False` propaga a ausência.
 - `sort_values` ordena valores e `sort_index` rótulos. `idxmax()` devolve um rótulo máximo; uma máscara de igualdade com o máximo conserva todos os empates.
