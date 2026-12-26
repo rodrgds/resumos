@@ -1,0 +1,270 @@
+---
+title: 'Intrusos, negação de serviço, firewalls e IDS'
+description: 'Intrusos, ataques DoS e DDoS, malware e botnets, firewalls, arquitetura DMZ, IDS e o problema da taxa base.'
+section: conteudo
+order: 11
+practices:
+  - fsi/praticar-defesa-redes
+editorial:
+  basedOn: 2026/27
+  sources:
+    - title: 'Ficha oficial de FSI, 2026/27'
+      url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=586999
+    - title: 'Moodle FSI 2026/27, Aula 13: Network Security 2'
+      url: https://moodle2627.up.pt/course/view.php?id=4735
+    - title: 'RFC 2827, Network Ingress Filtering'
+      url: https://datatracker.ietf.org/doc/html/rfc2827
+    - title: 'RFC 4987, TCP SYN Flooding Attacks and Common Mitigations'
+      url: https://datatracker.ietf.org/doc/html/rfc4987
+    - title: 'NIST SP 800-61 Rev. 2, Computer Security Incident Handling Guide'
+      url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r2.pdf
+    - title: 'NIST SP 800-83 Rev. 1, prevenção e tratamento de malware'
+      url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-83r1.pdf
+  coverage: 'Classes e etapas de intrusos, DoS/DDoS, amplificação e defesas, malware e botnets, tipos e políticas de firewalls, arquitetura DMZ, HIDS/NIDS, deteção por assinatura e anomalia e falácia da taxa base.'
+  gaps:
+    - Não foi possível comparar esta página com provas e critérios de correção de 2026/27.
+---
+
+import Dot from '../../../components/Dot.astro';
+import Mermaid from '../../../components/Mermaid.astro';
+import dmz from '../../fsi/dmz-arquitetura.dot?raw';
+import tcp from '../../fsi/tcp-normal.mmd?raw';
+
+A criptografia protege confidencialidade e integridade do tráfego, mas não resolve duas ameaças permanentes em rede: ataques à **disponibilidade** (negação de serviço) e atacantes que conseguem entrar apesar dos controlos preventivos. Defender uma organização exige combinar prevenção perimetral, segmentação e deteção.
+
+## Intrusos e etapas de intrusão
+
+Modelar quem ataca ajuda a calibrar defesas e prioridades. Distinguem-se quatro classes de intrusos pela sua motivação:
+
+| Classe de intruso                   | Motivação principal                                | Atividades típicas                                                                               |
+| ----------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Cibercriminosos**                 | Lucro financeiro                                   | Roubo de identidade e credenciais, espionagem empresarial, roubo de dados, _ransomware_          |
+| **Ativistas (hacktivistas)**        | Causas políticas ou sociais (internos ou externos) | Desfiguração (_defacement_) de sites, ataques DoS, divulgação de dados sensíveis                 |
+| **Patrocinados por Estados (APTs)** | Espionagem ou sabotagem estratégica                | Operações dissimuladas e persistentes de longa duração (_Advanced Persistent Threats_)           |
+| **Outros**                          | Desafio técnico, curiosidade ou reputação          | Exploração clássica de sistemas, descoberta de vulnerabilidades ou uso recreativo de ferramentas |
+
+O grau de perícia técnica divide-se em três níveis:
+
+- **Apprentice (_script-kiddies_):** perícia reduzida, dependem de ferramentas de ataque já prontas. Constituem o maior grupo e são os mais fáceis de travar com higiene básica e atualizações.
+- **Journeyman:** modificam e estendem ferramentas existentes para explorar vulnerabilidades recentes ou variantes de falhas conhecidas.
+- **Master:** descobrem classes novas de vulnerabilidades e criam novas ferramentas; são os mais difíceis de defender e incluem elementos recrutados por grupos patrocinados por Estados.
+
+Uma intrusão segue habitualmente **seis etapas**:
+
+1. **Reconhecimento e seleção do alvo:** recolha de informação pública e mapeamento de rede.
+2. **Acesso inicial:** exploração de uma vulnerabilidade remota, credenciais fracas ou instalação de malware (por exemplo, engenharia social).
+3. **Elevação de privilégios:** exploração de uma falha local para obter controlo administrativo.
+4. **Recolha ou exploração do sistema:** leitura ou alteração de dados e movimento lateral para outras máquinas.
+5. **Manutenção de acesso:** instalação de _backdoors_, malware ou contas ocultas para regressar mais tarde.
+6. **Apagar rastos:** desativação ou edição de registos de auditoria (_logs_) e uso de _rootkits_ para ocultar ficheiros e processos.
+
+## Negação de serviço: DoS e DDoS
+
+Segundo o NIST SP 800-61 Rev. 2, um ataque de **negação de serviço (DoS)** impede ou degrada o uso autorizado de redes, sistemas ou aplicações esgotando recursos críticos como CPU, memória, largura de banda ou disco. Os ataques dividem-se por **três classes de recursos**:
+
+- **Largura de banda da rede:** satura a ligação da organização ao seu fornecedor de Internet (ISP).
+- **Recursos de sistema:** sobrecarrega a pilha de rede do sistema operativo (buffers de pacotes ou tabelas de conexões TCP).
+- **Recursos de aplicação:** envia pedidos sintaticamente válidos que consomem threads, CPU ou acesso à base de dados.
+
+Muitos ataques recorrem a **falsificação do endereço IP de origem (_source IP spoofing_)**, recorrendo a _raw sockets_ no sistema operativo. Isso oculta a origem real do tráfego e permite ataques de reflexão.
+
+### Ataques clássicos e SYN flood
+
+- **Ping Flood:** inunda o alvo com pedidos ICMP _echo request_ até saturar uma ligação de menor capacidade no percurso.
+- **UDP Flood:** envia pacotes UDP para portos aleatórios (gerando respostas _ICMP destination unreachable_) ou para serviços de diagnóstico como _echo_, ocupando ligação e processamento.
+- **Echo-Chargen:** falsifica o endereço de origem para ligar a porta 7 (_echo_, que devolve o que recebe) à porta 19 (_chargen_, gerador de caracteres), criando um ciclo contínuo de tráfego entre serviços.
+- **SYN Spoofing / SYN Flood:** ataca recursos de sistema (tabela de conexões TCP semiabertas) sem precisar de grande largura de banda. O atacante envia pacotes `SYN` com endereços de origem falsificados; o servidor reserva espaço na tabela e envia `SYN-ACK` para o endereço falso. Se lá existir uma máquina real ociosa, esta devolve `RST` e liberta a entrada; se o endereço for inexistente ou estiver ocupado, ninguém responde e o servidor reenvia `SYN-ACK` até expirar o _timeout_, mantendo a fila cheia e rejeitando clientes legítimos.
+
+<Mermaid
+  source={tcp}
+  alt="Handshake TCP em duas partes: cenário normal com SYN, SYN-ACK e ACK; cenário flood com SYN em nome do endereço falsificado, SYN-ACK sem resposta, fila cheia e SYN legítimo sem resposta. TCP não é TLS."
+/>
+
+Os **SYN cookies** mitigam o esgotamento da tabela ao codificar o estado necessário no número de sequência inicial do `SYN-ACK`, evitando reservar memória antes de o cliente concluir o handshake com `ACK`. Em alternativa, o servidor pode descartar entradas aleatoriamente quando a fila enche. Nenhum destes mecanismos resolve saturação pura de largura de banda nem ataques à aplicação.
+
+### DDoS, botnets e ataques HTTP
+
+Num ataque distribuído (**DDoS**), milhares ou milhões de máquinas comprometidas (**zombies** ligados numa **botnet**, como Mirai, Conficker ou Aisuru-Kimwolf, que atingiu 31,4 Tbps em 2025) bombardeiam o alvo em simultâneo. Para escalar, o atacante usa frequentemente uma **hierarquia de controlo em dois níveis**:
+
+$$\text{Atacante} \longrightarrow \text{Handler Zombies} \longrightarrow \text{Agent Zombies} \longrightarrow \text{Alvo}.$$
+
+Um pequeno conjunto de _handlers_ recebe as ordens do atacante e retransmite-as a um exército de _agents_ que gera o tráfego de inundação. Um único comando dispara toda a botnet.
+
+Ao nível da aplicação Web destacam-se dois padrões muito distintos:
+
+- **HTTP Flood:** muitas origens bombardeiam o servidor com pedidos HTTP válidos, incluindo _spidering_ recursivo de todas as ligações ou exploração de protocolos como o **HTTP/2 Rapid Reset** (398 milhões de pedidos/s em 2023).
+- **Slowloris:** monopoliza a capacidade de ligação do servidor enviando pedidos HTTP legítimos que **nunca terminam** (enviando cabeçalhos parciais muito devagar). Esgota todas as _threads_ ou vagas disponíveis com baixíssimo débito e **escapa normalmente a IDS baseados em assinaturas**, porque cada pedido parece legítimo.
+
+### Reflexão e amplificação
+
+Na **reflexão**, participam três papéis: o atacante envia pedidos pequenos com o endereço IP de origem falsificado como sendo o da vítima para servidores terceiros (**refletores**); os refletores enviam as respostas para a vítima, que nunca as pediu. Se a resposta for maior do que o pedido, ocorre **amplificação**.
+
+Só protocolos **sem ligação** (ICMP e UDP) permitem este mecanismo facilmente, porque TCP exige concluir o handshake antes de enviar dados e não funciona com endereços de _broadcast_. Exemplos clássicos incluem o ataque **Smurf** (pedidos ICMP _echo_ para o endereço de _broadcast_ dirigido de uma rede com o IP forjado da vítima), o **Fraggle** (equivalente com UDP _echo_) e a **reflexão DNS** (pedidos DNS forjados, podendo até apontar a resposta para a porta 7 _echo_ para formar ciclos).
+
+O fator de amplificação de largura de banda mede a razão entre a carga útil da resposta e a do pedido:
+
+$$
+F = \frac{\text{carga útil da resposta}}{\text{carga útil do pedido}}.
+$$
+
+Por exemplo, com pedidos de 60 bytes e respostas de 3 000 bytes (contando apenas as cargas indicadas), $F = 3\,000 / 60 = 50$. Um atacante que gere 2 Mbit/s de pedidos pode dirigir até 100 Mbit/s de respostas à vítima, se os refletores suportarem esse débito.
+
+| Protocolo UDP | Fator de amplificação típico | Vetor ou comando explorado                 |
+| ------------- | ---------------------------: | ------------------------------------------ |
+| **Memcached** |              10 000 a 51 000 | Instâncias UDP expostas sem autenticação   |
+| **SLP**       |                    até 2 200 | Pedidos de descoberta de serviços          |
+| **NTP**       |                        556,9 | Comandos administrativos (como `monlist`)  |
+| **CharGEN**   |                        358,8 | Pedido de geração de caracteres            |
+| **DNS**       |                      28 a 54 | Consultas amplificadas (vetor muito comum) |
+
+### Flash crowd e quatro linhas de defesa
+
+Nem todo o pico súbito de tráfego é malicioso: uma notícia viral ou um evento popular provoca um **flash crowd** (_slashdotted_), com tráfego legítimo a saturar o servidor. Bloquear endereços IP sem critério pode excluir utilizadores legítimos que partilham o mesmo IP (por exemplo, atrás de NAT).
+
+Como o DoS não pode ser eliminado totalmente, a defesa organiza-se em **quatro linhas**:
+
+1. **Prevenção e preempção (antes):** bloquear endereços de origem falsificados nos routers próximos da origem (**RFC 2827**, _ingress filtering_), impor limites de taxa a montante em ICMP/UDP/SYN, ativar SYN cookies, bloquear _IP directed broadcasts_ (travando Smurf/Fraggle) e combinações anómalas de portos (como resposta DNS para porta _echo_), usar CAPTCHAs contra bots aplicacionais e replicar servidores ou recorrer a CDNs.
+2. **Deteção e filtragem (durante):** identificar padrões anómalos de tráfego e filtrar o ataque o mais a montante possível. Se a ligação ao ISP já está saturada, filtrar apenas no servidor de destino chega tarde.
+3. **Traceback e identificação (durante e depois):** rastrear o fluxo com apoio dos ISPs para identificar a origem real.
+4. **Reação (depois):** ativar servidores de contingência, corrigir falhas exploradas e atualizar o plano de resposta a incidentes.
+
+## Malware e botnets
+
+**Malware** é código concebido para comprometer propriedades de segurança. Os nomes comuns classificam dimensões distintas (propagação, função ou controlo), pelo que **não são categorias mutuamente exclusivas**:
+
+| Termo               | Dimensão principal e característica distintiva                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Vírus**           | Propagação: replica-se ligando-se a um ficheiro ou programa hospedeiro                                   |
+| **Worm**            | Propagação: espalha-se autonomamente pela rede, explorando serviços vulneráveis                          |
+| **Cavalo de Troia** | Engano: apresenta-se como software útil enquanto executa ações ocultas                                   |
+| **Ransomware**      | Impacto: bloqueia o acesso ou cifra dados para exigir resgate                                            |
+| **Bot / Botnet**    | Controlo: máquina comprometida comandada remotamente; conjunto coordenado de bots (ex. para DDoS)        |
+| **Malvertising**    | Via de entrega: anúncios maliciosos servidos em sites legítimos que redirecionam ou exploram o navegador |
+
+Um _worm_ pode instalar um _bot_ e juntar a máquina a uma _botnet_: o primeiro termo descreve como entra e se propaga; o segundo descreve como é coordenado.
+
+Na deteção de malware, **assinaturas** reconhecem sequências conhecidas, mas falham perante empacotamento, cifragem ou variantes novas. A **deteção comportamental** em _sandbox_ observa ações em execução isolada, mas malware sofisticado pode atrasar a ativação ou detetar indícios da _sandbox_ para ficar inativo. Portanto, **ausência de atividade numa sandbox não prova inocuidade**: combina origem do ficheiro, análise estática, execução isolada e telemetria, nunca executando amostras no posto de trabalho.
+
+Na recuperação de um incidente, **aplicar o patch corrige a via de entrada, mas não remove bots já instalados nem persistência**. É necessário isolar sistemas afetados, investigar persistência, restaurar cópias verificadas e substituir credenciais potencialmente expostas.
+
+## Firewalls
+
+Uma **firewall** aplica controlo de acesso ao nível da rede, funcionando como ponto único de passagem (_choke point_) entre redes com diferentes níveis de confiança. Além de filtrar tráfego, fornece um ponto central para registo e auditoria e pode alojar funções como NAT ou túneis IPsec.
+
+### Limitações fundamentais
+
+Uma firewall perimetral não resolve todas as ameaças:
+
+- **Contorno do perímetro (_bypass_):** redes Wi-Fi mal protegidas ou portáteis, telemóveis e discos USB infetados no exterior e ligados depois à rede interna entram sem passar pela firewall.
+- **Ameaças internas (_insiders_):** utilizadores ou máquinas já comprometidas dentro da rede local atuam sem atravessar o perímetro.
+- **Tunneling de protocolos:** se a firewall bloqueia quase tudo mas mantém abertos os portos 80 e 443 (HTTP/HTTPS), protocolos proibidos podem ser encapsulados dentro de HTTP/HTTPS para a atravessar.
+- **Tráfego cifrado:** a firewall não consegue inspecionar o conteúdo de ligações TLS ou IPsec sem terminar e decifrar o canal (inspeção TLS).
+
+### Políticas e ordem das regras
+
+Existem duas filosofias de configuração por omissão:
+
+- **Política restritiva (_default-deny_):** bloqueia tudo o que não for explicitamente permitido. É muito mais segura: se o administrador se esquecer de permitir um serviço legítimo, alguém vai reclamar e a regra é acrescentada.
+- **Política permissiva (_default-allow_):** permite tudo o que não for explicitamente bloqueado. É propensa a erros silenciosos: se um serviço perigoso ficar esquecido, ninguém avisa e permanece exposto.
+
+Cada regra indica direção, origem, destino, protocolo, porto e, quando existe, estado da conexão. As regras avaliam-se **por ordem**, terminando na regra por omissão. Considera este conjunto numa firewall com estado:
+
+1. aceitar TCP de saída para a porta 443 com estado novo ou estabelecido;
+2. aceitar TCP de entrada apenas com estado estabelecido;
+3. recusar o resto e registar.
+
+Se chegar do exterior um pacote `SYN` inicial para a porta 443 sem conexão conhecida, a regra 1 não se aplica (é tráfego de entrada), a regra 2 exige estado estabelecido (que um `SYN` inicial não tem) e a regra 3 recusa e regista o pacote. Permitir saída HTTPS não impede ataques transportados em respostas válidas nem pedidos maliciosos a serviços expostos.
+
+### Tipos de firewalls
+
+Os tipos de firewalls representam um compromisso entre **visibilidade de contexto** e **velocidade**:
+
+| Tipo de firewall                    | Camada inspecionada           | O que vê e garante                                                                                                                                                | Limitação principal                                                                                                          |
+| ----------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Filtro de pacotes (_stateless_)** | Rede e cabeçalhos TCP/UDP     | Filtra por IP, porto, direção e _flags_ (SYN, ACK) via ACLs; muito rápido e transparente                                                                          | Sem estado de conexão: vulnerável a **TCP ACK scan** (ACK falso atravessa o filtro e gera RST) e cego aos dados da aplicação |
+| **Filtro com estado (_stateful_)**  | Transporte (tabela de estado) | Acompanha conexões TCP (e fluxos UDP como DNS); bloqueia _ACK scans_ e pacotes fora de sessão                                                                     | Mais lento que _stateless_; continua cego ao conteúdo da aplicação                                                           |
+| **Proxy de aplicação (_ALG_)**      | Aplicação (HTTP, SMTP, SSH)   | Funciona como servidor e cliente numa só caixa: cria pacotes novos, filtra conteúdo aplicacional, oculta IPs internos e trava **Firewalk** (destrói o TTL antigo) | Maior sobrecarga; exige um módulo de proxy dedicado para cada protocolo suportado                                            |
+| **Gateway de circuito**             | Sessão/TCP (ex. SOCKS)        | Relé de ligações TCP sem inspecionar o conteúdo aplicacional; oculta endereços internos com menos custo que um proxy total                                        | Não analisa dados de aplicação para detetar malware ou comandos inválidos                                                    |
+
+Um **Bastion Host** é uma máquina fortemente endurecida (_hardened_) e exposta na fronteira da rede que aloja proxies ou serviços críticos. As **firewalls pessoais (de host)** complementam a defesa perimetral ao filtrar tráfego diretamente em cada máquina.
+
+## Arquitetura DMZ
+
+Os servidores que precisam de acesso seletivo tanto da Internet como da rede interna (Web, DNS, correio eletrónico) não devem ficar na rede interna: se um servidor Web público for comprometido, o atacante ganharia acesso direto a bases de dados e postos de trabalho.
+
+A **DMZ** (_Demilitarized Zone_, ou sub-rede protegida) isola esses serviços públicos entre duas firewalls, concretizando **defesa em profundidade**:
+
+<Dot
+  source={dmz}
+  alt="Arquitetura DMZ em profundidade: Internet ligada a uma firewall externa (filtro de pacotes), seguida da DMZ com servidores públicos, uma firewall interna (proxy ou com estado) e a rede interna com base de dados e postos, acompanhadas por sensores NIDS externo, na DMZ e interno."
+/>
+
+- **Firewall externa:** recebe o grosso do tráfego da Internet, pelo que usa frequentemente um filtro de pacotes (ou _stateful_ rápido) para eficiência, permitindo apenas o tráfego destinado aos serviços públicos da DMZ.
+- **DMZ:** contém apenas servidores endurecidos e monitorizados com atenção. Não armazena diretamente dados internos desnecessários.
+- **Firewall interna:** protege a rede interna com regras mais restritas (muitas vezes um _proxy_ de aplicação ou filtro com estado rigoroso), processando menor volume de tráfego e autorizando apenas comunicações específicas da DMZ para a intranet (por exemplo, o servidor Web consultar a base de dados num porto específico).
+
+## Deteção de intrusões: IDS
+
+A firewall é uma ferramenta de **prevenção**; o **IDS** (_Intrusion Detection System_) assegura **deteção** de ataques em curso ou acabados de ocorrer (e um **IPS**, _Intrusion Prevention System_, acrescenta resposta ativa de bloqueio). Um IDS eficaz deve correr continuamente, tolerar falhas, resistir a subversão, impor sobrecarga mínima, escalar e permitir reconfiguração dinâmica.
+
+### HIDS vs NIDS e colocação de sensores
+
+| Critério                   | **HIDS** (baseado no host)                                                                     | **NIDS** (baseado na rede)                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **O que observa**          | Registos do SO, chamadas de sistema, processos, integridade de ficheiros e dados já decifrados | Pacotes e fluxos em pontos da rede, via sensores **passivos** (cópia de tráfego) ou **inline**     |
+| **Ataques que deteta bem** | _Buffer overflows_, elevação de privilégios, intrusões internas e ataques dentro de TLS        | DoS, varrimentos de portos (_probes_), pacotes malformados e tráfego suspeito em larga escala      |
+| **Limitações**             | Consome recursos locais, difícil de gerir em muitos hosts, sem visão global da rede            | **Cego a tráfego cifrado** (TLS/IPsec) salvo decifragem; não vê ataques locais sem tráfego de rede |
+
+Exemplos open source amplamente usados de NIDS/IPS são **Snort 3**, **Zeek** e **Suricata**.
+
+A posição dos sensores NIDS na arquitetura DMZ muda o que cada sensor observa:
+
+1. **Fora da firewall externa:** vê todos os ataques provenientes da Internet (permite medir volume e tendências), mas sofre elevada carga de processamento e muito ruído.
+2. **Na DMZ:** observa tráfego que passou a primeira filtragem e visa os servidores públicos.
+3. **Na rede interna:** vigia tanto ataques externos que contornaram as firewalls como ataques internos e movimento lateral entre postos e servidores.
+
+### Deteção por assinatura vs deteção por anomalia
+
+- **Deteção por assinatura (ou de uso indevido / _misuse_):** compara eventos com padrões ou regras de ataques conhecidos (por exemplo, _"emitir alerta se ocorrerem $N$ falhas de login em $M$ segundos"_). É eficiente e produz **alertas específicos** (o administrador sabe logo que ataque está a ser suspeitado). Limitações: exige atualização constante, **não deteta ataques desconhecidos (_zero-day_)** nem certas variantes, e pode ser contornada por **evasão de limiar** (se Trudy conhecer a regra, tenta apenas $N - 1$ logins a cada $M$ segundos, abrandando o ataque sem disparar o alerta).
+- **Deteção por anomalia (comportamental):** constrói um perfil estatístico do comportamento normal (por exemplo, média como referência de normalidade e variância para definir quão longe começa o anómalo) e alerta desvios acima de um limiar. Consegue **detetar ataques novos**, mas sofre de três limitações críticas: produz **alertas vagos** ("algo incomum", sem nomear o ataque), gera muitos falsos positivos em sistemas que mudam legitimamente e, se o modelo se adaptar continuamente, um atacante pode treiná-lo para aceitar o ataque como normal atuando devagar (**"going slow"**). Por isso, a deteção por anomalia **não deve ser usada isoladamente**, mas em conjunto com deteção por assinatura.
+
+## O problema da taxa base
+
+Cada decisão do IDS gera um de quatro resultados possíveis:
+
+| Realidade \ Decisão do IDS | Alerta (positivo)            | Sem alerta (negativo)        |
+| -------------------------- | ---------------------------- | ---------------------------- |
+| **Existe intrusão**        | **Verdadeiro positivo (VP)** | **Falso negativo (FN)**      |
+| **Não existe intrusão**    | **Falso positivo (FP)**      | **Verdadeiro negativo (VN)** |
+
+A **falácia da taxa base** (_base-rate fallacy_) acontece quando se avalia a probabilidade de um alerta ser um ataque real olhando apenas para a taxa de deteção do IDS e ignorando a **taxa base** (quão raros são os ataques reais face aos eventos legítimos).
+
+### Exemplo 1: 10 ataques em 10 000 eventos
+
+Um IDS analisa 10 000 eventos, dos quais 10 são ataques reais e 9 990 são legítimos. O sistema deteta 90% dos ataques (sensibilidade $s = 0{,}90$) e gera falsos positivos em 1% dos eventos legítimos ($f = 0{,}01$).
+
+- Verdadeiros positivos esperados: $VP = 0{,}90 \times 10 = 9$ (com $FN = 1$).
+- Falsos positivos esperados: $FP = 0{,}01 \times 9\,990 = 99{,}9$ (com $VN = 9\,890{,}1$).
+
+| Classe real       | Alerta | Sem alerta |  Total |
+| ----------------- | -----: | ---------: | -----: |
+| Ataques           |      9 |          1 |     10 |
+| Eventos legítimos |   99,9 |    9 890,1 |  9 990 |
+| Total esperado    |  108,9 |    9 891,1 | 10 000 |
+
+As células fracionárias são valores esperados, não contagens observadas de um ensaio concreto. A precisão esperada dos alertas (proporção de alertas que correspondem a ataques reais) lê-se na coluna dos alertas:
+
+$$
+\text{Precisão} = \frac{VP}{VP + FP} = \frac{9}{9 + 99{,}9} \approx 8{,}26\%.
+$$
+
+Mais de 91% dos alertas são falsos alarmes, apesar de o IDS detetar 90% dos ataques.
+
+### Exemplo 2: escala realista (100 ataques em 1 000 100 eventos)
+
+O efeito agrava-se quando os ataques são ainda mais raros. Supõe um IDS com 99% de deteção ($s = 0{,}99$) e 1% de falsos positivos ($f = 0{,}01$) a analisar 1 000 100 registos, contendo 100 ataques e 1 000 000 eventos benignos:
+
+- $VP = 0{,}99 \times 100 = 99$ (apenas 1 falso negativo).
+- $FP = 0{,}01 \times 1\,000\,000 = 10\,000$ falsos alarmes.
+
+Dos $10\,099$ alertas gerados, $10\,000$ são falsos alarmes (cerca de **99% de falsos positivos**), deixando a precisão em apenas $99 / 10\,099 \approx 0{,}98\%$. Para um IDS ser operacional em redes com grande volume de tráfego legítimo, a taxa de falsos positivos tem de ser ordens de grandeza inferior a 1%, e a triagem tem de correlacionar alertas com o contexto da firewall e dos hosts.

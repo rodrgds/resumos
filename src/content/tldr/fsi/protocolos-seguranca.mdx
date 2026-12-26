@@ -1,0 +1,42 @@
+import Mermaid from '../../../components/Mermaid.astro';
+import reflexaoMutua from '../../fsi/reflexao-mutua.mmd?raw';
+import signEncryptMim from '../../fsi/sign-encrypt-mim.mmd?raw';
+
+## Falhas de protocolo, IFF e desafio-resposta
+
+- **Autenticação** verifica identidade (algo que sabes, tens ou és; ver [palavras-passe e MFA](/cadeiras/fsi/seguranca-web/#autenticação-e-palavras-passe) e [biometria](/cadeiras/fsi/seguranca-web/#biometria-erros-e-limiares)); **autorização** define permissões.
+- **Desenho vs implementação:** **WEP** falhou no desenho do protocolo; **Heartbleed** (2014) foi um erro de verificação de limites em C na implementação OpenSSL da extensão TLS Heartbeat, não uma falha de desenho do TLS.
+- **IFF e relay (_MIG in the Middle_):** o radar envia um nonce $N$ e espera $E(N, K)$. Um atacante em tempo real pode reencaminhar $N$ até um avião amigo e devolver $E(N, K)$ dentro do prazo. **Um nonce garante frescura, não impede relay em tempo real.**
+- **Progressão contra replay:** palavra-passe em claro (vulnerável a replay) $\to$ `h(palavra-passe)` (continua vulnerável a _pass-the-hash_) $\to$ desafio-resposta `h(palavra-passe, Nonce)` (garante frescura, mas Bob ainda conhece a palavra-passe) $\to$ chave simétrica partilhada $E(R, K)$.
+
+## Reflexão e oráculos de chave pública
+
+- **Autenticação mútua simétrica ingénua** (`"Sou Alice", R_A` $\to$ `R_B, E(R_A, K)` $\to$ `E(R_B, K)`): vulnerável a **ataque de reflexão** com sessões paralelas. Trudy usa Bob na sessão 2 como oráculo para cifrar $R_B$ e entrega `E(R_B, K)` na sessão 1.
+- **Correção:** incluir a identidade do emissor dentro da cifra (`E("Bob", R_A, K)` e `E("Alice", R_B, K)`). Bob reconhece e rejeita uma resposta gerada por si próprio.
+
+<Mermaid
+  source={reflexaoMutua}
+  alt="Ataque de reflexão em cinco mensagens com duas sessões paralelas a Bob e bloqueio quando a identidade entra na cifra."
+/>
+
+- **Oráculos com chave pública:** autenticar com `{R}_Alice` $\to$ `R` transforma Alice num **oráculo de decifragem**; autenticar com `R` $\to$ `[R]_Alice` transforma-a num **oráculo de assinatura**.
+- **Regra:** separa pares de chaves por finalidade (nunca reutilizar o par de cifra/assinatura para autenticação).
+
+## Chaves de sessão: Sign-and-Encrypt vs Encrypt-and-Sign
+
+Uma chave de sessão $K$ limita o volume cifrado sob uma chave e contém danos em caso de fuga. Só cifra não autentica Bob; só assinatura expõe $K$ em claro.
+
+<Mermaid
+  source={signEncryptMim}
+  alt="Ataque de intermediário no Sign-and-Encrypt com nonces e ataque na janela de clock skew no Encrypt-and-Sign com timestamps."
+/>
+
+| Construção              | Frescura   | Veredicto | Motivo                                                                                       |
+| ----------------------- | ---------- | --------- | -------------------------------------------------------------------------------------------- |
+| **Sign-and-Encrypt**    | Nonces     | Inseguro  | Trudy troca o nome por `"Sou Trudy"`, recebe `[R, K]_Bob` e $K$, e re-cifra para Alice (MiM) |
+| **Encrypt-and-Sign**    | Nonces     | Seguro    | Trudy não consegue forjar a assinatura de Bob sobre `{R, K}_Alice`                           |
+| **Sign-and-Encrypt**    | Timestamps | Seguro    | Trudy não consegue abrir `{[T, K]_Alice}_Bob` nem forjar a assinatura interna                |
+| **Encrypt-and-Sign**    | Timestamps | Inseguro  | No _clock skew_, Trudy re-assina `{T, K}_Bob` como Trudy e Bob devolve-lhe $K$               |
+| **Encrypt-and-Sign v2** | Timestamps | Seguro    | Bob responde `[{T+1}_Alice]_Bob` sem voltar a enviar $K$                                     |
+
+**Regra geral:** inclui sempre identidades (emissor/destinatário) e contexto da sessão dentro do que é assinado ou cifrado. [Explicação detalhada das trocas de chave de sessão](/cadeiras/fsi/protocolos-seguranca/#chave-de-sessão-sign-and-encrypt-vs-encrypt-and-sign).

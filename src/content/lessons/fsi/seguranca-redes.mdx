@@ -1,24 +1,28 @@
 ---
-title: 'Segurança de redes'
-description: 'Escuta, falsificação, TLS, firewalls/IDS, malware e contas de negação de serviço.'
+title: 'Canais seguros e anonimato: TLS, IPsec e Tor'
+description: 'Camadas da pilha de rede, falsificação, TLS 1.2/1.3, HTTPS, SSL vs IPsec, VPNs, SSH e anonimato com Tor.'
 section: conteudo
-order: 8
+order: 10
 practices:
   - fsi/praticar-seguranca-redes
 editorial:
   basedOn: 2026/27
   sources:
-    - title: Ficha oficial de FSI, 2026/27
+    - title: 'Ficha oficial de FSI, 2026/27'
       url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=586999
+    - title: 'Moodle FSI 2026/27, Aula 12: Network Security 1'
+      url: https://moodle2627.up.pt/course/view.php?id=4735
     - title: 'RFC 8446, TLS 1.3'
       url: https://datatracker.ietf.org/doc/html/rfc8446
-    - title: 'RFC 4987, SYN flooding'
-      url: https://datatracker.ietf.org/doc/html/rfc4987
+    - title: 'RFC 5246, TLS 1.2'
+      url: https://datatracker.ietf.org/doc/html/rfc5246
+    - title: 'RFC 6797, HTTP Strict Transport Security (HSTS)'
+      url: https://datatracker.ietf.org/doc/html/rfc6797
     - title: 'RFC 4301, IPsec'
       url: https://datatracker.ietf.org/doc/html/rfc4301
-    - title: 'NIST SP 800-83 rev. 1, prevenção e tratamento de malware'
-      url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-83r1.pdf
-  coverage: 'Escuta, falsificação, TLS, firewalls/IDS, malware e contas de negação de serviço.'
+    - title: 'Tor Project, arquitetura e história'
+      url: https://www.torproject.org/about/history/
+  coverage: 'Camadas da pilha TCP/IP, escuta e falsificação, arquitetura e handshake TLS, TLS 1.3 e sigilo futuro, HTTPS e TLS stripping, SSL vs IPsec e VPNs, SSH e comunicações privadas com Tor.'
   gaps:
     - Não foi possível comparar esta página com provas e critérios de correção de 2026/27.
 ---
@@ -26,110 +30,235 @@ editorial:
 import Dot from '../../../components/Dot.astro';
 import Mermaid from '../../../components/Mermaid.astro';
 import rede from '../../fsi/rede-segura.dot?raw';
-import tcp from '../../fsi/tcp-normal.mmd?raw';
+import tlsCamadas from '../../fsi/tls-camadas.mmd?raw';
+import torCircuito from '../../fsi/tor-circuito.mmd?raw';
 
-O navegador da Ana envia à loja um pedido com o cookie de sessão. Um atacante no caminho pode observar ou alterar tráfego desprotegido; um atacante apenas remoto pode enviar os seus próprios pedidos, sem necessariamente observar os da Ana. A posição do atacante determina as mensagens que controla e os recursos que consegue esgotar.
+Quando o navegador envia um pedido a uma loja ou um cliente acede a uma rede corporativa, os pacotes atravessam redes locais, routers e operadores não confiáveis. Cada protocolo de segurança protege um conjunto diferente de dados, autentica participantes distintos e deixa visíveis metadados próprios.
+
+## Camadas da pilha de rede
+
+Os mecanismos criptográficos podem ser colocados em três níveis da pilha TCP/IP ou numa camada de sobreposição (_overlay_):
+
+- **Nível de rede (IP):** **IPsec** protege todos os pacotes IP de forma transparente para as aplicações.
+- **Nível de transporte (acima de TCP):** **TLS** (sucessor do SSL) protege canais fiáveis entre processos, como HTTPS.
+- **Nível de aplicação:** protocolos como **S/MIME**, **PGP** ou **Kerberos** protegem mensagens ou serviços específicos ponta a ponta.
+- **Sobreposição (_overlay_) sobre TCP:** **Tor** acrescenta anonimato para esconder quem comunica com quem, algo que IPsec, TLS e S/MIME não ocultam.
+
+<Mermaid
+  source={tlsCamadas}
+  alt="Localização dos protocolos de segurança na pilha TCP/IP: IPsec na camada IP, TLS sobre TCP com Record Protocol e subprotocolos de controlo, S/MIME e PGP na aplicação, e Tor como overlay sobre TCP."
+/>
+
+No modelo habitual de HTTPS sobre TCP, a ordem de encapsulamento de baixo para cima é **IP, TCP, TLS e HTTP**; IPsec atua no nível IP, abaixo de TCP. Para qualquer protocolo de rede, responde sempre a quatro perguntas: o que protege, contra quem protege, quem autentica e o que continua visível.
 
 ## Observação e falsificação
 
-A **escuta** procura ler tráfego. A **falsificação**, ou spoofing, apresenta uma identidade ou endereço falso. Num ataque ativo de intermediário, o atacante interceta e pode alterar a comunicação entre os extremos.
+A posição do atacante determina o que ele consegue ver ou alterar. Um atacante **passivo no caminho** (_passive wiretapping_) apenas lê tráfego; um atacante **ativo no caminho** (_active wiretapping_ ou _man-in-the-middle_) interceta, altera, atrasa ou bloqueia mensagens; um atacante **remoto** fora do caminho só consegue enviar os seus próprios pacotes, sem observar automaticamente os da vítima.
 
-| Mecanismo atacado   | Fraqueza explorada                                                   | Defesa e limite                                                                                |
-| ------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| ARP numa rede local | O atacante envia associações falsas entre o IP do router e o seu MAC | Controlos na rede local; um canal autenticado protege dados mesmo com caminho hostil           |
-| DNS                 | Resposta ou resolução adulterada                                     | Validação DNSSEC onde aplicável; não cifra consultas nem garante que o serviço final é honesto |
-| TCP                 | Manipulação de estado ou segmentos                                   | Validações do protocolo e transporte autenticado; um endereço IP não é prova de identidade     |
-| Aplicação sem TLS   | Conteúdo legível ou alterável no caminho                             | TLS corretamente validado; os extremos continuam a ver o conteúdo                              |
+Os protocolos base da pilha TCP/IP nasceram sem autenticação criptográfica, abrindo ataques de **falsificação** (_spoofing_):
 
-Nem todo atacante pode ver todos os pacotes, por isso numa resposta justifica que mensagens ele controla.
+| Mecanismo atacado      | Fraqueza explorada                                                                                    | Defesa e limite                                                                               |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **ARP** (rede local)   | Respostas ARP não autenticadas associam o IP do router ao MAC do atacante (_ARP spoofing_)            | Controlos na rede local; canais autenticados (TLS/SSH) protegem dados mesmo em rede hostil    |
+| **DHCP** (rede local)  | Um servidor **Rogue DHCP** responde mais depressa e atribui gateway e servidor DNS do atacante        | _DHCP snooping_ nos switches; canais autenticados no transporte impedem leitura sem alerta    |
+| **MAC** (switch)       | **MAC flooding** enche a tabela CAM do switch para forçar difusão; **MAC spoofing** clona um endereço | Port security nos switches; não substitui criptografia acima da camada de ligação             |
+| **DNS**                | Respostas forjadas ou _cache poisoning_ redirecionam nomes para IPs do atacante                       | DNSSEC valida integridade e origem onde implementado; não cifra consultas nem valida conteúdo |
+| **TCP**                | Injeção de segmentos **RST** ou sequestro de sessão prevendo números de sequência                     | Números de sequência aleatórios e proteção acima de TCP; endereço IP não prova identidade     |
+| **Aplicação em claro** | Dados HTTP, cookies ou credenciais legíveis e modificáveis por qualquer nó no caminho                 | TLS corretamente validado protege o canal entre os seus extremos                              |
 
-## TLS, SSH e IPsec
+Numa análise de segurança, justifica sempre que mensagens o atacante controla antes de concluir se um ataque é possível.
 
-TLS protege o canal entre os extremos que terminam TLS. Num handshake autenticado, segue quatro passos: o cliente anuncia versões e mecanismos; o servidor escolhe, apresenta o certificado e prova a posse da chave; ambos estabelecem chaves de sessão; depois protegem registos com cifragem autenticada. Este handshake é do TLS, não do TCP, por isso completar o TCP não autentica ninguém. TLS 1.3 tem diferenças relevantes face ao TLS antigo, incluindo a seleção de mecanismos criptográficos.
+## TLS: arquitetura e handshake
 
-HTTPS é HTTP transportado por TLS. Protege o conteúdo HTTP, incluindo caminho, cabeçalhos e corpo, durante o transporte. Um observador ainda pode conhecer endereços IP, tamanhos e tempos; o nome do servidor pode ficar visível por DNS ou por mecanismos do handshake, conforme a configuração. Por isso, HTTPS não esconde dados do servidor nem corrige XSS ou uma autorização em falta.
+Na Web, o tráfego enfrenta ameaças de integridade (alteração em trânsito), confidencialidade (escuta), negação de serviço e autenticação (impersonação de servidores ou utilizadores). O **TLS** (_Transport Layer Security_) protege o tráfego entre o navegador e o servidor contra atacantes passivos e ativos no caminho; não corrige vulnerabilidades no servidor nem no navegador.
+
+O TLS evoluiu do SSL da Netscape. **SSL 2.0** (1995), **SSL 3.0** (1996), **TLS 1.0** (1999) e **TLS 1.1** (2006) estão **descontinuados** (RFC 6176, 7568 e 8996). As ligações atuais usam **TLS 1.2** (2008) ou, preferencialmente, **TLS 1.3** (2018, RFC 8446).
+
+A arquitetura do TLS divide-se em duas camadas sobre TCP:
+
+1. **Record Protocol:** fornece confidencialidade e integridade tanto aos dados da aplicação (como HTTP) como às próprias mensagens de controlo do TLS.
+2. **Subprotocolos de gestão:** **Handshake** (autenticação e acordo de chaves), **Change Cipher Spec** (ativação dos parâmetros negociados em TLS 1.2), **Alert** (erros e encerramento limpo) e **Heartbeat** (verificação de atividade).
+
+### Sessões TLS vs ligações TLS
+
+O TLS separa o estado duradouro do estado por ligação para evitar repetir operações dispendiosas de chave pública em cada nova ligação TCP:
+
+| Dimensão     | Sessão TLS (_session state_)                                                                                           | Ligação TLS (_connection state_)                                                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Duração**  | Duradoura, criada por um handshake completo e retomável por várias ligações                                            | Transitória, ponto a ponto; cada ligação pertence a uma sessão                                                                                     |
+| **Conteúdo** | Identificador de sessão, certificado X.509v3 do par, método de compressão, _cipher spec_, **master secret** (48 bytes) | Nonces aleatórios frescos (_client/server random_), **4 chaves separadas por direção**, IVs (se CBC) e **números de sequência** de envio e receção |
+
+As regras de desenho de protocolos reaparecem aqui com precisão:
+
+- Os **nonces** ligam as chaves derivadas à execução atual.
+- As **4 chaves direcionais** (_client write key_, _server write key_, _client write MAC secret_, _server write MAC secret_) impedem **ataques de reflexão**, porque uma mensagem cifrada pelo servidor nunca usa a chave de envio do cliente.
+- Os **números de sequência** por direção, incluídos na autenticação dos registos, impedem **ataques de replay** e reordenação dentro da ligação.
+
+### Record Protocol e lições históricas
+
+No TLS até à versão 1.2, o Record Protocol segue a sequência: fragmentar $\to$ comprimir (opcional) $\to$ adicionar MAC (HMAC) $\to$ cifrar (por exemplo AES-CBC) $\to$ adicionar cabeçalho (tipo, versão, comprimento). O recetor inverte os passos.
+
+Duas decisões desse desenho originaram ataques célebres:
+
+- **Lucky 13:** o TLS 1.2 usava **MAC-then-Encrypt** em modo CBC, permitindo ataques de oráculo de _padding_ baseados em diferenças subtis de tempo.
+- **CRIME (2012):** a compressão antes da cifragem deixava vazar segredos (como cookies) através do comprimento do criptograma.
+
+O **TLS 1.3** elimina ambas as vulnerabilidades ao remover a compressão e ao usar apenas **AEAD** (cifragem autenticada numa única operação, como AES-GCM e ChaCha20-Poly1305, eliminando os oráculos de _padding_ do modo CBC), removendo também algoritmos antigos como RC4, 3DES, MD5 e SHA-1.
+
+### Handshake TLS 1.2 e SSL simplificado
+
+O **Handshake** do TLS 1.2 decorre em quatro fases antes de enviar dados da aplicação (não o confundas com o handshake TCP, que não autentica ninguém):
+
+1. **Hello:** cliente e servidor trocam versões, nonces aleatórios ($R_C, R_S$), identificador de sessão, listas de _cipher suites_ (troca de chaves + cifra + MAC) e compressão.
+2. **Autenticação e troca do servidor:** o servidor envia o seu certificado X.509, parâmetros de troca de chaves (_ServerKeyExchange_), eventual pedido de certificado de cliente (_CertificateRequest_) e _ServerHelloDone_.
+3. **Troca de chaves do cliente:** o cliente envia eventual certificado próprio, o **pre-master secret** (cifrado com RSA ou acordado via Diffie-Hellman) e eventual _CertificateVerify_.
+4. **Finish:** ambos ativam a nova cifra (_Change Cipher Spec_) e enviam `Finished`, um MAC calculado sobre **todas** as mensagens anteriores do handshake. O `Finished` prova que ambos viram exatamente a mesma negociação, detetando adulteração ou ataques de _downgrade_.
+
+Uma versão simplificada do SSL ajuda a ver o papel de cada peça. Se Alice enviasse apenas $\{K\}_{\text{Bob}}$ após receber o certificado de Bob, a troca seria repetível por falta de nonces. Acrescentando nonces e verificação de integridade:
+
+1. Alice envia: lista de cifras, $R_A$.
+2. Bob envia: certificado, cifra escolhida, $R_B$.
+3. Alice escolhe um _pre-master secret_ $S$, calcula $K = h(S, R_A, R_B)$ e envia $\{S\}_{\text{Bob}}$ juntamente com $E(h(\text{msgs}, \text{CLNT}, K), K)$.
+4. Bob decifra $S$, deriva $K$, valida o resumo e envia $h(\text{msgs}, \text{SRVR}, K)$.
+
+Os nonces $R_A$ e $R_B$ ligam $K$ a esta execução; as constantes `CLNT` e `SRVR` distinguem os papéis para bloquear reflexão; os hashes sobre todas as mensagens anteriores (`msgs`) detetam adulteração. Bob fica autenticado porque só ele consegue decifrar $S$, enquanto Alice não apresenta certificado. Resta, porém, uma fraqueza grave: se a chave privada de Bob vazar no futuro, qualquer atacante que tenha gravado $\{S\}_{\text{Bob}}$ recupera $S$ e decifra todo o tráfego passado.
+
+## TLS 1.3 e sigilo futuro
+
+A diferença entre transporte de chave RSA e Diffie-Hellman efémero decide se uma fuga futura da chave privada compromete sessões já gravadas (_record now, decrypt later_):
+
+| Troca de chaves                      | Como gera o _pre-master secret_                                                                                                                                                                                | Sigilo futuro (PFS)                                                                                                                    |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Transporte RSA** (TLS $\le$ 1.2)   | O cliente cifra o _pre-master_ com a chave pública RSA de longo prazo do servidor                                                                                                                              | **Não:** quem obtiver a chave privada do servidor decifra todo o tráfego gravado                                                       |
+| **Diffie-Hellman efémero `(EC)DHE`** | Servidor envia $Y_S = \alpha^{X_S}\bmod q$ assinado com a chave de longo prazo (junto com $R_C, R_S$); cliente envia $Y_C = \alpha^{X_C}\bmod q$; ambos calculam $\alpha^{X_C X_S}\bmod q$ e apagam $X_C, X_S$ | **Sim:** a chave de longo prazo apenas autentica a assinatura; comprometer essa chave mais tarde não revela segredos efémeros apagados |
+
+O **TLS 1.3** (RFC 8446) mantém apenas troca de chaves efémera `(EC)DHE` (ou chaves pré-partilhadas), garantindo sigilo futuro por omissão, simplifica o handshake para menos idas e voltas e restringe o registo a cifras AEAD.
+
+### Retomada 0-RTT e ataques de repetição
+
+O TLS 1.3 admite retomar sessões enviando dados da aplicação antes de completar o novo handshake (**0-RTT**), protegidos por uma chave pré-partilhada derivada de uma sessão anterior. Como ainda não houve troca de nonces frescos para esta execução, um intermediário pode **repetir os mesmos bytes 0-RTT** e o servidor continuará a validar a etiqueta AEAD: a etiqueta prova origem sob a chave antiga, não novidade.
+
+A aplicação tem de garantir segurança sob repetição, o que exige mais do que ausência de escrita ou simples idempotência: consultas podem vazar informação por temporização de cache ou sobrecarregar o servidor, e operações ditas idempotentes podem ter efeitos observáveis. Por isso, só pedidos definidos num perfil explícito como seguros sob repetição podem usar 0-RTT, por decisão do servidor, que pode recusar 0-RTT e forçar um handshake completo (RFC 8446, anexo E.5).
+
+## HTTPS e TLS stripping
+
+**HTTPS** é HTTP transportado sobre TLS (RFC 2818). O navegador valida o certificado X.509 do servidor até uma raiz confiável e confirma o nome do domínio. No HTTPS habitual, só o servidor apresenta certificado (autenticação assimétrica), mas o canal **cifra e autentica dados nos dois sentidos**; o utilizador autentica-se depois ao nível da aplicação, por palavra-passe ou cookie dentro do túnel TLS. O TLS também admite autenticação mútua por certificado de cliente quando o serviço o exige.
+
+- **Fica cifrado em HTTPS:** caminho do URL, conteúdo das páginas e formulários, cookies nos dois sentidos e cabeçalhos HTTP.
+- **Continua visível no caminho:** endereços IP e porto (443), nome do servidor nas consultas DNS e no handshake (salvo mecanismos como ECH, RFC 9849), bem como tamanhos e tempos das mensagens.
+
+O TLS protege apenas o percurso entre os extremos que terminam o canal. Se existir um proxy que termina o TLS do navegador e abre outro canal TLS para o servidor, esse proxy lê o HTTP em claro:
 
 <Dot
   source={rede}
   alt="O navegador fala por TLS com um proxy. O proxy termina esse canal e pode ler o HTTP. Um segundo canal TLS protege o caminho do proxy ao servidor, com outra fronteira de confiança."
 />
 
-No HTTPS habitual, o cliente verifica o certificado do servidor, mas o servidor não pede um certificado de cliente. Essa autenticação assimétrica não significa cifragem numa única direção: o canal protege dados enviados nos dois sentidos. O login da aplicação pode identificar o utilizador depois do handshake. TLS também admite certificados de cliente e mecanismos com segredo prévio; a descrição com certificado do servidor não abrange todas as configurações.
+Da mesma forma, HTTPS não impede XSS, injeção SQL nem falhas de autorização no servidor.
 
-O **Handshake** estabelece parâmetros e material criptográfico e autentica conforme a configuração. O **Record** protege os dados transportados com as chaves estabelecidas. Não confundas a apresentação de uma chave pública com o envio de uma chave de sessão em claro; no TLS 1.3 com certificados, a assinatura autentica a troca, e o acordo de chaves fornece o segredo a partir do qual se derivam chaves.
+### Encerramento seguro e TLS stripping
 
-O TLS 1.3 admite retomar sessões com dados enviados antes de completar o handshake (0-RTT), protegidos por uma chave pré-partilhada. Esses bytes podem ser repetidos por um intermediário, porque ainda não há frescura da nova sessão: repetir bytes válidos continua a verificar, e a etiqueta prova origem sob a chave antiga, não novidade. A aplicação tem de ser projetada para ser segura sob repetição, no mínimo idempotente, e muitas vezes com condições mais fortes como resposta em tempo constante e ausência de efeitos observáveis por cache ou tempo. Uma consulta pode ainda expor informação por temporização de cache, e operações idempotentes podem ter efeitos. Por isso, só pedidos definidos num perfil explícito como seguros sob repetição podem usar 0-RTT, por decisão do servidor, que pode recusar e forçar novo handshake. Repetir uma transferência duplica o efeito; repetir uma consulta sem esse perfil também pode vazar ou sobrecarregar. O anexo E.5 do RFC 8446 descreve estes ataques de repetição.
+Antes de encerrar a ligação TCP, o TLS envia um alerta autenticado **`close_notify`**. Sem este aviso, um atacante ativo poderia injetar um segmento TCP `FIN` prematuro para cortar a resposta sem o cliente dar por isso (**ataque de truncatura**).
 
-SSH oferece um canal autenticado para acesso remoto e outros serviços. A validação da chave do servidor é necessária para evitar um intermediário. A autenticação do utilizador pode usar chave pública autorizada, palavra-passe ou outros mecanismos permitidos pelo servidor. Uma chave registada é frequente em conjuntos conhecidos de utilizadores; SSH também admite certificados, pelo que não exige sempre uma CA nem proíbe PKI.
+Outro ataque clássico ocorre antes de o canal TLS começar: no **TLS stripping** (ou _SSL stripping_), o utilizador digita um domínio sem especificar `https://`, pelo que o navegador começa por enviar um pedido `http://` em claro. Um atacante no caminho interceta esse pedido, abre uma ligação HTTPS legítima com o servidor real, mas devolve ao navegador páginas em HTTP simples com ligações reescritas para `http://`. O utilizador nunca vê aviso de certificado porque o navegador pensa estar num site HTTP normal.
 
-IPsec protege tráfego ao nível IP. Com ESP e cifragem em modo transporte, protege-se a carga do pacote, conservando o cabeçalho IP exterior; em modo túnel, o pacote IP original, incluindo o seu cabeçalho, fica dentro de um novo pacote, cujo cabeçalho exterior continua necessário ao encaminhamento. As garantias dependem de ESP/AH, modo e política. Autenticar tráfego numa associação não elimina toda falsificação de IP noutras partes da rede.
+A defesa principal é o **HSTS** (_HTTP Strict Transport Security_, RFC 6797): o servidor envia o cabeçalho `Strict-Transport-Security`, instruindo o navegador a usar exclusivamente HTTPS para aquele domínio durante um período definido, recusando ligações HTTP. As listas de _preload_ integradas nos navegadores protegem inclusive a primeira visita.
 
-No modelo comum de HTTPS sobre TCP, a ordem é IP, TCP, TLS e HTTP; IPsec atua no nível IP, abaixo de TCP. IPsec não interpreta automaticamente permissões como «esta conta pode ler esta fatura». Uma VPN não torna uma aplicação interna automaticamente autorizada para todos os clientes.
+## SSL vs IPsec e VPNs
 
-## Firewalls e deteção
+Enquanto o TLS vive no espaço de utilizador (camada de sockets), o **IPsec** opera na camada de rede, integrado no sistema operativo, router ou firewall:
 
-Uma firewall aplica uma política sobre tráfego. Um filtro sem estado decide com campos do pacote; um filtro com estado acompanha conexões; um proxy pode aplicar regras da aplicação. Aceitar qualquer pacote com o bit ACK não prova que pertence a uma conexão permitida.
+| Dimensão              | SSL / TLS                                             | IPsec                                                            |
+| --------------------- | ----------------------------------------------------- | ---------------------------------------------------------------- |
+| **Camada e local**    | Transporte (acima de TCP), em espaço de utilizador    | Rede (IP), no sistema operativo, router ou firewall              |
+| **Quem tem de saber** | A aplicação (SO pode ser agnóstico)                   | O sistema operativo ou gateway (transparente para as aplicações) |
+| **Complexidade**      | Especificação mais simples e focada                   | Especificação extensa e complexa                                 |
+| **Adoção dominante**  | Web (HTTPS), e-mail, APIs e quase todas as aplicações | Redes privadas virtuais (**VPNs**)                               |
 
-Uma regra deve dizer direção, origem, destino, protocolo, porta e, quando existe, estado; depois verifica-se a ordem das regras e a decisão por defeito, como neste caso:
+A ambição inicial do IPsec era proteger todo o tráfego da Internet na camada de rede, mas essa visão não se concretizou por quatro motivos práticos: não existe uma PKI global para atribuir certificados a todos os hosts; o **NAT** reescreve endereços IP e interfere com os cabeçalhos; as aplicações não conseguem inspecionar facilmente se o seu tráfego está protegido; e o IPv6 deixou de tornar o IPsec obrigatório (passando a recomendado, `SHOULD`, nos RFC 6434 e 8504). Assim, a segurança subiu para a camada das aplicações com TLS e o IPsec consolidou-se nas VPNs.
 
-1. aceitar TCP de saída para porta 443 com estado novo ou estabelecido;
-2. aceitar TCP de entrada só com estado estabelecido;
-3. recusar o resto e registar.
+### Serviços e modos do IPsec
 
-Com esta ordem, um SYN inicial de fora é recusado pela regra 3. Um pacote com ACK de fora sem conexão conhecida também é recusado, porque a regra 2 exige estado estabelecido. Permitir HTTPS para um servidor não impede ataques que chegam por pedidos HTTPS válidos.
+O IPsec (RFC 4301) oferece controlo de acesso, integridade sem ligação, autenticação de origem, rejeição de replay e confidencialidade através de três componentes:
 
-Um IDS deteta eventos suspeitos; um IPS pode bloquear. Deteção por assinatura reconhece padrões conhecidos; deteção por anomalia compara comportamento com um modelo. Uma mudança legítima pode produzir um falso positivo. Um ataque semelhante ao normal pode produzir um falso negativo.
+- **AH** (_Authentication Header_): autentica e garante integridade do pacote, incluindo partes imutáveis do cabeçalho IP, mas **não cifra** os dados.
+- **ESP** (_Encapsulating Security Payload_): fornece **confidencialidade** (cifragem) e pode também garantir integridade e autenticação de origem.
+- **IKE** (_Internet Key Exchange_): negocia chaves e autentica os extremos (por assinaturas/certificados ou chaves pré-partilhadas).
 
-## Malware: propagação, função e controlo
+O IPsec funciona em dois modos com implicações distintas sobre metadados:
 
-**Malware** é código que compromete objetivos de segurança. Os nomes podem descrever dimensões diferentes: como se propaga, o que faz ou como é controlado.
+- **Modo transporte:** usado extremo a extremo entre dois hosts. Insere o cabeçalho IPsec entre o cabeçalho IP original e os dados (`IP hdr | IPsec hdr | dados`). Tem menor sobrecarga, mas conserva o cabeçalho IP original visível: um observador passivo vê exatamente que hosts comunicam.
+- **Modo túnel:** usado entre gateways ou firewalls. Encapsula o **pacote IP original inteiro** (incluindo o seu cabeçalho) dentro de um novo pacote (`novo IP hdr | IPsec hdr | IP hdr original | dados`). Esconde os endereços dos hosts internos (o atacante vê apenas que as duas firewalls comunicam) e permite proteger hosts legados na rede local que não implementam IPsec.
 
-| Termo           | Característica que o distingue                                                        |
-| --------------- | ------------------------------------------------------------------------------------- |
-| Vírus           | Replica-se através de um ficheiro ou programa hospedeiro                              |
-| Worm            | Propaga-se autonomamente entre sistemas, por exemplo explorando um serviço vulnerável |
-| Cavalo de Troia | Apresenta-se como software desejado enquanto executa ações ocultas                    |
-| Ransomware      | Procura impedir acesso e extorquir, por exemplo cifrando dados                        |
-| Bot             | Componente comprometido controlável pelo operador                                     |
-| Botnet          | Conjunto de bots coordenados para tarefas como DDoS ou envio de mensagens             |
+### VPNs e o seu limite de privacidade
 
-Um worm pode instalar um bot e integrar os sistemas numa botnet. "Worm" descreve propagação; "botnet" descreve coordenação. Não são categorias necessariamente exclusivas.
+Uma **VPN** (_Virtual Private Network_) estende uma rede privada sobre uma rede pública não confiável (a Internet). Ocorre em dois cenários principais: **acesso remoto** (um trabalhador liga-se à intranet da empresa através de software cliente e de um _endpoint_ VPN) e **site-to-site** (duas filiais ligam as suas redes através de firewalls IPsec, substituindo linhas dedicadas).
 
-Uma assinatura reconhece um padrão conhecido. Alterar representação, empacotar ou cifrar partes do código pode dificultar esse reconhecimento. Deteção comportamental observa ações, mas tem falsos positivos e depende do comportamento executado. O malware pode atrasar ações ou reconhecer indícios de uma sandbox. Não fazer nada numa execução de teste não demonstra inocuidade.
+:::warning[O que uma VPN não esconde]
+Uma VPN esconde o teu tráfego da rede local e do teu ISP, mas **o servidor ou fornecedor da VPN vê quem és e para onde navegas**. Além disso, estar numa VPN de rede não concede automaticamente permissões ao nível da aplicação dentro da rede interna.
+:::
 
-Numa análise defensiva, combina origem do ficheiro, análise estática, execução isolada e telemetria, sem executar amostras no ambiente de trabalho. Prevenção inclui corrigir a via de entrada, restringir privilégios e segmentar. Recuperação pode exigir isolar equipamentos, substituir credenciais e restaurar cópias verificadas; eliminar um ficheiro não garante que toda a persistência desapareceu.
+## SSH
 
-## DoS, SYN flood e amplificação
+O **SSH** (_Secure Shell_) cria um canal cifrado e autenticado sobre TCP para acesso remoto a consolas, transferência de ficheiros e encaminhamento de portos (túneis). Tal como no TLS, o cliente tem de validar a chave do servidor para evitar um ataque de intermediário; a diferença prática mais comum está no modelo de confiança. Em vez de exigir sempre uma cadeia de certificados assinada por uma CA pública como os navegadores em HTTPS, o SSH valida frequentemente a impressão digital da chave do servidor num registo local (`known_hosts`), embora também suporte certificados e PKI quando configurados.
 
-DoS afeta a disponibilidade. DDoS usa origens distribuídas, que podem incluir máquinas comprometidas ou refletores. Um SYN flood procura ocupar recursos de conexões TCP incompletas. O diagrama seguinte mostra o handshake normal e o flood no mesmo cenário, em duas partes.
+Do lado do cliente, o SSH autentica habitualmente o utilizador com uma **chave pública autorizada** previamente registada no servidor (`authorized_keys`), palavra-passe ou outro método aceite pelo servidor.
+
+## Comunicações privadas e Tor
+
+TLS, IPsec e PGP escondem **o que se diz**, mas deixam visível **quem fala com quem**. Na Internet, os cabeçalhos IP são públicos para todos os routers no caminho; mesmo com IPsec em modo túnel, um observador vê os gateways comunicarem. Em muitos contextos (jornalismo, denúncia de irregularidades, privacidade face a vigilância ou recolha comercial de perfis), os metadados de comunicação são tão sensíveis quanto o conteúdo.
+
+### Anonimato, propriedades e ataques
+
+Segundo Pfitzmann e Waidner (1987), **anonimato** é o estado de não ser identificável dentro de um conjunto de sujeitos, chamado **conjunto de anonimato** (_anonymity set_). Ninguém é anónimo sozinho: quanto maior o conjunto de utilizadores com atividade semelhante, mais forte é o anonimato. Distinguem-se duas propriedades e três tipos:
+
+- **Não ligabilidade (_unlinkability_):** depois de observar a rede, o atacante não consegue relacionar um emissor e uma mensagem mais do que conseguia antes.
+- **Não observabilidade (_unobservability_):** mais exigente; um evento de interesse é indistinguível de qualquer outro tráfego ou ruído.
+- **Tipos:** _anonimato do emissor_ (nenhuma mensagem ligada ao emissor), _anonimato do recetor_ (nenhuma mensagem ligada ao destinatário) e _anonimato de relação_ (sabe-se que Alice e Bob comunicam na rede, mas não que falam um com o outro).
+
+Os ataques principais incluem **análise de tráfego passiva** (correlacionar fluxos), **análise ativa** (injetar pacotes ou impor padrões temporais num fluxo) e **nós comprometidos** que registam tráfego. Como não se sabe que routers estão comprometidos, a hipótese de desenho é não confiar num único nó: assume-se apenas que uma fração dos nós é honesta e garante-se que **nenhum nó isolado conhece simultaneamente a origem e o destino**.
+
+### Mixes de Chaum e encaminhamento em cebola
+
+Em 1981, David Chaum propôs o **mix** para correio eletrónico anónimo. Cada remetente cifra a mensagem com a chave pública do mix (contendo o destino e a mensagem cifrada para esse destino). O mix decifra, **agrupa em lotes (_batches_)** e **reordena** as mensagens antes de as reenviar. Sem tamanho uniforme (_padding_) nem reordenação em lotes, um atacante correlaciona facilmente entradas e saídas pelo tamanho ou pela ordem de chegada.
+
+Encadeando vários mixes numa **cascata de mixes** (_mix cascade_), basta existir **um único mix honesto** na cadeia para preservar o anonimato: o atacante teria de controlar todos os nós para ligar emissor e recetor.
+
+O **encaminhamento em cebola clássico** (_onion routing_, 1997) deixa o emissor escolher um caminho aleatório e envolver a informação de encaminhamento em camadas sucessivas cifradas com a chave pública de cada router. Cada router decifra apenas a sua camada e descobre só o salto seguinte. A limitação é o desempenho: realizar criptografia de chave pública em todos os saltos para cada mensagem introduz **alta latência**, aceitável para e-mail mas impraticável para navegação Web.
+
+### Tor: arquitetura de baixa latência
+
+O **Tor** (_The Onion Router_, 2.ª geração, 2003) adapta o encaminhamento em cebola para baixa latência (navegação Web) através de milhares de relays geridos por voluntários. O cliente obtém a lista de relays de um **servidor de diretório** e constrói um circuito aleatório de **três relays**, renovado a cada poucos minutos:
 
 <Mermaid
-  source={tcp}
-  alt="Handshake TCP em duas partes: cenário normal com SYN, SYN-ACK e ACK; cenário flood com SYN em nome do endereço falsificado, SYN-ACK sem resposta, fila cheia e SYN legítimo sem resposta. TCP não é TLS."
+  source={torCircuito}
+  alt="Circuito Tor com Alice a enviar camadas simétricas k1, k2 e k3 envolvendo HTTPS através dos relays Guard, Middle e Exit até ao servidor Bob."
 />
 
-No flood, o SYN-ACK vai para o endereço falsificado e nunca obtém resposta; o servidor guarda estado até encher a fila e o SYN do cliente legítimo fica sem resposta.
+- **Guard (entrada):** conhece o endereço IP de Alice, mas não conhece o destino Bob.
+- **Middle (intermédio):** conhece apenas o Guard e o Exit; não conhece nem Alice nem Bob.
+- **Exit (saída):** conhece o destino Bob, mas não conhece Alice. **Vê o conteúdo em claro se a ligação final não usar HTTPS.**
 
-SYN cookies reduzem o estado guardado antes de o cliente completar o handshake; não resolvem todos os limites de capacidade nem os ataques à aplicação.
+Para conseguir baixa latência, o Tor usa uma construção híbrida em duas fases:
 
-Em reflexão, três papéis participam. O atacante falsifica o endereço da vítima em pedidos pequenos a terceiros. Os terceiros respondem à vítima. A vítima recebe respostas que nunca pediu. Se a resposta é maior que o pedido, há amplificação.
+1. **Estabelecimento do circuito:** o cliente usa criptografia de chave pública salto a salto para acordar uma **chave simétrica de sessão** distinta com cada relay ($k_1$ com o Guard, $k_2$ com o Middle, $k_3$ com o Exit).
+2. **Transferência de dados:** o tráfego da aplicação viaja envolvido apenas em **camadas simétricas** ($k_1, k_2, k_3$). Cada relay descasca a sua camada simétrica rapidamente, tornando a navegação interativa viável.
 
-Suponhamos pedidos de 60 bytes e respostas de 3 000 bytes, contando apenas o conteúdo indicado. O fator é $3\,000/60=50$. Com 2 Mbit/s de pedidos, a vítima pode receber 100 Mbit/s de respostas, se os refletores conseguirem gerar esse tráfego. Cabeçalhos, perdas e limitações reais alteram a conta; o enunciado tem de dizer o que está incluído.
+### O que o Tor protege, limites e serviços `.onion`
 
-## O problema da taxa base
+- **O Tor protege contra:** a rede local e o ISP (só veem que usas Tor, não os sites visitados), os sites visitados (só veem o IP do relay Exit) e qualquer relay isolado (nenhum conhece ambos os extremos).
+- **O Tor não protege contra:**
+  - **Adversário passivo global / correlação temporal:** se um atacante observar simultaneamente o tráfego à entrada (entre Alice e o Guard) e à saída (entre o Exit e Bob), correlaciona os tempos e volumes dos pacotes. Por ser de baixa latência, o Tor não foi desenhado para resistir a um observador global de ambos os extremos.
+  - **Exit malicioso em HTTP:** um relay Exit pode ler ou modificar tráfego não cifrado; usa sempre **HTTPS** dentro do Tor.
+  - **Auto-identificação na aplicação:** iniciar sessão em contas pessoais, manter cookies ou expor a impressão digital do navegador quebra o anonimato; o **Tor Browser** mitiga o rastreio e uniformiza o perfil dos utilizadores.
 
-Um IDS analisa 10 000 eventos. Há 10 ataques. Deteta 90% dos ataques e alerta em 1% dos eventos legítimos. Dos 10 ataques, 9 geram alerta e 1 não: são os verdadeiros positivos e o falso negativo esperados. Nos 9 990 eventos legítimos, esperamos $0{,}01\times9\,990=99{,}9$ falsos positivos. A precisão esperada dos alertas é:
+Nos **serviços onion (`.onion`)**, o próprio servidor também esconde a sua localização de rede: cliente e servidor encontram-se através de circuitos inteiramente dentro da rede Tor, e o endereço `.onion` deriva da chave pública do serviço.
 
-$$\frac{9}{9+99{,}9}\approx8{,}26\%.$$
+### Síntese comparativa dos protocolos de rede
 
-Uma taxa de deteção alta não implica que a maioria dos alertas seja um ataque. A raridade dos ataques afeta a interpretação.
-
-| Classe real       | Alerta | Sem alerta |  Total |
-| ----------------- | -----: | ---------: | -----: |
-| Ataques           |      9 |          1 |     10 |
-| Eventos legítimos |   99,9 |    9 890,1 |  9 990 |
-| Total esperado    |  108,9 |    9 891,1 | 10 000 |
-
-As células fracionárias são valores esperados, não contagens observadas de um ensaio. Para a precisão lemos a coluna dos alertas: só 9 dos 108,9 alertas esperados correspondem a ataques.
-
-Para escolher uma defesa DoS, identifica o recurso esgotado. Se o acesso à Internet já está saturado, filtrar só no servidor chega tarde. Se a CPU gasta trabalho caro por pedido, limites e filas na aplicação podem ajudar, porque bloquear um IP também pode bloquear utilizadores legítimos que partilham esse endereço.
+| Protocolo        | Camada              | Protege                                      | Autentica                                   | Continua visível                                                       |
+| ---------------- | ------------------- | -------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------- |
+| **TLS / HTTPS**  | Acima de TCP        | Dados da aplicação, cabeçalhos HTTP, cookies | Servidor (certificado); cliente opcional    | IPs, portos, nome do site (salvo ECH), tamanhos e tempos               |
+| **IPsec / VPN**  | Rede (IP)           | Todo o tráfego IP entre hosts ou gateways    | Ambos os extremos (IKE: assinaturas ou PSK) | Endereços dos gateways; o _endpoint_ VPN vê toda a atividade           |
+| **PGP / S/MIME** | Aplicação (e-mail)  | Corpo da mensagem ponta a ponta              | Emissor (assinatura digital)                | Remetente, destinatário, data e assunto                                |
+| **Tor**          | _Overlay_ sobre TCP | Quem comunica com quem (anonimato)           | Sem autenticação de utilizador              | Uso de Tor no ISP; conteúdo sem HTTPS no Exit; correlação nos extremos |

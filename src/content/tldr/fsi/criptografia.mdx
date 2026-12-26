@@ -1,49 +1,54 @@
-import Typst from '../../../components/Typst.astro';
-import cadeia from '../../fsi/cadeia.typ?raw';
+import Mermaid from '../../../components/Mermaid.astro';
+import aesRonda from '../../fsi/aes-ronda.mmd?raw';
+import merkleDamgard from '../../fsi/merkle-damgard.mmd?raw';
 
-## Primitivas e chaves
+## Primitivas, Kerckhoffs e modelos de ataque
 
-| Mecanismo              | Regra e limite                                                                                        |
-| ---------------------- | ----------------------------------------------------------------------------------------------------- |
-| Cifra simétrica        | Chave partilhada protege confidencialidade; sem autenticação não garante origem nem frescura.         |
-| Cifra de chave pública | Cifra com a pública do destinatário; só a privada correspondente decifra. Não identifica o remetente. |
-| Hash                   | Compara com referência confiável; se o atacante troca mensagem e hash, não autentica.                 |
-| MAC                    | Chave partilhada dá integridade entre detentores; sem prova pública de autor.                         |
-| Assinatura             | `Sign` com a privada do autor; `Verify` com a pública confiável. Não esconde conteúdo.                |
+- **Três famílias:** sem chave (hash, PRNG), chave única simétrica (cifra de bloco, cifra de fluxo, MAC) e duas chaves assimétricas (cifragem, assinatura, troca de chaves, autenticação).
+- **Kerckhoffs:** algoritmo público, apenas a chave é secreta. Nunca inventar criptografia própria (falhas de desenho como A5/2; de implementação como timing ou Heartbleed).
+- **Modelos de ataque (poder crescente):** apenas criptograma (CO) $\to$ texto em claro conhecido (KP) $\to$ texto em claro escolhido (CP) $\to$ criptograma escolhido (CC). Resistir a um modelo forte cobre os mais fracos.
+- **Criptanálise** procura atalhos na estrutura do algoritmo; **força bruta** testa em média metade das chaves e exige texto reconhecível.
+- **Segurança incondicional** (OTP) resiste a poder computacional ilimitado; **computacional** (AES) torna o ataque inviável no tempo útil da informação.
 
-Assinatura não é cifrar com a privada. Atribuição à pessoa exige chave associada e privada protegida; chave roubada também assina. Sistema híbrido usa acordo ou encapsulamento para chave de sessão com cifra autenticada; o estabelecimento precisa de autenticação.
+## Cifras clássicas, OTP e cifras de fluxo
 
-Para provar a origem do texto em claro, assina o original e cifra depois: quem decifra verifica sobre esse texto. Cifrar e assinar o criptograma autentica o criptograma e permite verificar sem decifrar. As duas ordens existem; a escolha depende do objeto autenticado. Ver [ordem](/cadeiras/fsi/criptografia/#ordem-entre-assinar-e-cifrar).
+- **César:** $C = (p + k) \bmod 26$, apenas **25 chaves úteis** ($k \neq 0$); cai por força bruta. ROT13 ($k=13$) é involutivo e não protege nada.
+- **Monoalfabética:** $26! \approx 2^{88}$ chaves, mas preserva frequências das letras (EN: `e, t, a, o`, `th`, `the`; PT: `a` 14,63%, `s` 6,81%). Quebra-se por análise de frequências.
+- **Vigenère:** palavra-chave repetida com período $L$; descoberto $L$, reduz-se a $L$ cifras de César independentes.
+- **Transposição** (_Rail Fence_, _row transposition_): conserva exatamente as frequências da língua; ataca-se permutando colunas numa matriz com bigramas/trigramas.
+- **One-Time Pad:** $c_i = p_i \oplus k_i$. Segurança perfeita (Shannon, 1949) só com chave aleatória, secreta, do tamanho da mensagem e usada uma única vez. Reutilizar dá $c_1 \oplus c_2 = m_1 \oplus m_2$ (caso VENONA).
+- **Cifras de fluxo:** $c = m \oplus \text{PRG}(k, n)$. Exigem **nonce $n$ único** sob a mesma chave para evitar _two-time pad_. Evitar RC4 (RFC 7465) e A5/2; usar **ChaCha20** (chave 256 bits, nonce, contador, 20 rondas ARX, blocos de 64 bytes).
 
-## Hash, César e aleatoriedade
+## DES, AES e bits de segurança
 
-- **Pré-imagem:** dado o resumo, achar entrada correspondente. **Segunda pré-imagem:** dada uma entrada, achar outra com o mesmo resumo. **Colisão:** escolher duas entradas distintas com o mesmo resumo; custo genérico cerca de $2^{n/2}$ para saída de $n$ bits.
-- Hash não esconde entradas de baixa entropia; dez hipóteses conhecidas calculam-se e comparam-se.
-- César em maiúsculas ASCII com $y=(x+k)\bmod26$: só 26 deslocamentos. Substituição com $26!$ chaves conserva frequências. Cifras de estudo.
-- Entropia depende do gerador: 256 escolhas uniformes dão oito bits, mesmo em strings de 128 bits. $b$ bits de segurança indicam trabalho da ordem de $2^b$ operações no modelo. Kerckhoffs exige proteção com desenho conhecido.
+- **Confusão** (substituição / S-boxes) oculta a relação chave-criptograma; **difusão** (permutação) espalha cada bit de entrada. **Efeito avalanche:** 1 bit alterado muda ~50% da saída (AES em 2 rondas, DES em ~4).
+- **DES (1977):** bloco 64 bits, chave 56 bits, 16 rondas Feistel; quebrado por força bruta (EFF, 1998). **3DES** ($E(K_3, D(K_2, E(K_1, P)))$) proibido pelo NIST para nova cifragem após 2023.
+- **AES (FIPS 197):** bloco de 128 bits (matriz $4\times 4$ bytes por colunas); chaves 128/192/256 bits $\to$ 10/12/14 rondas. Começa e termina com `AddRoundKey` (único passo com chave; `MixColumns` omitido na última ronda). **AES-NI** acelera ~10x e resiste a temporização.
 
-## RSA de brinquedo
-
-$u\equiv v\pmod n$ quando $u-v$ é múltiplo de $n$. Inverso de $e$ módulo $t$ existe se $\gcd(e,t)=1$.
-
-Para primos distintos $p,q$: $n=pq$, $\varphi(n)=(p-1)(q-1)$. Escolhe $e$ coprimo com $\varphi(n)$ e $d$ com $ed\equiv1\pmod{\varphi(n)}$. Pública é $(n,e)$; privada inclui $d$. Para $0\le m<n$: $c=m^e\bmod n$, $m=c^d\bmod n$.
-
-Exemplo: $p=3,q=11,e=3,d=7$ dá $n=33$, $m=5$, $c=26$. Aritmética sem codificação, insegura para uso real; RSA real usa OAEP e PSS. Usa pares distintos por titular.
-
-Sem codificação, mensagens pequenas testam-se pela pública, e escolher $s$ com $m=s^e\bmod n$ cria par aceite sem privada. Ver [ataques](/cadeiras/fsi/criptografia/#dois-ataques-ao-rsa-sem-codificação).
-
-## Chaves, certificados e revogação
-
-- Pares simétricos: $K=N(N-1)/2$; seis entidades precisam de 15. Com KDC, $N$ ligações duradoura ao centro, mais chaves de sessão à parte.
-- Gera, distribui com autenticação, protege, limita uso e revoga. Rotação não desfaz exposição antiga. Sal e nonce não são segredos em geral.
-- Aceita certificado após cadeia, nome esperado, datas, usos e estado segundo a política. Nome errado ou raiz não instalada chumba.
-
-<Typst
-  source={cadeia}
-  format="svg"
-  alt="Raiz instalada como âncora assina a intermédia, que assina o servidor."
+<Mermaid
+  source={aesRonda}
+  alt="Fluxo do AES com AddRoundKey inicial e rondas de SubBytes, ShiftRows, MixColumns (omitido na última) e AddRoundKey."
 />
 
-- CRL lista revogados no seu âmbito; confirma emissor, assinatura, âmbito e atualidade. Datas válidas não anulam revogação; ausência em lista antiga não prova aceitação.
+- **Entropia** vem do gerador, não da aparência da amostra: 256 escolhas uniformes em 128 bits têm 8 bits de entropia. $b$ bits de segurança $\approx 2^b$ operações. Referência: 128 bits hoje, 256 bits para longo prazo. Ver [tabela de força bruta](/cadeiras/fsi/criptografia/#aleatoriedade-e-bits-de-segurança).
 
-[Contas e verificações completas](/cadeiras/fsi/criptografia/#rsa-de-brinquedo).
+## Hashes, palavras-passe e MACs
+
+- **Três propriedades de hash:** resistência à pré-imagem (unidirecional), à segunda pré-imagem e a colisões (custo genérico $2^{n/2}$ pelo paradoxo do aniversário). Checksums/CRCs não são criptográficos.
+- **Merkle-Damgård** (MD5, SHA-1, SHA-2) encadeia compressão $f$: colisões propagam-se com qualquer sufixo $S$ ($H(M \Vert S) = H(M' \Vert S)$) e expõe extensão de comprimento. **SHA-3 / SHAKE** usa design _sponge_ (imune à extensão clássica, saída variável).
+
+<Mermaid
+  source={merkleDamgard}
+  alt="Encadeamento Merkle-Damgård a partir de H0 até ao resumo final, com possibilidade de extensão por sufixo S."
+/>
+
+| Ferramenta                 | Usar hoje                                                                                 | Evitar                                               |
+| -------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Hash                       | SHA-256, SHA-512, SHA-3                                                                   | MD5, SHA-1 (_SHAttered_ 2017), CRC                   |
+| Compromisso (_sealed bid_) | $H(A \Vert R)$ com $R$ aleatório                                                          | $H(A)$ sem aleatoriedade (adivinhável)               |
+| Palavras-passe             | $\texttt{sal} : H(\texttt{sal} \Vert \texttt{pw})$ com Argon2id, scrypt, bcrypt ou PBKDF2 | Sem sal ou hashes rápidos (MD5, SHA-256)             |
+| MAC                        | HMAC-SHA-256, CMAC                                                                        | $H(k \Vert m)$ (extensão) e CBC-MAC com IV aleatório |
+
+- Hash público sem canal confiável não autentica: o atacante troca dados e hash.
+- **Sal** é aleatório por utilizador, guardado em claro (não secreto): trava tabelas pré-computadas e separa ataques por conta.
+- **MAC** dá integridade e autenticidade entre quem partilha $k$; não dá confidencialidade, não repúdio nem proteção contra repetição (juntar sequência `MAC(k, n || m)`). Ver [detalhes de MACs](/cadeiras/fsi/criptografia/#macs).

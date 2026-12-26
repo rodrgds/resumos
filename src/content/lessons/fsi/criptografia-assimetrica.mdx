@@ -1,0 +1,400 @@
+---
+title: 'Criptografia de chave pública, assinaturas e PKI'
+description: 'Distribuição de chaves e KDC, funções com alçapão, RSA e OAEP, cifragem híbrida, Diffie-Hellman autenticado, curvas elípticas, assinaturas digitais, certificados X.509, revogação, modelos PKI e criptografia pós-quântica.'
+section: conteudo
+order: 8
+practices:
+  - fsi/praticar-criptografia-assimetrica
+editorial:
+  basedOn: 2026/27
+  sources:
+    - title: Ficha oficial de FSI, 2026/27
+      url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=586999
+    - title: 'FSI 2026/27, Aula 9: Cryptography 2 (Guião 10)'
+      url: https://moodle2627.up.pt/course/view.php?id=4735
+    - title: 'RFC 8017, PKCS #1: RSA Cryptography Specifications (OAEP e PSS)'
+      url: https://datatracker.ietf.org/doc/html/rfc8017
+    - title: 'RFC 5280, certificados X.509 e CRL'
+      url: https://datatracker.ietf.org/doc/html/rfc5280
+    - title: 'RFC 4120, Kerberos e centro de distribuição de chaves'
+      url: https://datatracker.ietf.org/doc/html/rfc4120
+    - title: 'RFC 8551, S/MIME 4.0, secção 3.7, ordem entre assinar e cifrar'
+      url: https://www.rfc-editor.org/rfc/rfc8551.html#section-3.7
+    - title: 'NIST SP 800-57, recomendações de tamanhos de chave'
+      url: https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final
+    - title: 'NIST FIPS 203, 204 e 205 (ML-KEM, ML-DSA, SLH-DSA) e NIST IR 8547'
+      url: https://csrc.nist.gov/projects/post-quantum-cryptography
+    - title: 'Computerphile, Secret Key Exchange (Diffie-Hellman)'
+      url: https://www.youtube.com/watch?v=NmM9HA2MQGI
+  coverage: 'KDC, funções unidirecionais com alçapão, RSA, timing e blinding, RSA-OAEP, cifragem híbrida KEM/DEM, Diffie-Hellman e PFS, curvas elípticas, assinaturas e não repúdio, ordem assinar/cifrar, X.509, CRL/OCSP/TSL, RA vs CA, modelos PKI e algoritmos pós-quânticos.'
+---
+
+import Mermaid from '../../../components/Mermaid.astro';
+import Typst from '../../../components/Typst.astro';
+import YouTube from '../../../components/YouTube.astro';
+import envelopeDigital from '../../fsi/envelope-digital.mmd?raw';
+import dh from '../../fsi/diffie-hellman.mmd?raw';
+import dhmitm from '../../fsi/dh-intermediario.mmd?raw';
+import dhAutenticado from '../../fsi/dh-autenticado.mmd?raw';
+import cadeia from '../../fsi/cadeia.typ?raw';
+
+A criptografia simétrica é rápida, mas exige que os dois interlocutores já partilhem uma chave secreta. Numa rede aberta como a Internet, onde comunicamos com servidores que nunca encontrámos presencialmente, essa exigência bloqueia a escala. A criptografia de chave pública remove a necessidade de um segredo prévio partilhado usando um par de chaves matematicamente ligadas.
+
+## Distribuição de chaves e KDC
+
+Se $N$ entidades usarem uma chave simétrica distinta para cada par (partilhada nos dois sentidos), são necessárias:
+
+$$K_{\text{pares}} = \binom{N}{2} = \frac{N(N-1)}{2}$$
+
+chaves secretas. Para 6 utilizadores bastam $6 \times 5 / 2 = 15$ chaves; para 1000 utilizadores já são $499\,500$ chaves. Acrescentar um novo participante obriga a distribuir segredos por todos os restantes.
+
+Um **Centro de Distribuição de Chaves (KDC)** reduz o número de segredos duradouros para $N$: cada entidade partilha apenas uma chave de longo prazo com o centro. Quando Ana quer comunicar com Bruno, pede ao KDC uma chave de sessão; o KDC gera essa chave e entrega uma cópia cifrada a cada um com a respetiva chave duradoura (sistemas como o Kerberos formalizam esta troca com _tickets_ e autenticadores).
+
+O KDC resolve o crescimento quadrático dentro de uma organização fechada, mas impõe duas limitações: tem de estar **sempre online** para cada nova comunicação e constitui um **ponto central de confiança e falha** (comprometer o KDC expõe todas as chaves). A Internet aberta precisa de mecanismos sem um segredo prévio centralizado.
+
+## Cifragem de chave pública
+
+Na criptografia assimétrica, cada utilizador gera um par de chaves:
+
+- **Chave pública ($pk$):** divulgada abertamente; qualquer pessoa pode cifrar uma mensagem para Bruno calculando $c = E(pk_{\text{Bruno}}, m)$.
+- **Chave privada ($sk$):** mantida estritamente secreta por Bruno; só ele consegue decifrar calculando $m = D(sk_{\text{Bruno}}, c)$.
+
+As duas chaves estão ligadas matematicamente, mas calcular $sk$ a partir de $pk$ é computacionalmente inviável. Ana não precisa de partilhar previamente qualquer segredo com Bruno, embora precise de ter a certeza de que $pk_{\text{Bruno}}$ pertence mesmo a Bruno (problema resolvido por certificados e PKI).
+
+### Funções unidirecionais com alçapão
+
+A ideia central, formulada por Diffie e Hellman em 1976, é a **função unidirecional com alçapão (_trapdoor one-way function_)**: é fácil calcular $Y = f(X)$ para qualquer pessoa usando a chave pública, é computacionalmente inviável inverter $X = f^{-1}(Y)$ sem informação adicional, mas torna-se fácil inverter quando se possui o alçapão (a chave privada).
+
+Os requisitos de Diffie e Hellman exigem que seja fácil gerar o par $(pk, sk)$, cifrar com $pk$ e decifrar com $sk$, mas inviável derivar $sk$ a partir de $pk$ ou recuperar $m$ a partir de $pk$ e $c$. Os dois alçapões clássicos são:
+
+- **RSA:** multiplicar dois primos grandes $p$ e $q$ é rápido; fatorizar $n = p \cdot q$ é computacionalmente difícil.
+- **Diffie-Hellman e Curvas Elípticas (ECC):** calcular potências modulares $y = g^x \bmod p$ (ou múltiplos de um ponto numa curva) é rápido; inverter o expoente (**problema do logaritmo discreto**) é difícil.
+
+Estes esquemas assentam em problemas matemáticos que se acredita serem difíceis, sem prova formal absoluta de intratabilidade.
+
+### Usos por algoritmo e três mitos comuns
+
+Nem todos os algoritmos assimétricos servem para as mesmas operações:
+
+| Algoritmo              | Cifragem / decifragem | Assinatura digital | Troca de chaves |
+| ---------------------- | --------------------- | ------------------ | --------------- |
+| RSA                    | Sim                   | Sim                | Sim             |
+| Curvas elípticas (ECC) | Sim                   | Sim                | Sim             |
+| Diffie-Hellman (DH)    | Não                   | Não                | Sim             |
+| DSS (DSA)              | Não                   | Sim                | Não             |
+
+Três ideias erradas frequentes merecem ser desfeitas:
+
+1. **"É mais segura do que a criptografia simétrica."** Falso: a segurança depende do tamanho das chaves e do trabalho do melhor ataque conhecido, não de o algoritmo ser simétrico ou assimétrico.
+2. **"Torna a criptografia simétrica obsoleta."** Falso: operações de chave pública são ordens de grandeza mais lentas; usam-se apenas para dados pequenos (chaves de sessão e assinaturas), deixando os dados volumosos para cifras simétricas.
+3. **"Torna a distribuição de chaves trivial."** Falso: embora as chaves públicas não sejam secretas, continuam a precisar de autenticação (certificados e PKI), sob pena de um atacante substituir a chave pública pela sua.
+
+## RSA
+
+Proposto em 1977 no MIT por Ron Rivest, Adi Shamir e Len Adleman (publicado em 1978 e distinguido com o Prémio Turing em 2002), o **RSA** foi a primeira concretização prática de cifragem e assinatura de chave pública.
+
+### Aritmética modular essencial
+
+Escrever $u \equiv v \pmod n$ significa que $u - v$ é múltiplo de $n$ (por exemplo, $21 \equiv 1 \pmod{20}$). Dois inteiros são **coprimos** quando o seu máximo divisor comum é 1. O **inverso modular** de $e$ módulo $t$ é um inteiro $d$ tal que $e \cdot d \equiv 1 \pmod t$, existindo precisamente quando $\gcd(e, t) = 1$.
+
+Para calcular potências modulares grandes sem construir inteiros gigantes, reduz-se módulo $n$ em cada passo (exponenciação por quadrados repetidos; em Python, `pow(base, exp, mod)`).
+
+### Geração de chaves e exemplo de estudo
+
+Os cinco passos de geração de chaves RSA são:
+
+1. Escolher dois primos grandes e distintos $p$ e $q$ (cada um com cerca de 1024 bits para RSA-2048).
+2. Calcular o módulo $n = p \cdot q$.
+3. Calcular a função totiente de Euler $\varphi(n) = (p - 1)(q - 1)$, que conta os inteiros de $1$ a $n-1$ coprimos com $n$.
+4. Escolher o expoente público $e$ tal que $1 < e < \varphi(n)$ e $\gcd(e, \varphi(n)) = 1$ (na prática usa-se frequentemente $e = 65537$).
+5. Calcular o expoente privado $d$ tal que $d \cdot e \equiv 1 \pmod{\varphi(n)}$.
+
+A chave pública é $(e, n)$ e a chave privada é $(d, n)$. Os valores $p$, $q$ e $\varphi(n)$ são o alçapão: mantêm-se estritamente secretos ou são descartados após a geração. Para um inteiro $M$ com $0 \le M < n$:
+
+$$C = M^e \bmod n, \qquad M = C^d \bmod n.$$
+
+Com números pequenos apenas para estudo (**inseguros em produção**):
+
+- **Exemplo 1:** escolhendo $p = 17$ e $q = 11$, temos $n = 187$ e $\varphi(n) = 16 \times 10 = 160$. Com $e = 7$, o inverso é $d = 23$, porque $23 \times 7 = 161 = 1 \times 160 + 1$. Para $M = 88$: $C = 88^7 \bmod 187 = 11$, e na decifragem $M = 11^{23} \bmod 187 = 88$.
+- **Exemplo 2:** escolhendo $p = 5$ e $q = 11$, temos $n = 55$ e $\varphi(n) = 40$. Com $e = 3$, temos $d = 27$ ($3 \times 27 = 81 \equiv 1 \pmod{40}$). Cada inteiro $M \in \{1, \dots, 54\}$ é permutado para um $C$ distinto: por exemplo, $M = 2$ dá $C = 2^3 \bmod 55 = 8$, e $8^{27} \bmod 55 = 2$.
+
+### Segurança do RSA e fatorização
+
+Conhecendo $(e, n)$, um atacante que consiga fatorizar $n$ em $p$ e $q$ calcula imediatamente $\varphi(n)$ e daí obtém $d$. O melhor algoritmo clássico conhecido, o _Number Field Sieve_, tem complexidade subexponencial, ainda impraticável para 2048 bits. Não existe, porém, prova matemática de que quebrar RSA exija obrigatoriamente fatorizar $n$.
+
+Os recordes públicos de fatorização de módulos RSA evoluíram lentamente: 332 bits (1991), 512 bits (1999), 768 bits (2009), 829 bits (2020) e 862 a 896 bits (2026), tendo números de forma especial atingido 1277 bits por SNFS em 2026. Por isso, **RSA-2048** é o mínimo atual, oferecendo cerca de **112 bits de segurança simétrica**. Segundo o calendário do NIST (IR 8547), o RSA-2048 deverá ser descontinuado após 2030 e os algoritmos vulneráveis a computação quântica proibidos após 2035.
+
+### Ataque de temporização e contramedidas
+
+Em 1996, Paul Kocher mostrou que é possível extrair a chave privada $d$ atacando não a matemática do RSA, mas a sua **implementação**. Medindo o tempo que a vítima demora a decifrar ou assinar muitos criptogramas, o atacante explora o algoritmo de exponenciação modular: quando um bit de $d$ é `1`, executa-se uma multiplicação extra, tornando o passo ligeiramente mais lento e revelando os bits da chave um a um apenas a partir de criptogramas.
+
+As três contramedidas clássicas são:
+
+- **Tempo constante (_constant time_):** programar a exponenciação para executar exatamente as mesmas operações independentemente de cada bit de $d$ (simples de auditar, mas mais lento).
+- **Atraso aleatório (_random delay_):** adicionar ruído ao tempo de resposta (eficácia limitada, pois um atacante pode atenuar o ruído tirando médias com mais medições).
+- **Ofuscação (_blinding_):** multiplicar o criptograma $C$ por um fator aleatório cifrado ($r^e \bmod n$) antes da exponenciação privada e dividir por $r$ no final, removendo a correlação entre o criptograma observado pelo atacante e o valor efetivamente exponenciado.
+
+Bibliotecas criptográficas auditadas aplicam estas proteções por omissão, reforçando a regra de nunca implementar primitivas próprias.
+
+## RSA na prática e OAEP
+
+A fórmula pura $C = M^e \bmod n$ (_textbook RSA_) **nunca deve ser usada diretamente**, por três razões:
+
+1. **É determinístico:** a mesma mensagem gera sempre o mesmo criptograma. Se o texto pertencer a um conjunto pequeno (como `"sim"`/`"não"` ou uma licitação), qualquer observador cifra cada candidato com a chave pública $(e, n)$ e compara com $C$. Por exemplo, com $(n=55, e=3)$, se $m \in \{2, 3\}$ e observamos $C = 27$, basta calcular $2^3 \bmod 55 = 8$ e $3^3 \bmod 55 = 27$ para identificar $m = 3$ sem fatorizar $n$.
+2. **É maleável (propriedade multiplicativa):** para quaisquer $m_1, m_2$, vale:
+
+$$E(m_1) \cdot E(m_2) \equiv m_1^e \cdot m_2^e \equiv (m_1 \cdot m_2)^e \equiv E(m_1 \cdot m_2) \pmod n.$$
+
+A partir de $C = M^e \bmod n$, um atacante calcula $C' = C \cdot 2^e \bmod n$, que decifra exatamente para $2M$ sem conhecer $M$ nem $d$. 3. **Limitação de tamanho e desempenho:** uma operação RSA só aceita inteiros menores do que $n$ (no máximo 256 bytes em RSA-2048) e é muito lenta.
+
+### RSA-OAEP
+
+Para transformar a permutação RSA num esquema de cifragem seguro usa-se **RSA-OAEP** (_Optimal Asymmetric Encryption Padding_, RFC 8017). Antes de elevar a $e$, a mensagem $M$ é codificada com uma **semente aleatória fresca** (_seed_) e uma função geradora de máscaras baseada em hash (`MGF`):
+
+1. Constrói-se o bloco de dados $\text{DB} = \text{lHash} \Vert \text{PS} \Vert \texttt{0x01} \Vert M$, onde $\text{lHash} = H(L)$ é o hash de um rótulo e $\text{PS}$ é preenchimento com bytes `0x00`.
+2. Mascara-se $\text{DB}$ com a semente: $\text{maskedDB} = \text{DB} \oplus \text{MGF}(\text{seed})$.
+3. Mascara-se a semente com o bloco mascarado: $\text{maskedSeed} = \text{seed} \oplus \text{MGF}(\text{maskedDB})$.
+4. Forma-se o bloco codificado (com exatamente $k$ bytes, o tamanho do módulo $n$) e calcula-se $C = \text{EM}^e \bmod n$:
+
+$$\text{EM} = \texttt{0x00} \Vert \text{maskedSeed} \Vert \text{maskedDB}.$$
+
+Na decifragem, calcula-se $\text{EM} = C^d \bmod n$, recuperam-se `seed` e `DB` pela ordem inversa e verificam-se obrigatoriamente o byte inicial `0x00`, `lHash` e o separador `0x01`. Se qualquer verificação falhar, o criptograma é rejeitado.
+
+A semente fresca faz a mesma mensagem produzir criptogramas distintos em cada execução (eliminando o determinismo), e a estrutura validada faz falhar qualquer manipulação algébrica como $C \cdot 2^e$ (eliminando a maleabilidade).
+
+O comprimento máximo da mensagem cifrável numa única operação RSA-OAEP é:
+
+$$\text{mLen} \le k - 2 \cdot \text{hLen} - 2,$$
+
+onde $k$ é o tamanho do módulo em bytes e $\text{hLen}$ o tamanho da saída do hash. Para **RSA-2048** ($k = 256$ bytes) com **SHA-256** ($\text{hLen} = 32$ bytes), cabem no máximo $256 - 2 \times 32 - 2 = 190$ bytes. Cifrar ficheiros dividindo-os em blocos de 128 bytes (como no exercício de medição de desempenho do Guião 10) gera blocos cifrados de 256 bytes, duplicando o tamanho do ficheiro e exigindo milhares de operações lentas (um ficheiro de 2 MiB exigiria 16 384 operações RSA).
+
+## Cifragem híbrida
+
+Os 190 bytes do RSA-2048 com OAEP chegam amplamente para o verdadeiro papel da cifragem assimétrica na prática: proteger uma **chave simétrica aleatória fresca** $k$ (16 ou 32 bytes), deixando os dados de qualquer tamanho para uma cifra simétrica autenticada rápida, como **AES-GCM**.
+
+<Mermaid
+  source={envelopeDigital}
+  alt="Cifragem híbrida (envelope digital ou KEM/DEM): uma chave simétrica aleatória k é cifrada com RSA-OAEP usando a pública do Bruno, enquanto os dados são cifrados com AES-GCM usando k."
+/>
+
+Esta combinação chama-se **envelope digital** (_digital envelope_, usada em S/MIME e PGP) ou arquitetura **KEM/DEM**:
+
+- **KEM (_Key Encapsulation Mechanism_):** encapsula a chave simétrica aleatória $k$ sob a chave pública do destinatário (uma única operação assimétrica por mensagem).
+- **DEM (_Data Encapsulation Mechanism_):** cifra e autentica os dados com $k$ usando AEAD simétrico (rápido e sem limite de tamanho).
+
+Bruno realiza apenas uma operação lenta com a sua chave privada para recuperar $k$, e decifra depois todo o conteúdo à velocidade do AES.
+
+## Diffie-Hellman e sigilo futuro
+
+Em vez de cifrar uma chave escolhida por um lado, Ana e Bruno podem acordar um segredo partilhado sobre um canal público através da troca de chaves de **Diffie-Hellman (DH)**. O algoritmo **apenas estabelece a chave**: não cifra dados por si só.
+
+### Protocolo e logaritmo discreto
+
+Os participantes partilham dois parâmetros públicos: um número primo $p$ (ou $q$) e uma **raiz primitiva** $g$ (ou $\alpha$) módulo $p$, com $g < p$. Ana escolhe um expoente privado $a < p$ e envia $A = g^a \bmod p$; Bruno escolhe $b < p$ e envia $B = g^b \bmod p$. Cada um combina o valor público recebido com o seu próprio expoente privado:
+
+$$K = B^a \bmod p = (g^b)^a \bmod p = g^{ab} \bmod p = (g^a)^b \bmod p = A^b \bmod p.$$
+
+Apenas $p$, $g$, $A$ e $B$ atravessam a rede; $a$, $b$ e $K$ nunca são enviados. Com números de estudo ($p = 23, g = 5, a = 6, b = 15$): Ana envia $A = 5^6 \bmod 23 = 8$, Bruno envia $B = 5^{15} \bmod 23 = 19$, e ambos obtêm $K = 19^6 \bmod 23 = 8^{15} \bmod 23 = 2$.
+
+<Mermaid
+  source={dh}
+  alt="Ana publica 8 e Bruno publica 19 com p=23 e g=5. Com os seus expoentes privados 6 e 15, ambos calculam o segredo comum 2."
+/>
+
+Um observador passivo vê $p, g, A, B$. Para recuperar $K$, precisa de encontrar um expoente privado, como $a = \operatorname{dlog}_{g, p}(A)$, o **problema do logaritmo discreto**. Com $p = 23$ (ou $q = 353, \alpha = 3$) basta testar todos os expoentes, mas com primos grandes ($\ge 2048$ bits) o cálculo torna-se inviável. Num protocolo real, o segredo bruto $K$ passa ainda por uma função de derivação de chaves (KDF) após validação dos parâmetros e valores recebidos.
+
+### Ataque de intermediário, DH autenticado e sigilo futuro
+
+O Diffie-Hellman puro **não autentica** os participantes. Um atacante ativo no meio da rede (_Man-in-the-Middle_) interseta $A$ e $B$, substitui-os pelos seus próprios valores e estabelece um segredo independente com Ana e outro com Bruno, lendo e alterando todas as mensagens sem que nenhum dos dois repare.
+
+<Mermaid
+  source={dhmitm}
+  alt="Sem autenticação, um intermediário substitui os valores públicos e estabelece um segredo independente com Ana e outro com Bruno."
+/>
+
+A causa raiz é aceitar valores públicos sem prova de origem. A solução é o **Diffie-Hellman autenticado**: cada participante assina **ambos** os valores públicos efémeros ($Y_A \Vert Y_B$) com a sua chave privada de assinatura de longo prazo, validada por certificados. O intermediário não consegue forjar assinaturas nem de Ana nem de Bruno.
+
+<Mermaid
+  source={dhAutenticado}
+  alt="Diffie-Hellman autenticado: Ana e Bruno trocam valores públicos efémeros YA e YB e assinam ambos os valores com as suas chaves de longo prazo, apagando depois os segredos efémeros XA e XB."
+/>
+
+Quando os expoentes $X_A$ e $X_B$ são **efémeros** (gerados de novo para cada sessão e apagados no fim), o protocolo garante **sigilo futuro (_Perfect Forward Secrecy_, PFS)**: mesmo que a chave privada de assinatura de longo prazo de Ana ou de Bruno seja roubada anos depois, o atacante continua sem conseguir recuperar as chaves de sessão de comunicações passadas gravadas. É por esta razão que o TLS 1.3 obriga ao uso de Diffie-Hellman efémero em vez de transporte de chave com RSA. O sigilo futuro não protege, naturalmente, uma sessão cujo próprio segredo efémero foi exposto.
+
+O vídeo seguinte acompanha visualmente a mecânica da troca de chaves de Diffie-Hellman. Compara-a com os diagramas acima: acordar um segredo e provar quem está do outro lado são dois problemas distintos.
+
+<YouTube
+  id="NmM9HA2MQGI"
+  title="Secret Key Exchange, Mike Pound, Computerphile"
+/>
+
+## Curvas elípticas
+
+Tanto Diffie-Hellman como assinaturas digitais funcionam em qualquer grupo matemático onde o logaritmo discreto seja difícil. A **criptografia de curvas elípticas (ECC)** substitui a aritmética modular de inteiros grandes pelo grupo de pontos de uma curva elíptica. Sobre curvas elípticas, o acordo de chaves passa a chamar-se **ECDH** e as assinaturas passam a ser **ECDSA** ou **EdDSA**.
+
+Como o problema do logaritmo discreto em curvas elípticas (**ECDLP**) não sofre os ataques subexponenciais conhecidos para fatorização e corpos finitos, o ECC atinge o mesmo nível de segurança com chaves drasticamente mais curtas, mais rápidas e com menor sobrecarga de rede (NIST SP 800-57):
+
+| Segurança simétrica equivalente | Módulo RSA / DH | Chave ECC      |
+| ------------------------------- | --------------- | -------------- |
+| 80 bits                         | 1024 bits       | 160 a 223 bits |
+| 112 bits                        | 2048 bits       | 224 a 255 bits |
+| 128 bits                        | 3072 bits       | 256 a 383 bits |
+| 192 bits                        | 7680 bits       | 384 a 511 bits |
+| 256 bits                        | 15 360 bits     | 512+ bits      |
+
+Por esta eficiência, ECDH e ECDSA/EdDSA dominam hoje a troca de chaves e a autenticação na Web (TLS) e em aplicações de mensagens, enquanto o RSA continua comum em certificados legados e sistemas de assinatura eletrónica. Ainda assim, tal como o RSA e o DH clássico, o ECC também é vulnerável a um computador quântico suficientemente grande.
+
+## Assinaturas digitais e não repúdio
+
+Imagina que Ana envia a Bruno uma ordem de compra de 100 ações. O preço cai no dia seguinte e Ana nega ter enviado a ordem. Se tivessem usado apenas um **MAC**, Bruno sabe que a ordem veio de Ana, mas **não consegue prová-lo a um juiz**: como ambos conhecem a chave partilhada $k$, Bruno poderia ter fabricado a etiqueta sozinho.
+
+Com uma **assinatura digital**, apenas Ana possui a chave privada de assinatura $sk_{\text{Ana}}$. Ana calcula $\sigma = \text{Sign}(sk_{\text{Ana}}, m)$ e envia $(m, \sigma)$; qualquer terceiro verifica com $\text{Verify}(pk_{\text{Ana}}, m, \sigma)$. Além de integridade e autenticidade sem segredo prévio, a assinatura digital suporta o **não repúdio**: Ana não pode negar plausivelmente ter assinado a ordem, assumindo que $pk_{\text{Ana}}$ está autenticamente ligada a ela e que $sk_{\text{Ana}}$ não foi perdida nem roubada. Assinaturas eletrónicas legalmente reconhecidas, como as do Cartão de Cidadão português, apoiam-se neste mecanismo.
+
+Uma assinatura **não oferece confidencialidade** ($m$ viaja em claro, salvo se também for cifrada). Não se deve definir uma assinatura como "cifrar com a chave privada": essa descrição não se aplica a algoritmos como ECDSA ou EdDSA e omite a codificação de segurança indispensável no RSA.
+
+### Assinar o hash e esquemas reais
+
+Na prática, assina-se sempre o **hash** da mensagem e não a mensagem crua. Na aritmética base do RSA, a operação escreve-se:
+
+$$\sigma = H(m)^d \bmod n, \qquad \text{válida} \iff \sigma^e \bmod n = H(m).$$
+
+Fazer hash (e aplicar uma codificação própria como **RSA-PSS**) é essencial por dois motivos:
+
+1. **Evitar falsificações triviais sem conhecer $d$:** na assinatura RSA crua sem hash nem codificação, qualquer pessoa consegue "assinar" a mensagem $m = 1$ com $\sigma = 1$ (pois $1^d = 1$ e $1^e = 1$). Mais geralmente, um atacante escolhe qualquer $\sigma$ (por exemplo $\sigma = 4$ com $n=55, e=3$) e calcula publicamente $m = \sigma^e \bmod n = 64 \bmod 55 = 9$: o par $(m=9, \sigma=4)$ passa a verificação sem nunca usar $d$.
+2. **Eficiência para qualquer tamanho:** o hash reduz uma mensagem de gigabytes a um resumo fixo pequeno, assinado numa única operação.
+
+Os esquemas em utilização hoje são **RSA-PSS** (e o antigo PKCS#1 v1.5, ainda frequente em certificados) e sobretudo **ECDSA / EdDSA**, mais compactos e rápidos.
+
+## Ordem entre assinar e cifrar
+
+Quando Ana precisa em simultâneo de confidencialidade, autenticidade e não repúdio (por exemplo em correio eletrónico seguro), existem duas ordens possíveis (RFC 8551, secção 3.7):
+
+- **Assinar e depois cifrar (_Sign-then-Encrypt_):** Ana calcula $\sigma = \text{Sign}(sk_{\text{Ana}}, m)$ e cifra o conjunto com cifragem híbrida para Bruno, $c = \text{Enc}(pk_{\text{Bruno}}, m \Vert \sigma)$. A identidade do signatário e a assinatura ficam ocultas de observadores; Bruno decifra e verifica a assinatura diretamente sobre o texto em claro.
+- **Cifrar e depois assinar (_Encrypt-then-Sign_):** Ana cifra $m$ para Bruno e assina o criptograma exterior. Qualquer intermediário pode verificar a assinatura sem decifrar, mas essa assinatura autentica o criptograma, não estabelece por si a mesma prova pública sobre o texto em claro (nem garante automaticamente que o signatário compreendeu o conteúdo cifrado).
+
+### A armadilha do reencaminhamento sub-reptício
+
+Mesmo em _Sign-then-Encrypt_, existe uma armadilha clássica se a assinatura cobrir apenas o texto $m$:
+
+1. Ana envia a Bruno o pacote cifrado com a assinatura $\sigma = \text{Sign}(sk_{\text{Ana}}, m)$, isto é, $\text{Enc}(pk_{\text{Bruno}}, m \Vert \sigma)$.
+2. Bruno decifra, obtém $(m, \sigma)$ com a assinatura autêntica de Ana e volta a cifrar esse mesmo par para **Carol**: $\text{Enc}(pk_{\text{Carol}}, m \Vert \sigma)$.
+3. Carol decifra, verifica com $pk_{\text{Ana}}$ e vê uma assinatura válida de Ana, ficando convencida de que Ana lhe escreveu diretamente.
+
+A correção consiste em **incluir o contexto dentro daquilo que é assinado**, nomeadamente o destinatário, a data e o propósito:
+
+$$\sigma = \text{Sign}(sk_{\text{Ana}}, \text{"para Bruno"} \Vert \text{data} \Vert m).$$
+
+Se Bruno reencaminhar agora para Carol, o destinatário autêntico `"para Bruno"` aparece protegido pela assinatura e expõe a manobra. Nota ainda que enviar uma mensagem assinada e cifrada garante confidencialidade, autenticidade e não repúdio de origem, mas **não prova que Bruno a recebeu ou aceitou**.
+
+## Certificados e PKI
+
+Todos os mecanismos anteriores caem perante um atacante ativo se Ana não souber com certeza que $pk_{\text{Bruno}}$ pertence mesmo a Bruno. Existem quatro abordagens históricas para distribuir chaves públicas:
+
+1. **Anúncio público** (página Web, assinatura de e-mail): qualquer pessoa pode forjar um anúncio em nome de Bruno.
+2. **Diretório público** (uma entidade mantém registos `{nome, chave}`): o diretório pode ser adulterado ou imitado na rede.
+3. **Autoridade de chaves públicas online** (responde a cada pedido com mensagens assinadas): cria um gargalo operacional, pois tem de estar sempre disponível para cada novo contacto.
+4. **Certificados digitais (X.509 / PKI):** uma **Autoridade de Certificação (CA)** assina uma única vez a associação `{nome, chave}`, permitindo que qualquer pessoa a verifique **offline** usando apenas a chave pública da CA. É a solução utilizada hoje.
+
+### Estrutura X.509 e emissão
+
+Um certificado **X.509** (RFC 5280) reúne num bloco assinado pela CA:
+
+- Versão e número de série;
+- Emissor (a CA);
+- Período de validade (`notBefore` e `notAfter`);
+- Sujeito (por exemplo `www.up.pt`);
+- Chave pública do sujeito e algoritmo;
+- Extensões (`keyUsage`, indicação de ser ou não CA, endereços de CRL e OCSP);
+- **Assinatura da CA** sobre todos os campos anteriores.
+
+Para o obter, o requerente prova à autoridade quem é e que detém a chave privada (através de um pedido assinado, CSR). A CA valida e fixa todos os campos e assina com a sua chave privada. A partir desse momento, o titular pode enviar o certificado por qualquer canal inseguro, porque alterar qualquer campo quebra a assinatura da CA.
+
+### Cadeias de confiança e verificações
+
+Na prática, uma **CA raiz** pré-instalada no sistema operativo, navegador ou Cartão de Cidadão assina certificados de **CAs intermédias**, que por sua vez assinam certificados finais de servidores ou cidadãos.
+
+<Typst
+  source={cadeia}
+  format="svg"
+  alt="A raiz assina o certificado da autoridade intermédia; a intermédia assina o do servidor. A raiz é uma âncora instalada, não uma identidade provada pela própria assinatura."
+/>
+
+A confiança flui ao longo da cadeia com uma regra fundamental: **a confiança numa sub-CA é, no máximo, igual à confiança na CA que a certificou**. Qualquer atacante pode criar um certificado autoassinado declarando ser uma CA; uma raiz só é confiável por ter sido instalada através de um canal confiável, não por assinar-se a si própria.
+
+Para aceitar um certificado, o cliente executa **seis verificações** ao longo da cadeia:
+
+1. O **sujeito** corresponde à entidade esperada (por exemplo, um certificado válido para `outra-loja.example` não autoriza `loja.example`).
+2. A **data atual** encontra-se dentro do período de validade.
+3. As **extensões e utilizações** são compatíveis (`keyUsage`, permissão de CA nas intermédias).
+4. Cada **assinatura** verifica com a chave pública do respetivo emissor.
+5. O certificado **não está revogado** segundo a política aplicável.
+6. A cadeia termina numa **CA raiz confiável** instalada localmente.
+
+Um certificado válido prova apenas a associação entre identidade e chave pública segundo uma política; não prova que o serviço é honesto ou livre de erros de segurança.
+
+### Entidades de uma PKI: RA vs CA
+
+Uma **Infraestrutura de Chave Pública (PKI)** separa papéis operacionais e de segurança:
+
+- **Autoridade de Registo (RA):** atendimento ao público; verifica a identidade do requerente e a posse da chave privada.
+- **Autoridade de Certificação (CA):** retaguarda altamente protegida (sistemas isolados e segurança física estrita); gera ou assina certificados.
+- **Repositório e serviços de revogação:** publicam certificados, CRLs e respostas OCSP.
+- **Políticas de certificação e auditoria:** definem direitos, deveres e procedimentos jurídicos e técnicos.
+
+No **Cartão de Cidadão** português, o Registo Civil e as Lojas do Cidadão atuam como **RA** (verificando presencialmente a identidade e entregando o cartão), enquanto a **INCM** (Imprensa Nacional-Casa da Moeda) atua como **CA** em instalações protegidas, gerando chaves, assinando certificados e produzindo os cartões.
+
+## Revogação: CRL, OCSP e TSL
+
+Um certificado caduca automaticamente após `notAfter`, mas pode precisar de ser invalidado antes disso por três motivos:
+
+1. A chave privada foi perdida ou comprometida.
+2. A própria CA emissora foi comprometida.
+3. Os dados inscritos deixaram de ser verdadeiros (por exemplo, o titular saiu da organização).
+
+Existem três mecanismos principais para distribuir o estado de revogação (os endereços de consulta constam nas extensões do próprio certificado):
+
+| Mecanismo                                       | Tipo                        | Funcionamento                                                                                       | Vantagem e limite                                                             |
+| ----------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| **CRL** (_Certificate Revocation List_)         | Lista negra periódica       | A CA publica periodicamente uma lista assinada com os números de série revogados                    | Verificável offline após descarga; pode estar desatualizada entre publicações |
+| **OCSP** (_Online Certificate Status Protocol_) | Consulta online             | O cliente pergunta em tempo real a um servidor (tipicamente da CA) o estado de um único certificado | Resposta em tempo real; depende da disponibilidade do servidor OCSP           |
+| **TSL** (_Trusted Service Provider List_)       | Lista branca (_white-list_) | Lista atualizada dos certificados ou prestadores atualmente válidos                                 | Adequada a comunidades pequenas, fechadas ou de alta segurança (como a banca) |
+
+Antes de confiar numa CRL, o cliente tem de verificar o emissor, a assinatura, o âmbito e a atualidade (`thisUpdate` e `nextUpdate`). Um número de série só identifica um certificado em conjunto com o seu emissor.
+
+Por exemplo, se o certificado de `api.example` (série 42) expira em dezembro, mas estamos em outubro e a CRL atual do seu emissor lista a série 42 como revogada, a aceitação tem de falhar mesmo com datas e assinatura válidas. Por outro lado, não encontrar a série 42 numa CRL antiga (ou na CRL de outro emissor) não prova que o certificado continua válido.
+
+## Modelos de confiança PKI
+
+Quem decide em que autoridades confiar? Existem três modelos de confiança:
+
+- **Monopólio:** uma única CA mundial confiável por todos. Levanta dois problemas óbvios: quem teria legitimidade global para esse papel e o impacto catastrófico caso essa única CA fosse comprometida.
+- **Oligarquia:** um conjunto de dezenas de CAs raiz pré-instaladas nos navegadores e sistemas operativos. É o modelo usado na Web atual. A sua fraqueza estrutural é o **risco do elo mais fraco**: qualquer uma dessas CAs pode emitir certificados para qualquer domínio, pelo que uma única CA negligente ou comprometida enfraquece todo o ecossistema.
+- **Anarquia (_Web of Trust_, PGP):** não existem autoridades centrais; qualquer utilizador pode assinar e validar chaves de outros, apoiando-se em juízo pessoal e verificação presencial de impressões digitais (_fingerprints_). A fraqueza está na transitividade da confiança: confiar em Ana que confia em Bruno não garante que se deva confiar em Francisco só porque Bruno o certificou.
+
+## Computação quântica e pós-quântica
+
+Um computador quântico de grande escala tolerante a falhas altera de forma assimétrica o panorama criptográfico através de dois algoritmos:
+
+- **Algoritmo de Shor:** resolve fatorização de inteiros e logaritmos discretos em tempo polinomial. **Quebra completamente RSA, Diffie-Hellman e ECC para qualquer tamanho de chave.** Aumentar de RSA-2048 para RSA-4096 não resolve o problema.
+- **Algoritmo de Grover:** acelera pesquisas não estruturadas de forma quadrática, reduzindo o trabalho efetivo de força bruta de $2^n$ para $2^{n/2}$. **A criptografia simétrica e os hashes sobrevivem duplicando o tamanho**: **AES-256** mantém cerca de 128 bits de segurança pós-quântica e **SHA-256** ou superior permanece seguro.
+
+### _Harvest now, decrypt later_ e normas NIST
+
+Mesmo que um computador quântico criptograficamente relevante só exista daqui a anos, a ameaça já é atual devido ao ataque **_harvest now, decrypt later_** (recolher agora, decifrar depois): um adversário grava hoje tráfego cifrado com RSA ou ECDH e guarda-o para decifrar assim que dispuser de hardware quântico. Dados que precisem de confidencialidade durante décadas precisam de migração desde já.
+
+Em 2024, o NIST publicou as primeiras normas de criptografia pós-quântica (baseadas em problemas matemáticos distintos, como reticulados e funções de hash):
+
+- **ML-KEM** (anteriormente Kyber, **FIPS 203**): mecanismo de encapsulamento de chaves (substitui RSA-KEM e ECDH).
+- **ML-DSA** (anteriormente Dilithium, **FIPS 204**) e **SLH-DSA** (anteriormente SPHINCS+, **FIPS 205**): esquemas de assinatura digital.
+
+A transição em curso no TLS utiliza **troca de chaves híbrida**, combinando um algoritmo clássico (como ECDH) com um algoritmo pós-quântico (como ML-KEM), garantindo proteção mesmo que apenas um deles permaneça seguro. O NIST (IR 8547) prevê descontinuar RSA e ECC após **2030** e proibir o seu uso após **2035**.
+
+### Síntese das ferramentas de chave pública
+
+| Objetivo                                 | Ferramenta                          | Usar hoje                                | Evitar                                          |
+| ---------------------------------------- | ----------------------------------- | ---------------------------------------- | ----------------------------------------------- |
+| Enviar uma chave ou segredo curto        | Cifragem de chave pública (híbrida) | RSA-OAEP, KEMs baseados em ECDH          | RSA puro (_textbook RSA_)                       |
+| Acordar uma chave de sessão              | Diffie-Hellman                      | ECDH efémero autenticado (TLS 1.3)       | Diffie-Hellman não autenticado                  |
+| Integridade, autenticidade e não repúdio | Assinatura digital                  | ECDSA, EdDSA, RSA-PSS                    | MAC quando é necessária prova perante terceiros |
+| Garantir chaves públicas autênticas      | Certificados e PKI                  | Cadeias X.509 e verificação de revogação | Chaves obtidas de fontes não verificadas        |
+| Confidencialidade de longo prazo         | Pós-quântica / híbrida              | ML-KEM combinado com esquema clássico    | RSA ou ECC isolados após 2030                   |

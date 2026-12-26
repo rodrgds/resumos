@@ -1,8 +1,8 @@
 ---
-title: 'Criptografia, assinaturas e PKI'
-description: 'Primitivas, RSA de brinquedo, gestão e contagem de chaves, KDC, certificados e CRL.'
+title: 'Criptografia simétrica, hashes e MACs'
+description: 'Primitivas criptográficas, Kerckhoffs e modelos de ataque, cifras clássicas, One-Time Pad, cifras de fluxo, DES e AES, aleatoriedade, funções de hash, palavras-passe e MACs.'
 section: conteudo
-order: 5
+order: 6
 practices:
   - fsi/praticar-criptografia
 editorial:
@@ -10,161 +10,307 @@ editorial:
   sources:
     - title: Ficha oficial de FSI, 2026/27
       url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=586999
-    - title: 'RFC 8017, RSA'
-      url: https://datatracker.ietf.org/doc/html/rfc8017
-    - title: 'RFC 5280, certificados X.509'
-      url: https://datatracker.ietf.org/doc/html/rfc5280
-    - title: 'RFC 4120, Kerberos e centro de distribuição de chaves'
-      url: https://datatracker.ietf.org/doc/html/rfc4120
-    - title: 'RFC 8551, S/MIME 4.0, secção 3.7, ordem entre assinar e cifrar'
-      url: https://www.rfc-editor.org/rfc/rfc8551.html#section-3.7
-  coverage: 'Primitivas, RSA de brinquedo, gestão e contagem de chaves, KDC, certificados e CRL.'
-  gaps:
-    - Não foi possível comparar esta página com provas e critérios de correção de 2026/27.
+    - title: 'FSI 2026/27, Aula 8: Cryptography 1 (Guiões 8 e 9)'
+      url: https://moodle2627.up.pt/course/view.php?id=4735
+    - title: 'FIPS 197, Advanced Encryption Standard (AES)'
+      url: https://csrc.nist.gov/pubs/fips/197/final
+    - title: 'RFC 2104, HMAC: Keyed-Hashing for Message Authentication'
+      url: https://datatracker.ietf.org/doc/html/rfc2104
+    - title: 'RFC 7465, Prohibiting RC4 Cipher Suites'
+      url: https://datatracker.ietf.org/doc/html/rfc7465
+    - title: 'RFC 8439, ChaCha20 and Poly1305'
+      url: https://datatracker.ietf.org/doc/html/rfc8439
+    - title: 'NIST SP 800-67, descontinuação do Triple DES'
+      url: https://csrc.nist.gov/pubs/sp/800/67/r2/upd1/final
+    - title: 'SHAttered: primeira colisão prática em SHA-1'
+      url: https://shattered.io/
+    - title: 'OWASP Password Storage Cheat Sheet'
+      url: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+  coverage: 'Taxonomia das primitivas, Kerckhoffs, modelos de ataque, cifras clássicas, One-Time Pad, cifras de fluxo, DES, 3DES, AES, aleatoriedade, hashes (Merkle-Damgård e Sponge), palavras-passe e MACs.'
 ---
 
-import Typst from '../../../components/Typst.astro';
-import cadeia from '../../fsi/cadeia.typ?raw';
+import Mermaid from '../../../components/Mermaid.astro';
+import aesRonda from '../../fsi/aes-ronda.mmd?raw';
+import merkleDamgard from '../../fsi/merkle-damgard.mmd?raw';
 
-Ana envia ao Bruno a lista de preços da loja. Um observador da rede não deve conseguir lê-la, e Bruno precisa de detetar alterações e verificar a origem. São objetivos distintos: confidencialidade, integridade e autenticidade. Uma **primitiva criptográfica** é um mecanismo básico, como uma cifra ou uma assinatura, que pode ser combinado num protocolo para cumprir esses objetivos.
+Ana envia ao Bruno a lista de preços da loja por uma rede partilhada. Um observador não deve conseguir lê-la (confidencialidade), e Bruno precisa de detetar alterações (integridade) e confirmar que a mensagem veio de Ana (autenticidade). Uma **primitiva criptográfica** é um bloco básico, como uma cifra, um hash ou um MAC, que combinado num protocolo permite atingir estes objetivos.
 
-## Escolher a primitiva
+## Visão geral das primitivas
 
-A lista de preços da loja mostra quando cada mecanismo serve. Para esconder a lista em trânsito, Ana cifra para a chave pública do Bruno; para provar que a lista veio da direção, a direção assina com a sua chave privada e qualquer pessoa verifica com a pública; para detetar uma alteração acidental face a uma cópia confiável, basta comparar o hash com a referência guardada. A tabela seguinte resume cada caso e o que não resolve sozinho.
+As primitivas dividem-se em três famílias segundo o número de chaves envolvidas:
 
-| Mecanismo              | Segredo necessário                    | Propriedade principal                                            | O que não dá sozinho                                       |
-| ---------------------- | ------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------- |
-| Cifra simétrica        | Chave partilhada                      | Confidencialidade                                                | Autenticidade e proteção contra repetição                  |
-| Cifra de chave pública | Privada do destinatário para decifrar | Confidencialidade para esse destinatário                         | Identidade de quem enviou                                  |
-| Hash criptográfico     | Nenhum                                | Resumo para verificar alterações face a uma referência confiável | Autenticidade se o atacante puder trocar mensagem e resumo |
-| MAC                    | Chave partilhada                      | Integridade e autenticidade entre quem conhece a chave           | Confidencialidade ou prova pública do autor                |
-| Assinatura digital     | Privada do signatário                 | Integridade e verificação pública da origem                      | Confidencialidade                                          |
+- **Sem chave (_keyless_):** funções públicas que qualquer pessoa calcula, como funções de hash criptográficas e geradores pseudoaleatórios (PRNG).
+- **Chave única (simétrica):** remetente e recetor partilham a mesma chave secreta $k$. Inclui cifras de bloco, cifras de fluxo e códigos de autenticação de mensagem (MAC).
+- **Duas chaves (assimétrica):** cada entidade tem uma chave pública e uma chave privada. Inclui cifragem assimétrica, assinaturas digitais, troca de chaves e autenticação de utilizadores, estudadas em [criptografia de chave pública](/cadeiras/fsi/criptografia-assimetrica/).
 
-Uma assinatura usa operações próprias `Sign` e `Verify`. Não se deve defini-la como "cifrar com a chave privada": isso não descreve algoritmos como EdDSA e omite a codificação segura do RSA. Se a chave privada foi roubada, verificar a assinatura não distingue o titular do ladrão. Uma assinatura pode apoiar o não repúdio, porque terceiros podem verificar a prova. A atribuição de uma ação à pessoa continua a depender da associação da chave, da sua proteção e do contexto.
+A cifragem simétrica tem cinco ingredientes: o **texto em claro** $p$, o **algoritmo de cifragem** $E$, a **chave secreta** $k$, o **criptograma** $c = E(k, p)$ que viaja num canal inseguro onde um observador vê $c$, e o **algoritmo de decifragem** $D$, com $p = D(k, c)$.
 
-Uma função hash tem saída de tamanho fixo. Para a lista de preços, distingue três problemas:
+Para usar cifragem simétrica com segurança são necessários dois requisitos: um algoritmo forte (que resista mesmo quando o atacante conhece o algoritmo e observa pares texto em claro e criptograma) e uma chave secreta partilhada com segurança. Ana e Bruno podem obter $k$ de três formas: entrega prévia por um canal seguro, execução de um protocolo de acordo de chaves como Diffie-Hellman, ou distribuição por uma terceira parte confiável, como um KDC.
 
-- **Pré-imagem:** dado um resumo, encontrar alguma entrada que o produza.
-- **Segunda pré-imagem:** dada a lista original, encontrar outra lista com o mesmo resumo.
-- **Colisão:** escolher duas listas distintas que produzam o mesmo resumo, sem uma lista original imposta.
+| Objetivo                                       | Ferramenta                                     | Usar hoje                              | Evitar                                                     |
+| ---------------------------------------------- | ---------------------------------------------- | -------------------------------------- | ---------------------------------------------------------- |
+| Confidencialidade                              | Cifra de bloco com modo, ou cifra de fluxo     | AES-CTR, AES-CBC (IV fresco), ChaCha20 | ECB, DES, 3DES, RC4, nonces repetidos                      |
+| Impressão digital de dados                     | Função de hash criptográfica                   | SHA-256, SHA-3                         | MD5, SHA-1, CRC ou checksums                               |
+| Integridade e autenticidade (chave partilhada) | MAC                                            | HMAC-SHA-256, CMAC                     | $H(k \Vert m)$ em Merkle-Damgård, CBC-MAC com IV aleatório |
+| Confidencialidade e integridade                | Cifragem autenticada (AEAD / Encrypt-then-MAC) | AES-GCM, ChaCha20-Poly1305             | MAC-then-Encrypt, cifrar sem autenticar                    |
+| Armazenamento de palavras-passe                | Hash lento com sal                             | Argon2id, scrypt, bcrypt, PBKDF2       | Hashes rápidos (MD5, SHA-256) ou sem sal                   |
 
-Para uma saída ideal de $n$ bits, a pesquisa genérica de colisões custa aproximadamente $2^{n/2}$ tentativas, por causa do paradoxo do aniversário. Isto não torna secreto um dado com poucos valores possíveis: se a lista só pudesse ser uma de dez versões conhecidas, calcular os dez hashes permitiria comparar as hipóteses com o resumo publicado.
+## Princípio de Kerckhoffs e modelos de ataque
 
-Colisões existem necessariamente quando há mais entradas possíveis do que resumos: uma saída de $n$ bits só admite $2^n$ valores. Isso não fornece um método eficiente para encontrar duas entradas concretas. Existência de colisões e resistência computacional a encontrá-las são afirmações diferentes.
+A **segurança por obscuridade** tenta proteger um sistema escondendo o funcionamento do algoritmo. Esta abordagem falha porque algoritmos acabam por vazar por engenharia inversa, fugas internas ou suborno. O **princípio de Kerckhoffs** exige o oposto: todos os detalhes do criptossistema são públicos e o único segredo é a chave. O escrutínio público permite encontrar falhas cedo e produz normas abertas, como o AES e o SHA-3, escolhidos em concursos internacionais.
 
-## Cifrar e assinar com as chaves certas
+A regra prática complementar é **nunca inventar criptografia própria** (_never roll your own crypto_). Desenhar algoritmos ou implementar primitivas sem auditoria origina tanto falhas de desenho (como a cifra A5/2 das redes 2G, quebrada rapidamente) como falhas de implementação que expõem chaves privadas (como ataques de temporização ou a vulnerabilidade Heartbleed no OpenSSL).
 
-Para confidencialidade, Ana cifra para a chave pública **do Bruno**, que decifra com a privada do Bruno. Para autenticidade, Ana assina com a privada **da Ana**, e Bruno verifica com a pública da Ana. Trocar estes nomes troca o objetivo.
+### Hierarquia de modelos de ataque
 
-Em sistemas híbridos, uma chave de sessão protege os dados com uma cifra simétrica autenticada. Um mecanismo de acordo ou encapsulamento de chaves estabelece esse segredo. Isto evita usar operações de chave pública para todo o conteúdo. O acordo de chaves também precisa de autenticação, como veremos em [modos e protocolos](/cadeiras/fsi/modos-protocolos/).
+Avalia-se uma cifra pelo poder de observação e interação concedido ao atacante, por ordem crescente de capacidade:
 
-### Ordem entre assinar e cifrar
+1. **Apenas criptograma (_ciphertext-only_):** o atacante só dispõe de criptogramas intercetados na rede.
+2. **Texto em claro conhecido (_known-plaintext_):** conhece também alguns pares $(p, c)$, por exemplo cabeçalhos previsíveis de correio eletrónico.
+3. **Texto em claro escolhido (_chosen-plaintext_):** consegue fazer o sistema cifrar mensagens da sua escolha e observar os criptogramas resultantes.
+4. **Criptograma escolhido (_chosen-ciphertext_):** consegue submeter criptogramas à sua escolha e observar as decifragens ou mensagens de erro devolvidas pelo sistema.
 
-Assinatura e cifragem podem combinar-se nas duas ordens, como descreve a secção 3.7 do RFC 8551. O que muda é o objeto autenticado pela assinatura exterior e o que um verificador consegue concluir.
+Cada modelo dá ao atacante mais informação do que o anterior. Uma cifra que resiste a um modelo mais forte resiste automaticamente aos mais fracos. As cifras clássicas caem logo no primeiro modelo.
 
-Quando Ana assina o texto original e depois cifra o conjunto para Bruno, quem decifra pode verificar a assinatura sobre esse texto. A identidade do signatário fica escondida de observadores sem a chave de decifra, e a verificação exige decifrar primeiro. Quando Ana cifra primeiro e assina o criptograma, qualquer pessoa pode verificar a assinatura exterior sem decifrar, mas essa verificação autentica o criptograma, não estabelece por si a mesma relação com o texto em claro.
+### Criptanálise, força bruta e tipos de segurança
 
-Uma assinatura exterior não prova por si que o signatário compreendeu o conteúdo: processamento automático, chaves comprometidas e contextos diferentes quebram essa leitura. Do mesmo modo, o facto de Ana cifrar para a chave de Bruno não a impede de conhecer o texto que ela própria escolheu cifrar. Para o objetivo desta aula, provar perante terceiros a origem do texto em claro, a composição usada é assinar o original e cifrar depois, com a chave associada a Ana, a chave protegida e o contexto verificado. A outra ordem continua possível noutros objetivos, por exemplo quando se quer verificação sem decifrar. Em ambos os casos, continua a ser preciso proteger a chave de sessão e autenticar o acordo que a estabelece.
+Há duas vias gerais para atacar uma cifra:
 
-## Cifras clássicas e espaço de chaves
+- **Criptanálise:** explora a estrutura matemática do algoritmo, propriedades estatísticas do texto em claro e pares $(p, c)$ conhecidos para encontrar um atalho até à chave. Se recuperar a chave, todas as mensagens passadas e futuras sob essa chave ficam expostas.
+- **Força bruta:** ignora a estrutura do algoritmo e testa chaves uma a uma até obter texto reconhecível. Em média, precisa de testar **metade do espaço de chaves**. Exige ainda um critério para reconhecer o texto em claro, o que é fácil em linguagem natural redundante (português ou inglês), mas muito mais difícil em dados comprimidos ou de aspeto aleatório.
 
-A cifra de César desloca cada letra num alfabeto. Vamos usar só as 26 maiúsculas ASCII, com `A=0`, `B=1`, até `Z=25`, e manter espaços e pontuação. Com deslocamento $k=3$, `ZEBRA` passa a `CHEUD`, voltando a A depois de Z.
+Esta distinção separa dois níveis de garantia:
 
-Se $x$ é o número da letra, ciframos com $y=(x+k)\bmod26$ e recuperamos com $x=(y-k)\bmod26$. O símbolo $\bmod$ dá o resto não negativo da divisão pelo módulo. Por exemplo, $28\bmod26=2$, a letra C. O deslocamento é a chave.
+- **Segurança incondicional:** a cifra não pode ser quebrada mesmo com poder computacional ilimitado, porque o criptograma simplesmente não contém informação suficiente para distinguir as mensagens possíveis. O exemplo de referência é o One-Time Pad.
+- **Segurança computacional:** quebrar a cifra custa mais do que o valor da informação protegida ou demora mais do que o seu tempo de vida útil. Todas as cifras práticas modernas, como o AES, situam-se nesta categoria; na ausência de atalhos de criptanálise, o tamanho da chave define o esforço de força bruta.
 
-Só há 26 deslocamentos distintos, incluindo zero. Experimentar todos permite reconhecer uma mensagem legível. Numa substituição monoalfabética, cada letra recebe outra letra distinta: há $26! = 26\times25\times\cdots\times1$ permutações, mas as repetições e frequências do texto continuam a dar informação. Um espaço de chaves grande, sozinho, não demonstra segurança. Estas cifras servem para estudar ideias, não para proteger dados atuais.
+## Cifras clássicas
+
+Os sistemas criptográficos classificam-se em três dimensões: as **operações** aplicadas (substituição, transposição ou produto de ambas), o **número de chaves** (uma chave simétrica ou duas assimétricas) e o **processamento** (bloco a bloco ou elemento a elemento). Os dois blocos construtivos históricos são a **substituição**, que troca cada símbolo por outro, e a **transposição**, que conserva os símbolos mas altera a sua ordem.
+
+### Cifra de César
+
+Na cifra de César sobre as 26 letras ASCII (`A=0`, `B=1`, ..., `Z=25`), cada letra desloca-se $k$ posições no alfabeto, voltando a `A` depois de `Z`:
+
+$$C = E(k, p) = (p + k) \bmod 26, \qquad p = D(k, C) = (C - k) \bmod 26.$$
+
+Com $k = 3$ (o deslocamento clássico de Júlio César), `ZEBRA` passa a `CHEUD` e `meet me after the toga party` passa a `PHHW PH DIWHU WKH WRJD SDUWB`. O caso particular $k = 13$ chama-se **ROT13**: aplicar ROT13 duas vezes devolve o texto original, servindo apenas para ocultar texto casualmente, sem qualquer segurança.
+
+Existem 26 deslocamentos possíveis, mas apenas **25 chaves úteis** (excluindo $k = 0$, que deixa o texto inalterado). Testar todas as 25 chaves por força bruta revela imediatamente a única decifragem legível.
+
+### Substituição monoalfabética e análise de frequências
+
+Se a chave for uma permutação arbitrária das 26 letras, usada de forma fixa em toda a mensagem, existem $26! \approx 4 \times 10^{26} \approx 2^{88}$ chaves possíveis. A força bruta torna-se impraticável.
+
+Ainda assim, a cifra cai facilmente no modelo apenas criptograma. A substituição muda o símbolo escrito, mas **não altera a frequência com que cada letra aparece**. Basta contar as ocorrências no criptograma e compará-las com o perfil estatístico da língua:
+
+- Em **inglês**, as letras mais comuns são `e` (12,7%), `t` (9,1%), `a` (8,2%) e `o` (7,5%); pares frequentes incluem `th`, `er`, `on`, `an`; o trigrama dominante é `the`; e aparecem duplas como `ss`, `ee`, `tt`, `ff`.
+- Em **português**, o perfil difere: `a` (14,63%) e `s` (6,81%) destacam-se, enquanto `l` (2,78%) e `z` (0,47%) são muito menos frequentes.
+
+O ataque procede por passos: (1) associar as letras dominantes do criptograma às da língua (por exemplo, as duas líderes `P` e `Z` num texto em inglês sugerem `e` e `t`); (2) confirmar com bigramas e trigramas (se `ZW` é o par mais frequente, sugere `th`, e `ZWP` sugere `the`); (3) completar palavras parciais e verificar a consistência contra as restantes frequências. A lição principal é que **um espaço de chaves enorme não chega para garantir segurança**.
+
+### Substituição polialfabética: Vigenère
+
+A cifra de **Vigenère** tenta esconder as frequências aplicando vários deslocamentos de César definidos por uma palavra-chave repetida. Com a chave `deceptive` (comprimento 9) sobre `wearediscoveredsaveyourself`, cada letra da chave indica um deslocamento (`a=0`, `d=3`, etc.): `w + d` dá `Z`, e a mesma letra `e` transforma-se em `I`, `T`, `G`, `H` ou `M` consoante a posição.
+
+As frequências globais ficam mais achatadas, mas a fraqueza está na **repetição periódica da palavra-chave**. Letras separadas por 9 posições foram cifradas com o mesmo deslocamento. Depois de determinar o comprimento da chave $L$ (por repetições de sequências ou testes estatísticos), divide-se o criptograma em $L$ subtextos e quebra-se cada um como uma cifra de César independente por análise de frequências. Outras tentativas históricas, como homófonos, Playfair (pares de letras), Hill (matrizes) e máquinas de rotores como a Enigma, foram também quebradas por criptanálise.
+
+### Transposição
+
+Numa cifra de transposição, as letras mantêm-se exatamente as mesmas, mudando apenas as posições:
+
+- **Rail Fence (profundidade 2):** escreve-se o texto alternadamente em duas linhas diagonais e lê-se linha a linha. `meet me after the toga party` divide-se em `m e m a t r h t g p r y` e `e t e f e t e o a a t`, gerando `MEMATRHTGPRYETEFETEOAAT`.
+- **Transposição por linhas (_row transposition_):** escreve-se o texto em linhas sob uma chave numérica de colunas, por exemplo `4 3 1 2 5 6 7`, completando o fim se necessário (`attackp / ostpone / duntilt / woamxyz`), e lê-se coluna a coluna pela ordem crescente da chave (`1, 2, 3, ...`), obtendo `TTNAAPTMTSUOAODWCOIXKNLYPETZ`.
+
+Como nenhuma letra foi substituída, **as frequências individuais no criptograma coincidem com as da língua original**. Esse diagnóstico denuncia imediatamente uma transposição pura. O atacante dispõe o criptograma numa matriz e experimenta permutações de colunas até surgirem bigramas e trigramas válidos da língua.
+
+Embora substituição e transposição sejam fracas isoladamente, alternar várias rondas de ambas constitui a base das cifras de bloco modernas.
+
+## One-Time Pad
+
+Se na cifra de Vigenère a chave for totalmente aleatória, tão longa quanto a mensagem e nunca repetida, obtém-se o **One-Time Pad (OTP)**. Na formulação binária de Vernam (1917), combina-se cada bit do texto em claro com um bit da chave através da operação XOR ($\oplus$, onde $0\oplus 0 = 0$, $0\oplus 1 = 1$, $1\oplus 0 = 1$ e $1\oplus 1 = 0$):
+
+$$c_i = p_i \oplus k_i, \qquad p_i = c_i \oplus k_i,$$
+
+porque $x \oplus k \oplus k = x$. Por exemplo, com $m = \texttt{011010}$ e $k = \texttt{110110}$, obtém-se $c = \texttt{101100}$, e `101100 XOR 110110 = 011010`.
+
+Claude Shannon demonstrou em 1949 que o OTP oferece **segurança perfeita** (incondicional), a primeira prova formal da criptografia moderna. Com um alfabeto de 3 bits (`e=000`, `h=001`, `i=010`, `k=011`, `l=100`, `r=101`, `s=110`, `t=111`), cifrar `heilhitler` com uma chave aleatória pode produzir o criptograma `srlhssthsr`. Contudo, existe outra chave que decifra exatamente o mesmo criptograma para `killhitler`, e uma terceira que o decifra para `helikesike`. Como qualquer texto em claro do mesmo comprimento é igualmente compatível com $c$, o criptograma não revela nada sobre $m$ (exceto um limite para o seu tamanho).
+
+Na prática, o OTP exige quatro condições simultâneas: chave uniformemente aleatória, secreta, tão longa quanto a mensagem e usada uma única vez. Um ficheiro de 2 GB exigiria gerar e distribuir em segurança uma chave de 2 GB. Pior ainda, reutilizar a chave para duas mensagens destrói a confidencialidade:
+
+$$c_1 \oplus c_2 = (m_1 \oplus k) \oplus (m_2 \oplus k) = m_1 \oplus m_2.$$
+
+A chave desaparece. No projeto **VENONA**, a reutilização de cadernos OTP por agentes soviéticos entre as décadas de 1930 e 1950 permitiu aos Estados Unidos decifrar milhares de mensagens.
+
+## Cifras de fluxo
+
+As cifras simétricas modernas dividem-se em duas famílias: as **cifras de fluxo** (_stream ciphers_), que generalizam o OTP operando bit a bit ou byte a byte sobre um fluxo pseudoaleatório, e as **cifras de bloco** (_block ciphers_), que transformam blocos inteiros de tamanho fixo (como 64 ou 128 bits) de cada vez.
+
+Numa cifra de fluxo, um **gerador pseudoaleatório (PRG)** expande uma chave curta $k$ (por exemplo 128 ou 256 bits) numa sequência longa $S$ (_keystream_), imprevisível para quem não conhece $k$. A cifragem e a decifragem aplicam o mesmo XOR:
+
+$$C[i] = S[i] \oplus P[i], \qquad P[i] = S[i] \oplus C[i].$$
+
+Este desenho adapta-se bem a dados gerados continuamente e de comprimento arbitrário, como fluxos de áudio ou vídeo. Porém, um PRG determinístico alimentado apenas com a mesma chave $k$ gera sempre a mesma sequência $S$. Se cifrar duas mensagens $m_1$ e $m_2$, cai no problema do _two-time pad_ ($c_1 \oplus c_2 = m_1 \oplus m_2$).
+
+A correção consiste em introduzir um **nonce** (_number used once_), um valor público que nunca se repete sob a mesma chave:
+
+$$c = m \oplus \text{PRG}(k, n).$$
+
+No passado, cifras de fluxo rápidas em hardware foram muito usadas em comunicações móveis e redes sem fios, mas várias revelaram falhas graves: **RC4** (usada em WEP e em versões antigas de TLS) foi proibida no TLS em 2015 pelo RFC 7465 devido a enviesamentos estatísticos; nas redes GSM, **A5/1** e sobretudo **A5/2** foram quebradas.
+
+Hoje, a cifra de fluxo de referência é o **ChaCha20** (RFC 8439). Recebe uma chave de 256 bits, um nonce e um contador de blocos; executa 20 rondas de operações simples de adição, rotação e XOR (ARX) sobre o estado interno para produzir blocos de keystream de 64 bytes, incrementando o contador para o bloco seguinte. Por usar apenas operações aritméticas nativas, o ChaCha20 é muito rápido em software mesmo sem aceleração de hardware.
+
+## Cifras de bloco: DES e AES
+
+Uma **cifra de bloco** atua como uma permutação com chave sobre blocos de $B$ bits: cada chave $k$ seleciona uma bijeção invertível $E(k, \cdot)$ cuja inversa é $D(k, \cdot)$. Em vez de guardar uma tabela gigante impraticável, uma cifra de bloco itera uma função de ronda simples várias vezes, combinando o estado em cada ronda com uma subchave derivada da chave principal por uma rotina de expansão (_key schedule_). Aumentar o número de rondas dificulta a criptanálise, ao custo de menor velocidade.
+
+### Confusão, difusão e efeito avalanche
+
+Shannon (1949) identificou dois princípios que uma boa cifra de bloco deve combinar ao longo das rondas:
+
+- **Confusão:** tornar a relação estatística entre a chave e o criptograma o mais complexa e não linear possível. A ferramenta típica é a **substituição** através de tabelas não lineares (_S-boxes_).
+- **Difusão:** espalhar a influência de cada bit do texto em claro por muitos bits do criptograma, dissipando padrões da entrada. A ferramenta típica é a **permutação** ou transposição.
+
+A consequência observável da difusão é o **efeito avalanche**: alterar um único bit no texto em claro ou na chave faz mudar cerca de metade dos bits da saída. No AES (bloco de 128 bits), uma alteração de 1 bit já muda cerca de 45% da saída (58 de 128 bits) após apenas 2 rondas; no DES (bloco de 64 bits), o efeito estabiliza perto de 50% ao fim de cerca de 4 rondas.
+
+### DES e Triple DES
+
+O **DES** (_Data Encryption Standard_, FIPS 46, 1977) foi o padrão dominante até ao ano 2000. Opera em blocos de **64 bits**, com chave de **56 bits** e 16 rondas numa estrutura de Feistel. Apesar de ter sido o algoritmo mais estudado da sua época sem sofrer um ataque estrutural prático devastador, a chave de 56 bits era curta demais: em julho de 1998, a EFF demonstrou a sua quebra por força bruta com hardware dedicado.
+
+Para prolongar a vida útil da cifra surgiu o **Triple DES (3DES)**:
+
+$$C = E(K_3, D(K_2, E(K_1, P))),$$
+
+usando 2 ou 3 chaves independentes (112 ou 168 bits efetivos). O 3DES trava a força bruta, mas é lento em software e mantém o bloco pequeno de 64 bits, o que limita o volume seguro de dados sob a mesma chave. O NIST proibiu o 3DES para nova cifragem após 31 de dezembro de 2023, permitindo apenas a decifragem de dados legados.
+
+### AES
+
+Para substituir o 3DES, o NIST lançou em 1997 um concurso público aberto: de 15 candidatos e 5 finalistas, escolheu em outubro de 2000 o algoritmo **Rijndael** (de Joan Daemen e Vincent Rijmen), publicado em novembro de 2001 como **AES** (FIPS 197).
+
+O AES trabalha sempre com blocos de **128 bits** (16 bytes), representados como uma matriz de estado $4 \times 4$ bytes preenchida por colunas. Aceita chaves de **128, 192 ou 256 bits**, que determinam **10, 12 ou 14 rondas**, respetivamente. A expansão de chave produz uma chave de ronda de 128 bits para cada ronda, mais a chave inicial $k_0$.
+
+Cada ronda aplica quatro passos, sempre pela mesma ordem:
+
+1. **`SubBytes` (confusão):** substitui cada byte do estado independentemente usando uma tabela não linear fixa (S-box).
+2. **`ShiftRows` (difusão):** roda ciclicamente cada linha $r$ ($r = 0, 1, 2, 3$) em $r$ posições, espalhando os bytes de cada coluna pelas quatro colunas.
+3. **`MixColumns` (difusão):** mistura linearmente os 4 bytes de cada coluna de modo que cada byte resultante dependa de todos os 4 da coluna. **Este passo é omitido na última ronda.**
+4. **`AddRoundKey` (chave):** aplica XOR entre o estado e a chave da ronda $k_i$. É o **único passo que envolve a chave**.
+
+<Mermaid
+  source={aesRonda}
+  alt="Fluxo do AES: AddRoundKey inicial com k0, seguido de rondas com SubBytes, ShiftRows, MixColumns (omitido na última ronda) e AddRoundKey."
+/>
+
+O AES **começa e termina com `AddRoundKey`**. Como `SubBytes`, `ShiftRows` e `MixColumns` são transformações públicas, fixas e invertíveis, qualquer passo colocado antes da primeira chave ou depois da última poderia ser desfeito por um atacante sem conhecer a chave.
+
+Nos processadores modernos (Intel, AMD e ARM), o conjunto de instruções **AES-NI** executa as rondas do AES em hardware, tornando-o cerca de 10 vezes mais rápido do que em software puro e eliminando tabelas em memória suscetíveis a ataques de temporização.
 
 ## Aleatoriedade e bits de segurança
 
-A segurança depende de como se gera uma chave, não de a string resultante parecer complicada. Um gerador que devolve sempre `tYs90a` tem um único resultado possível, mesmo misturando maiúsculas, minúsculas e números. Uma amostra isolada não permite ordenar a entropia dos geradores que produziram `tYs90a`, `Banan4` e `YYYZZZ`.
+A segurança de uma chave depende de como foi gerada, não de a sequência resultante parecer complicada. Um gerador que devolve sempre `tYs90a` tem apenas um resultado possível, mesmo misturando maiúsculas, minúsculas e dígitos. Observar uma amostra isolada (`tYs90a`, `Banan4` ou `YYYZZZ`) não permite ordenar a entropia dos geradores que as produziram.
 
-Se uma chave de 128 bits é escolhida uniformemente entre todos os valores, há $2^{128}$ hipóteses. Se o gerador escolhe uniformemente entre apenas 256 dessas strings, há oito bits de entropia, porque $256=2^8$. Escrever cada resultado em 128 bits não acrescenta escolhas ao gerador. Chaves exigem geração criptograficamente adequada; datas, contadores e geradores previsíveis não são substitutos.
+Se uma chave de 128 bits for escolhida uniformemente entre todos os valores possíveis, existem $2^{128}$ hipóteses. Se o gerador escolher uniformemente entre apenas 256 dessas strings, só existem **8 bits de entropia** ($256 = 2^8$): escrever cada resultado em 128 bits não acrescenta escolhas ao gerador. Chaves criptográficas exigem geradores criptograficamente seguros (CSPRNG); datas, contadores e geradores estatísticos comuns não servem.
 
-**Bits de segurança** descrevem a ordem do trabalho do melhor ataque considerado: $b$ bits corresponde aproximadamente a $2^b$ operações no modelo. Não é necessariamente o tamanho da chave, da mensagem ou do módulo. Por exemplo, um hash ideal com saída de 256 bits tem resistência genérica a colisões da ordem de 128 bits. As hipóteses sobre ataques, recursos e algoritmo fazem parte desta estimativa.
+**Bits de segurança** exprimem a ordem de grandeza do esforço do melhor ataque conhecido no modelo adotado: $b$ bits de segurança correspondem a aproximadamente $2^b$ operações. Uma chave de $n$ bits oferece no máximo $n$ bits de segurança, porque a força bruta existe sempre. Contudo, os bits de segurança não coincidem necessariamente com o tamanho da saída ou do módulo: um hash ideal de 256 bits tem cerca de 128 bits de segurança contra colisões.
 
-O princípio de **Kerckhoffs** pede que o sistema continue protegido mesmo que o adversário conheça o seu desenho, desde que os segredos necessários, como a chave, se mantenham protegidos. Esconder o algoritmo não compensa uma chave previsível.
+A tabela seguinte compara o tempo médio de força bruta (testando metade das chaves) num único computador ($10^9$ decifragens/s) e num sistema massivamente paralelo ($10^{13}$ decifragens/s):
 
-## Aritmética modular
+| Tamanho da chave (bits) | Cifra      | Número de chaves                       | Um PC ($10^9$ /s)           | Vários PCs ($10^{13}$ /s)   |
+| ----------------------- | ---------- | -------------------------------------- | --------------------------- | --------------------------- |
+| 56                      | DES        | $2^{56} \approx 7{,}2 \times 10^{16}$  | $\approx 1{,}1$ anos        | $\approx 1$ hora            |
+| 128                     | AES        | $2^{128} \approx 3{,}4 \times 10^{38}$ | $5{,}3 \times 10^{21}$ anos | $5{,}3 \times 10^{17}$ anos |
+| 168                     | Triple DES | $2^{168} \approx 3{,}7 \times 10^{50}$ | $5{,}8 \times 10^{33}$ anos | $5{,}8 \times 10^{29}$ anos |
+| 192                     | AES        | $2^{192} \approx 6{,}3 \times 10^{57}$ | $9{,}8 \times 10^{40}$ anos | $9{,}8 \times 10^{36}$ anos |
+| 256                     | AES        | $2^{256} \approx 1{,}2 \times 10^{77}$ | $1{,}8 \times 10^{60}$ anos | $1{,}8 \times 10^{56}$ anos |
 
-Escrever $u\equiv v\pmod n$ significa que $u-v$ é múltiplo de $n$. Não significa que os dois inteiros são iguais. Assim, $21\equiv1\pmod{20}$ porque a diferença é 20.
+Para dar escala a $2^{128}$: a idade do universo em nanossegundos ronda $2^{88}$, e a probabilidade de ganhar uma lotaria com cerca de 9 milhões de participantes é aproximadamente $1$ em $2^{23}$. Ganhar essa lotaria cinco vezes seguidas ($1$ em $2^{115}$) continua a ser milhares de vezes mais provável do que adivinhar uma chave AES-128 à primeira tentativa. Como regra prática, usam-se **128 bits de segurança** para proteção atual e **chaves de 256 bits** para confidencialidade de longo prazo (dados efémeros podem tolerar cerca de 80 bits).
 
-Dois inteiros são **coprimos** quando o seu máximo divisor comum é 1. Um inverso modular de $e$ é um inteiro $d$ que satisfaz $ed\equiv1\pmod n$; existe precisamente quando $e$ e $n$ são coprimos. Para $e=3$ e módulo 20, $d=7$ serve porque $3\times7=21$ deixa resto 1. Já 2 não tem inverso módulo 20: todos os seus produtos são pares e não podem deixar resto 1.
+## Funções de hash
 
-Podemos reduzir os resultados intermédios de uma potência. Por exemplo, $26^2\bmod33=16$ e $26^4\bmod33=25$, e como $7=4+2+1$ calculamos $25\times16\times26\bmod33=5$. Em Python, `pow(26, 7, 33)` faz a exponenciação modular sem construir primeiro o inteiro $26^7$.
+Cifrar uma mensagem não garante integridade: em certos modos, um atacante pode reordenar blocos ou alterar bits sem conhecer a chave. Para detetar alterações começamos por uma **função de hash criptográfica**, uma função pública e sem chave que transforma uma mensagem $M$ de qualquer comprimento numa impressão digital (_digest_) $h = H(M)$ de tamanho fixo, como 256 bits.
 
-## RSA de brinquedo
+Uma boa função de hash exibe efeito avalanche forte: `SHA-256("Hello FSI")` e `SHA-256("Hello FSJ")` diferem em 119 dos 256 bits, apesar de apenas um caráter ter mudado.
 
-A conta seguinte usa RSA sem codificação, só para compreender a aritmética. **Este esquema não é seguro para uso real.** Os esquemas reais de cifragem e assinatura acrescentam construções como OAEP e PSS.
+### Três propriedades de segurança
 
-Bruno escolhe os primos $p=3$ e $q=11$. Então $n=pq=33$ e $\varphi(n)=(p-1)(q-1)=20$. A função $\varphi$ conta os inteiros de 1 até $n-1$ coprimos com $n$; esta fórmula usa dois primos distintos. Escolhe $e=3$, coprimo com 20, e $d=7$, porque $ed=21\equiv1\pmod{20}$. A chave pública é $(n,e)$ e a privada inclui $d$.
+Para usar $H$ em segurança, exigimos três propriedades distintas:
 
-Para $m=5$, com $0\leq m<n$, Ana calcula $c=m^e\bmod n=125\bmod33=26$. Bruno recupera o valor em passos: $26^2\bmod33=16$, $26^4\bmod33=25$ e $26^7=26^4\times26^2\times26\bmod33=25\times16\times26\bmod33=5$. Assim $m=c^d\bmod n=5$.
+- **Resistência à pré-imagem (unidirecional):** dado um resumo $h$, é computacionalmente inviável encontrar qualquer entrada $M$ tal que $H(M) = h$.
+- **Resistência à segunda pré-imagem:** dada uma mensagem $M$, é inviável encontrar outra mensagem $M' \neq M$ com $H(M') = H(M)$.
+- **Resistência a colisões:** é inviável encontrar qualquer par distinto $M \neq M'$ tal que $H(M) = H(M')$, sem que nenhuma das mensagens seja imposta previamente.
 
-Para separar as identidades, Ana usa outro par: $p=5$, $q=11$, $n=55$, $\varphi(n)=40$, $e=3$, $d=27$. Neste exemplo aritmético, o representante da mensagem é 5. A operação privada dá $s=5^{27}\bmod55=25$. A operação pública verifica $25^3\bmod55=5$. O valor 25 pertence ao par da Ana, não ao do Bruno.
+Pelo **paradoxo do aniversário**, para um hash ideal com saída de $n$ bits, a pesquisa genérica de colisões exige aproximadamente $2^{n/2}$ avaliações (para SHA-256, cerca de $2^{128}$). Como existem infinitamente mais entradas do que $2^n$ resumos possíveis, colisões existem inevitavelmente; o que importa é a inviabilidade computacional de construir um par concreto.
 
-| Operação                | Chave usada      | Cálculo         | Resultado |
-| ----------------------- | ---------------- | --------------- | --------- |
-| Cifrar para Bruno       | Pública de Bruno | $5^3\bmod33$    | 26        |
-| Recuperar por Bruno     | Privada de Bruno | $26^7\bmod33$   | 5         |
-| Operação privada da Ana | Privada da Ana   | $5^{27}\bmod55$ | 25        |
-| Verificar essa operação | Pública da Ana   | $25^3\bmod55$   | 5         |
+Nem todo o resumo é criptográfico. Um checksum simples como a soma dos bytes módulo 256 dá $h(170, 15) = h(15, 170) = h(160, 25) = 185$. Checksums e CRCs detetam ruído aleatório de transmissão, mas um atacante constrói colisões intencionais em frações de segundo.
 
-O módulo 33 pertence ao par do Bruno; o módulo 55 pertence ao da Ana. A última linha é apenas a verificação aritmética deste exemplo, sem a codificação de uma assinatura segura.
+### Construção Merkle-Damgård vs Sponge
 
-Os números pequenos permitem fatorizar o módulo imediatamente. Mesmo com números grandes, RSA sem codificação é determinístico e tem relações algébricas exploráveis. Esta conta demonstra o mecanismo, não a segurança de um protocolo.
+Os algoritmos clássicos da família MD5, SHA-1 e SHA-2 seguem a **construção Merkle-Damgård**. A mensagem é dividida em blocos de tamanho fixo (512 bits no SHA-256, com saída de 256 bits; 1024 bits no SHA-512, com saída de 512 bits), recebe enchimento (_padding_) e o comprimento final, e atravessa uma função de compressão $f$ encadeada desde um estado inicial fixo $H_0$ até ao resumo final.
 
-### Dois ataques ao RSA sem codificação
-
-Se a mensagem só pode ser 4 ou 5 e a pública é $(n=33,e=3)$, qualquer observador calcula as duas hipóteses:
-
-$$4^3\bmod33=31.$$
-
-$$5^3\bmod33=26.$$
-
-Observar 26 identifica a mensagem 5 sem obter a privada. O problema é a cifragem determinística, não apenas a fatorização fácil destes números. Um esquema seguro usa a aleatoriedade e a codificação da construção, como OAEP.
-
-Na assinatura aritmética sem codificação, também há uma falsificação escolhida pelo atacante. Escolhe $s=2$ e calcula publicamente $m=s^e\bmod n=8$. O verificador aceita $(m=8,s=2)$ porque essa é exatamente a sua igualdade de verificação. O atacante não assinou uma mensagem arbitrária previamente imposta, mas construiu um par aceite sem conhecer $d$, o que já viola a segurança de uma assinatura. PSS tem uma codificação própria, não esta regra sobre inteiros crus.
-
-## Gestão de chaves
-
-Uma chave precisa de geração adequada, distribuição autenticada, armazenamento protegido, controlo de utilização e revogação. A rotação não desfaz a leitura de dados antigos já expostos. Uma chave de cifragem perdida pode tornar os dados irrecuperáveis; uma chave roubada pode expor os dados e permitir falsificação, conforme a sua função.
-
-Um sal de palavra-passe não é uma chave secreta. Um nonce também não precisa, em geral, de ser secreto. O requisito de cada valor depende da construção: confundir estes papéis leva a guardar segredos no sítio errado ou a reutilizar valores que têm de ser únicos.
-
-## Quantas chaves simétricas precisamos?
-
-Se $N$ entidades tiverem uma chave diferente para cada par, existem
-
-$$K_{pares}=\binom{N}{2}=\frac{N(N-1)}{2}.$$
-
-Não contamos uma chave de A para B e outra de B para A: neste modelo, é um segredo partilhado pelo par. Para seis entidades, $6\times5/2=15$. Ao acrescentar uma sétima, precisamos de seis novas chaves.
-
-Um **centro de distribuição de chaves**, ou KDC, permite a cada entidade partilhar uma chave duradoura com o centro. No modelo simplificado com seis entidades e um KDC adicional, há seis destas chaves. O centro ajuda a distribuir chaves de sessão entre participantes, protegidas pelas chaves duradouras. A distribuição segue três passos: Ana pede ao centro uma chave para falar com Bruno; o centro gera uma chave de sessão e envia uma cópia a cada um, protegida pela chave duradoura de cada um; Ana e Bruno usam depois essa chave de sessão para proteger os dados. Kerberos usa um KDC com tickets e autenticadores; não envia simplesmente segredos em claro.
-
-A conta $N$ refere-se só às ligações duradouras entre as $N$ entidades e o centro. Não conta chaves de sessão, réplicas, chaves internas nem outras entidades de uma instalação real. O preço da centralização é confiança e dependência no KDC: comprometer o centro pode afetar muitos participantes. Não confundas reduzir o número de segredos duradouros com eliminar gestão de chaves.
-
-## Verificar certificados
-
-Um certificado associa uma identidade a uma chave pública através da assinatura de uma autoridade de certificação. Uma raiz instalada como âncora de confiança permite verificar uma cadeia.
-
-<Typst
-  source={cadeia}
-  format="svg"
-  alt="A raiz assina o certificado da autoridade intermédia; a intermédia assina o do servidor. A raiz é uma âncora instalada, não uma identidade provada pela própria assinatura."
+<Mermaid
+  source={merkleDamgard}
+  alt="Construção Merkle-Damgård: a função de compressão f encadeia cada bloco da mensagem a partir de H0 até ao resumo final H(M), permitindo continuar o encadeamento com um sufixo S."
 />
 
-Para aceitar o servidor, verificamos a cadeia de assinaturas, datas, nome esperado do servidor, restrições e utilizações permitidas, e os requisitos de estado/revogação da política aplicável. Uma cadeia criptograficamente válida para `outra-loja.example` não autoriza `loja.example`. Uma raiz autoassinada só é confiável porque foi instalada por um mecanismo confiável, não porque consegue assinar-se a si própria.
+Este encadeamento tem duas consequências importantes:
 
-O certificado também não prova que o serviço é honesto, não contém erros ou está autorizado a receber todos os nossos dados, porque prova apenas uma associação de chave e identidade dentro de uma política.
+1. **Propagação de colisões por sufixo:** se duas mensagens $M$ e $M'$ do mesmo comprimento atingirem o mesmo estado interno, então $H(M \Vert S) = H(M' \Vert S)$ para qualquer sufixo $S$. Uma única colisão em SHA-1 permite fabricar infinitos pares de ficheiros diferentes com o mesmo hash.
+2. **Extensão de comprimento:** como o resumo final expõe o estado interno, quem conhece $H(M)$ e o comprimento de $M$ consegue calcular $H(M \Vert \text{pad} \Vert S)$ sem conhecer $M$.
 
-## Revogação e CRL
+A família **SHA-3** (Keccak e as variantes de saída extensível **SHAKE**) adota um desenho diferente, chamado **construção _sponge_** (esponja): absorve blocos num estado interno maior do que a saída e depois extrai (_squeezes_) tantos bits de saída quantos os necessários. Este desenho evita a extensão de comprimento clássica da construção Merkle-Damgård e serve de alternativa estrutural independente ao SHA-2.
 
-Um certificado pode ter datas válidas e, mesmo assim, estar revogado porque a chave foi comprometida. Uma **CRL**, lista de revogação de certificados, é uma estrutura assinada que identifica certificados revogados no seu âmbito, normalmente por número de série. Não é a lista de todos os certificados válidos ou emitidos.
+### Estado atual das funções de hash
 
-Antes de usar uma CRL, verifica quem a emitiu, a assinatura, o âmbito e a atualidade, incluindo `thisUpdate` e `nextUpdate` segundo a política. O número de série tem significado com o emissor, não como identificador global isolado.
+| Função                     | Ano  | Saída (bits) | Estado   | Notas                                                                                   |
+| -------------------------- | ---- | ------------ | -------- | --------------------------------------------------------------------------------------- |
+| MD5                        | 1991 | 128          | Quebrada | Colisões geradas em segundos; colisões com prefixo escolhido                            |
+| SHA-1                      | 1995 | 160          | Quebrada | Colisão prática em 2017 (_SHAttered_, dois PDF distintos); descontinuação NIST até 2030 |
+| SHA-2 (224, 256, 384, 512) | 2002 | 224 a 512    | Segura   | Família mais utilizada hoje; sem ataques práticos                                       |
+| SHA-3 (Keccak), SHAKE      | 2012 | Variável     | Segura   | Construção _sponge_, alternativa independente ao SHA-2                                  |
 
-### Caso: validade ainda não terminou
+### Integridade e compromissos (_commitments_)
 
-O certificado de `api.example` expira em dezembro. Uma CRL atual do emissor contém o seu número de série, 42, com revogação aplicável. Estamos em outubro. A assinatura do certificado e as datas podem passar, mas a revogação faz falhar a aceitação sob essa política.
+Para verificar integridade de um ficheiro descarregado, o recetor recalcula $H(\text{dados})$ e compara com o resumo publicado. Se coincidirem, o ficheiro é consistente com essa referência. Contudo, como o hash é público e sem chave, **um atacante que controle o canal ou a página substitui o ficheiro e o hash em conjunto**. Um hash sozinho só prova autenticidade se o resumo de referência tiver chegado por um canal confiável; caso contrário, é preciso um MAC ou uma assinatura digital.
 
-Se a série 42 não aparecer numa CRL antiga, isso não prova que continua aceitável: faltam atualidade, âmbito e as restantes verificações da cadeia e do nome. Uma política que exige informação de estado precisa de definir também o que acontece quando essa informação não pode ser obtida.
+Hashes também permitem construir **compromissos** (_commitments_), como licitações seladas num leilão online: Ana publica $h(A)$ antes do fecho e só revela $A$ depois. A resistência à pré-imagem esconde o valor e a resistência a colisões impede Ana de mudar a licitação na revelação. Porém, **um hash não esconde entradas de um conjunto pequeno**: se as licitações forem valores previsíveis (por exemplo entre 10 e 1000 euros), qualquer adversário calcula o hash de cada candidato e encontra $A$ por pesquisa direta. A correção consiste em gerar um valor aleatório $R$ de alta entropia, publicar $h(A \Vert R)$ e revelar ambos $(A, R)$ na abertura para verificação pública.
+
+## Armazenamento de palavras-passe
+
+Um servidor nunca deve guardar palavras-passe em claro. Mesmo guardar apenas $H(\text{palavra-passe})$ deixa a base de dados vulnerável a **ataques de dicionário** (muitas palavras-passe reais caem com listas de cerca de 500 000 palavras comuns) e a tabelas pré-computadas. Além disso, utilizadores com a mesma palavra-passe ficam com o mesmo resumo.
+
+O formato adequado guarda um **sal** (_salt_) aleatório e distinto por utilizador junto do resumo:
+
+$$\texttt{utilizador} : \texttt{sal} : H(\texttt{sal} \Vert \texttt{palavra-passe}).$$
+
+O sal **não precisa de ser secreto**: viaja e fica guardado junto do resumo na base de dados. A sua função é impedir tabelas pré-computadas e obrigar o atacante a repetir o ataque separadamente para cada utilizador.
+
+Mesmo com sal, funções como MD5 ou SHA-256 foram desenhadas para serem muito rápidas, permitindo testar milhares de milhões de candidatos por segundo em placas gráficas. Para armazenar palavras-passe usam-se **funções de hash lentas** (e idealmente exigentes em memória), que atrasam o atacante sem prejudicar uma verificação legítima: **Argon2id**, **scrypt**, **bcrypt** ou **PBKDF2**.
+
+## MACs
+
+Um **MAC** (_Message Authentication Code_) funciona como um checksum com chave secreta partilhada $k$. Ana calcula a etiqueta $t = \text{MAC}(k, m)$ e envia $(m, t)$. Bruno recalcula $t' = \text{MAC}(k, m)$ com a mesma chave $k$ e só aceita a mensagem se $t' = t$. Sem conhecer $k$, um atacante na rede não consegue produzir uma etiqueta válida para uma mensagem nova ou modificada, travando a substituição em trânsito que quebrava o hash simples.
+
+Um MAC garante:
+
+- **Integridade:** a mensagem $m$ não foi alterada.
+- **Autenticidade:** a etiqueta foi produzida por quem detém a chave secreta $k$.
+
+Em contrapartida, um MAC **não garante** sozinho:
+
+- **Confidencialidade:** a mensagem $m$ viaja em claro.
+- **Não repúdio:** como Ana e Bruno partilham a mesma chave $k$, Bruno poderia gerar a etiqueta sozinho e não consegue provar a um terceiro que a mensagem veio de Ana (para prova pública são necessárias assinaturas digitais).
+- **Proteção contra repetição (_replay_):** um atacante pode reenviar um par antigo $(m, t)$ válido; para impedir repetições, o protocolo tem de autenticar também um número de sequência ou frescura, por exemplo $\text{MAC}(k, n \Vert m)$, e rejeitar números já usados.
+
+### Construções recomendadas e erros a evitar
+
+Na prática, utilizam-se duas famílias analisadas e normalizadas:
+
+- **HMAC** (RFC 2104, por exemplo `HMAC-SHA-256`): constrói um MAC a partir de uma função de hash usando duas passagens aninhadas sobre a mensagem com chaves derivadas de $k$.
+- **CMAC:** constrói um MAC a partir de uma cifra de bloco, como o AES.
+
+Duas construções aparentemente intuitivas devem ser evitadas:
+
+- **`H(k || m)` com hashes Merkle-Damgård (MD5, SHA-1, SHA-2):** devido à propriedade de extensão de comprimento, um atacante que observa $t = H(k \Vert m)$ consegue calcular uma etiqueta válida para $m \Vert \text{pad} \Vert S$ sem conhecer $k$. O HMAC elimina esta falha.
+- **CBC-MAC com IV aleatório (ou mensagens de comprimento variável sem proteção):** o CBC-MAC básico exige IV nulo fixo e mensagens de tamanho fixo; introduzir um IV aleatório ou permitir comprimentos variáveis sem a construção correta (como o CMAC) permite forjar etiquetas válidas.
+
+Proteger confidencialidade e integridade em simultâneo exige combinar cifras de bloco com modos de operação e MACs na ordem correta, tema do capítulo [modos de cifra e cifragem autenticada](/cadeiras/fsi/modos-protocolos/).

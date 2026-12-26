@@ -15,32 +15,32 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'As cifras assimétricas garantem esta propriedade desde que a chave pública seja autêntica.',
           correct: false,
           explanation:
-            'O destinatário também conhece a chave do MAC e pode criar etiquetas válidas. Por isso não consegue provar a terceiros quem criou a mensagem.',
+            'Incorreta: cifrar com uma chave pública qualquer pessoa consegue fazer, pelo que uma cifra assimétrica garante confidencialidade e não autoria nem não repúdio.',
         },
         {
           text: 'Um MAC não garante esta propriedade.',
           correct: true,
           explanation:
-            'O destinatário também conhece a chave do MAC e pode criar etiquetas válidas. Por isso não consegue provar a terceiros quem criou a mensagem.',
+            'Correta: como emissor e destinatário partilham a mesma chave secreta, ambos podem gerar a mesma etiqueta, impedindo provar autoria a terceiros.',
         },
         {
           text: 'Um MAC garante esta propriedade, desde que se confie no emissor.',
           correct: false,
           explanation:
-            'O destinatário também conhece a chave do MAC e pode criar etiquetas válidas. Por isso não consegue provar a terceiros quem criou a mensagem.',
+            'Incorreta: o problema do não repúdio envolve um terceiro árbitro que não sabe se foi o emissor ou o recetor a fabricar a etiqueta com a chave partilhada.',
         },
         {
           text: 'As assinaturas digitais garantem esta propriedade, mesmo depois de ser comprometida a chave secreta de longa duração.',
           correct: false,
           explanation:
-            'O destinatário também conhece a chave do MAC e pode criar etiquetas válidas. Por isso não consegue provar a terceiros quem criou a mensagem.',
+            'Incorreta: comprometida a chave privada do signatário, um atacante também pode gerar assinaturas válidas, quebrando a atribuição inequívoca.',
         },
       ],
     },
     solution: 'Um MAC não garante esta propriedade.',
     reasoning:
       'O destinatário também conhece a chave do MAC e pode criar etiquetas válidas. Por isso não consegue provar a terceiros quem criou a mensagem.',
-    explanation: '/cadeiras/fsi/criptografia/#escolher-a-primitiva',
+    explanation: '/cadeiras/fsi/criptografia/#macs',
   },
   {
     id: 'fsi-mt2-scan-2023-1-2',
@@ -48,7 +48,7 @@ export const mt2Scanned: ExamQuestion[] = [
     source: 'Prova final, 14/11/2023, questão 1-2',
     topic: 'criptografia-simetrica',
     prompt:
-      'Qual atribuição para (A) assinaturaRSA, (B) AES-CTR, (C) RSA-OAEP e (D) HMAC está correta?\n\n| | Confidencialidade | Autenticidade |\n|---|---|---|\n| Simétrica | (1) | (2) |\n| Assimétrica | (3) | (4) |',
+      'Qual atribuição para (A) assinatura RSA, (B) AES-CTR, (C) RSA-OAEP e (D) HMAC está correta?\n\n| | Confidencialidade | Autenticidade |\n|---|---|---|\n| Simétrica | (1) | (2) |\n| Assimétrica | (3) | (4) |',
     answer: {
       kind: 'choice',
       options: [
@@ -56,32 +56,32 @@ export const mt2Scanned: ExamQuestion[] = [
           text: '1-C;2-A;3-D;4-B.',
           correct: false,
           explanation:
-            'AES-CTR cifra com chave simétrica; HMAC autentica com chave simétrica; RSA-OAEP cifra com chave pública; a assinatura RSA autentica com chave privada e verificação pública.',
+            'Incorreta: coloca primitivas assimétricas (RSA-OAEP e assinatura RSA) na linha simétrica e as simétricas na linha assimétrica.',
         },
         {
           text: '1-A;2-C;3-B;4-D.',
           correct: false,
           explanation:
-            'AES-CTR cifra com chave simétrica; HMAC autentica com chave simétrica; RSA-OAEP cifra com chave pública; a assinatura RSA autentica com chave privada e verificação pública.',
+            'Incorreta: troca tanto o paradigma (simétrica vs assimétrica) como o objetivo (confidencialidade vs autenticidade).',
         },
         {
           text: '1-B;2-D;3-C;4-A.',
           correct: true,
           explanation:
-            'AES-CTR cifra com chave simétrica; HMAC autentica com chave simétrica; RSA-OAEP cifra com chave pública; a assinatura RSA autentica com chave privada e verificação pública.',
+            'Correta: AES-CTR é cifra simétrica (1-B), HMAC é autenticidade simétrica (2-D), RSA-OAEP é cifra assimétrica (3-C) e assinatura RSA é autenticidade assimétrica (4-A).',
         },
         {
           text: '1-A;2-B;3-C;4-D.',
           correct: false,
           explanation:
-            'AES-CTR cifra com chave simétrica; HMAC autentica com chave simétrica; RSA-OAEP cifra com chave pública; a assinatura RSA autentica com chave privada e verificação pública.',
+            'Incorreta: assinatura RSA não é cifra simétrica (1-A) nem AES-CTR fornece autenticidade (2-B).',
         },
       ],
     },
     solution: '1-B;2-D;3-C;4-A.',
     reasoning:
       'AES-CTR cifra com chave simétrica; HMAC autentica com chave simétrica; RSA-OAEP cifra com chave pública; a assinatura RSA autentica com chave privada e verificação pública.',
-    explanation: '/cadeiras/fsi/criptografia/#escolher-a-primitiva',
+    explanation: '/cadeiras/fsi/criptografia/#visão-geral-das-primitivas',
   },
   {
     id: 'fsi-mt2-scan-2023-1-3',
@@ -97,25 +97,25 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'A operação XOR cancela: PRG(k,n) ⊕ PRG(k,n) ⊕ m = m.',
           correct: false,
           explanation:
-            'Se C = S ⊕ M, então (C ⊕ Δ) ⊕ S = M ⊕ Δ. Sem MAC o recetor não deteta esta alteração controlada.',
+            'Incorreta: o cancelamento do XOR é apenas a propriedade de correção que permite decifrar a mensagem, não a falha de integridade.',
         },
         {
           text: 'Alterar um bit no criptograma altera um bit na mensagem recuperada.',
           correct: true,
           explanation:
-            'Se C = S ⊕ M, então (C ⊕ Δ) ⊕ S = M ⊕ Δ. Sem MAC o recetor não deteta esta alteração controlada.',
+            'Correta: esta maleabilidade permite a um atacante modificar bits escolhidos do texto em claro sem conhecer a chave nem ser detetado sem um MAC.',
         },
         {
           text: 'O gerador PRG não produz uma distribuição uniforme.',
           correct: false,
           explanation:
-            'Se C = S ⊕ M, então (C ⊕ Δ) ⊕ S = M ⊕ Δ. Sem MAC o recetor não deteta esta alteração controlada.',
+            'Incorreta: um PRG criptográfico produz saída indistinguível de uniforme; o problema aqui é a ausência de autenticação, não a qualidade do PRG.',
         },
         {
           text: 'O gerador PRG produz uma distribuição uniforme.',
           correct: false,
           explanation:
-            'Se C = S ⊕ M, então (C ⊕ Δ) ⊕ S = M ⊕ Δ. Sem MAC o recetor não deteta esta alteração controlada.',
+            'Incorreta: parecer uniforme protege a confidencialidade, mas não é isso que permite modificar a mensagem sem deteção.',
         },
       ],
     },
@@ -123,7 +123,8 @@ export const mt2Scanned: ExamQuestion[] = [
       'Alterar um bit no criptograma altera um bit na mensagem recuperada.',
     reasoning:
       'Se C = S ⊕ M, então (C ⊕ Δ) ⊕ S = M ⊕ Δ. Sem MAC o recetor não deteta esta alteração controlada.',
-    explanation: '/cadeiras/fsi/modos-protocolos/#cifragem-autenticada',
+    explanation:
+      '/cadeiras/fsi/modos-protocolos/#alterar-bits-sem-conhecer-a-chave',
   },
   {
     id: 'fsi-mt2-scan-2023-1-4',
@@ -135,14 +136,15 @@ export const mt2Scanned: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Expliquei a construção híbrida e identifiquei o exagero de “sempre” na opção D.',
+        'Classifiquei a afirmação como falsa e identifiquei D como a opção pretendida pela prova (cifragem híbrida por desempenho).',
+        'Assinalei o exagero da palavra “sempre” em D, pois existem protocolos apenas com chaves simétricas pré-partilhadas.',
       ],
     },
     solution:
       'A opção D é a pretendida no contexto de cifragem híbrida, mas “sempre” é demasiado forte. A assimétrica pode estabelecer uma chave e a simétrica cifra os dados com melhor desempenho. Também existem protocolos apenas com chaves pré-partilhadas.',
     reasoning:
       'A última é a opção pretendida: na construção híbrida usa-se assimétrica para estabelecer/proteger uma chave e simétrica para os dados. “Sempre” é excessivo fora deste contexto, pois também existem protocolos só com chaves pré-partilhadas.',
-    explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
+    explanation: '/cadeiras/fsi/criptografia-assimetrica/#cifragem-híbrida',
   },
   {
     id: 'fsi-mt2-scan-2023-1-5',
@@ -157,25 +159,25 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Uma construção segura de um MAC a partir de uma cifra por blocos.',
           correct: false,
           explanation:
-            'ECB cifra cada bloco independentemente: blocos iguais dão criptogramas iguais, revelando padrões. ECB é um modo de cifra, não um MAC.',
+            'Incorreta: ECB é um modo de cifragem para confidencialidade, não uma construção de MAC.',
         },
         {
           text: 'Uma construção insegura de uma cifra simétrica a partir de uma cifra de blocos.',
           correct: true,
           explanation:
-            'ECB cifra cada bloco independentemente: blocos iguais dão criptogramas iguais, revelando padrões. ECB é um modo de cifra, não um MAC.',
+            'Correta: ECB cifra cada bloco de forma independente e determinística, revelando blocos repetidos e padrões da mensagem.',
         },
         {
           text: 'Uma construção insegura de um MAC a partir de uma cifra por blocos.',
           correct: false,
           explanation:
-            'ECB cifra cada bloco independentemente: blocos iguais dão criptogramas iguais, revelando padrões. ECB é um modo de cifra, não um MAC.',
+            'Incorreta: ECB não calcula etiquetas de autenticação; é um modo de cifragem.',
         },
         {
           text: 'Uma construção segura de uma cifra simétrica a partir de uma cifra de blocos.',
           correct: false,
           explanation:
-            'ECB cifra cada bloco independentemente: blocos iguais dão criptogramas iguais, revelando padrões. ECB é um modo de cifra, não um MAC.',
+            'Incorreta: ECB não garante confidencialidade semântica em mensagens de múltiplos blocos porque blocos iguais originam criptogramas iguais.',
         },
       ],
     },
@@ -183,7 +185,7 @@ export const mt2Scanned: ExamQuestion[] = [
       'Uma construção insegura de uma cifra simétrica a partir de uma cifra de blocos.',
     reasoning:
       'ECB cifra cada bloco independentemente: blocos iguais dão criptogramas iguais, revelando padrões. ECB é um modo de cifra, não um MAC.',
-    explanation: '/cadeiras/fsi/modos-protocolos/#cifragem-autenticada',
+    explanation: '/cadeiras/fsi/modos-protocolos/#ecb-cbc-e-ctr',
   },
   {
     id: 'fsi-mt2-scan-2023-1-6',
@@ -199,25 +201,25 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'AEAD permite vincular metadados públicos a um criptograma e AE não.',
           correct: true,
           explanation:
-            'Os dados associados são autenticados, mas ficam públicos. A diferença não é determinismo nem geração de chaves.',
+            'Correta: AEAD autentica dados associados em claro (como cabeçalhos) juntamente com o criptograma, detetando qualquer alteração neles.',
         },
         {
           text: 'O AEAD permite gerar chaves com dados associados.',
           correct: false,
           explanation:
-            'Os dados associados são autenticados, mas ficam públicos. A diferença não é determinismo nem geração de chaves.',
+            'Incorreta: dados associados são autenticados com a mensagem e não servem para gerar chaves criptográficas.',
         },
         {
           text: 'O AEAD é probabilística e AE é determinística.',
           correct: false,
           explanation:
-            'Os dados associados são autenticados, mas ficam públicos. A diferença não é determinismo nem geração de chaves.',
+            'Incorreta: tanto AE como AEAD modernas usam nonces/IVs para evitar cifragem determinística; não é essa a distinção.',
         },
         {
           text: 'AEAD garante confidencialidade de dados associados e AE não.',
           correct: false,
           explanation:
-            'Os dados associados são autenticados, mas ficam públicos. A diferença não é determinismo nem geração de chaves.',
+            'Incorreta: os dados associados em AEAD são apenas autenticados (integridade), permanecendo em claro para encaminhamento ou contexto.',
         },
       ],
     },
@@ -241,25 +243,25 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Mantendo pk, e substituindo o par (m,σ) por (m’,σ).',
           correct: false,
           explanation:
-            'A assinatura só prova posse da chave privada correspondente. Sem autenticar a associação A↔pk, o atacante substitui a chave e assina outra mensagem com a sua própria chave.',
+            'Incorreta: numa assinatura segura, a assinatura $\\sigma$ de $m$ não valida uma mensagem diferente $m’$ sob a mesma chave pública $pk$.',
         },
         {
           text: 'Mantendo pk, substituindo a mensagem m por m’ e gerando uma outra assinatura σ’.',
           correct: false,
           explanation:
-            'A assinatura só prova posse da chave privada correspondente. Sem autenticar a associação A↔pk, o atacante substitui a chave e assina outra mensagem com a sua própria chave.',
+            'Incorreta: sem conhecer a chave privada $sk$ associada a $pk$, o atacante não consegue forjar uma assinatura válida $\\sigma’$ para $m’$.',
         },
         {
           text: 'Não é possível realizar ataques MitM quando se usam assinaturas.',
           correct: false,
           explanation:
-            'A assinatura só prova posse da chave privada correspondente. Sem autenticar a associação A↔pk, o atacante substitui a chave e assina outra mensagem com a sua própria chave.',
+            'Incorreta: se a chave pública $pk$ não estiver autenticada (por exemplo, via PKI), o atacante pode substituí-la pela sua própria chave.',
         },
         {
           text: 'Convencendo B de que A é dono de outra chave pública diferente de pk.',
           correct: true,
           explanation:
-            'A assinatura só prova posse da chave privada correspondente. Sem autenticar a associação A↔pk, o atacante substitui a chave e assina outra mensagem com a sua própria chave.',
+            'Correta: se B aceitar uma chave pública gerada pelo atacante como sendo de A, o atacante assina $m’$ com a sua própria chave privada e B valida a assinatura.',
         },
       ],
     },
@@ -267,7 +269,7 @@ export const mt2Scanned: ExamQuestion[] = [
       'Convencendo B de que A é dono de outra chave pública diferente de pk.',
     reasoning:
       'A assinatura só prova posse da chave privada correspondente. Sem autenticar a associação A↔pk, o atacante substitui a chave e assina outra mensagem com a sua própria chave.',
-    explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
+    explanation: '/cadeiras/fsi/criptografia-assimetrica/#certificados-e-pki',
   },
   {
     id: 'fsi-mt2-scan-2023-1-8',
@@ -282,25 +284,25 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Armazena 1 chave de longa duração que utiliza para estabelecer um número arbitrário de chaves de sessão.',
           correct: false,
           explanation:
-            'Cada agente partilha uma chave duradoura com o KDC. O centro pode gerar e distribuir novas chaves de sessão protegendo-as com essas N chaves.',
+            'Incorreta: uma única chave partilhada por todos os agentes permitiria a qualquer agente decifrar as sessões dos restantes.',
         },
         {
           text: 'Armazena N*(N−1)/2 chaves de longa duração que disponibiliza quando são necessárias para comunicação.',
           correct: false,
           explanation:
-            'Cada agente partilha uma chave duradoura com o KDC. O centro pode gerar e distribuir novas chaves de sessão protegendo-as com essas N chaves.',
+            'Incorreta: $N(N-1)/2$ é o número de chaves necessário sem KDC (par-a-par); o KDC existe precisamente para reduzir esse número para $N$.',
         },
         {
           text: 'Armazena de forma permanente um número variável de chaves de sessão, que vão sendo fornecidas pelos participantes.',
           correct: false,
           explanation:
-            'Cada agente partilha uma chave duradoura com o KDC. O centro pode gerar e distribuir novas chaves de sessão protegendo-as com essas N chaves.',
+            'Incorreta: as chaves de sessão são temporárias e geradas pelo KDC a pedido, não armazenadas permanentemente a partir dos participantes.',
         },
         {
           text: 'Armazena N chaves de longa duração que utiliza para estabelecer um número arbitrário de chaves de sessão.',
           correct: true,
           explanation:
-            'Cada agente partilha uma chave duradoura com o KDC. O centro pode gerar e distribuir novas chaves de sessão protegendo-as com essas N chaves.',
+            'Correta: cada um dos $N$ agentes partilha uma chave duradoura individual com o KDC, usada para distribuir chaves de sessão temporárias.',
         },
       ],
     },
@@ -308,7 +310,8 @@ export const mt2Scanned: ExamQuestion[] = [
       'Armazena N chaves de longa duração que utiliza para estabelecer um número arbitrário de chaves de sessão.',
     reasoning:
       'Cada agente partilha uma chave duradoura com o KDC. O centro pode gerar e distribuir novas chaves de sessão protegendo-as com essas N chaves.',
-    explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
+    explanation:
+      '/cadeiras/fsi/criptografia-assimetrica/#distribuição-de-chaves-e-kdc',
   },
   {
     id: 'fsi-mt2-scan-2023-1-9',
@@ -323,25 +326,25 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Corromper uma chave de longa duração não deve corromper sessões futuras.',
           correct: false,
           explanation:
-            'PFS protege sessões anteriores à exposição da chave duradoura, desde que os segredos efémeros já tenham sido apagados.',
+            'Incorreta: uma chave de longa duração comprometida permite ataques ativos em sessões futuras; PFS protege sessões já concluídas.',
         },
         {
           text: 'Corromper uma chave de sessão não deve corromper sessões passadas.',
           correct: false,
           explanation:
-            'PFS protege sessões anteriores à exposição da chave duradoura, desde que os segredos efémeros já tenham sido apagados.',
+            'Incorreta: PFS diz respeito ao impacto de comprometer chaves de longa duração, não chaves de sessão isoladas.',
         },
         {
           text: 'Corromper uma chave de sessão não deve corromper sessões futuras.',
           correct: false,
           explanation:
-            'PFS protege sessões anteriores à exposição da chave duradoura, desde que os segredos efémeros já tenham sido apagados.',
+            'Incorreta: independência entre chaves de sessão não é a definição de PFS, que trata da exposição de chaves duradouras face ao passado.',
         },
         {
           text: 'Corromper uma chave de longa duração não deve corromper sessões passadas.',
           correct: true,
           explanation:
-            'PFS protege sessões anteriores à exposição da chave duradoura, desde que os segredos efémeros já tenham sido apagados.',
+            'Correta: PFS assegura que a exposição posterior de chaves de longa duração não permite decifrar sessões anteriores cujos segredos efémeros foram apagados.',
         },
       ],
     },
@@ -349,7 +352,8 @@ export const mt2Scanned: ExamQuestion[] = [
       'Corromper uma chave de longa duração não deve corromper sessões passadas.',
     reasoning:
       'PFS protege sessões anteriores à exposição da chave duradoura, desde que os segredos efémeros já tenham sido apagados.',
-    explanation: '/cadeiras/fsi/modos-protocolos/#cifragem-autenticada',
+    explanation:
+      '/cadeiras/fsi/criptografia-assimetrica/#diffie-hellman-e-sigilo-futuro',
   },
   {
     id: 'fsi-mt2-scan-2023-1-10',
@@ -365,32 +369,32 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Integridade e autenticidade de uma mensagem.',
           correct: true,
           explanation:
-            'Um MAC deteta alterações e exige a chave partilhada para criar etiquetas. Não cifra nem garante ordem ou frescura sem autenticar contadores/contexto.',
+            'Correta: a etiqueta depende da chave secreta partilhada e da mensagem, detetando alterações e comprovando origem a quem partilha a chave.',
         },
         {
           text: 'Integridade e autenticidade de uma sequência de mensagens.',
           correct: false,
           explanation:
-            'Um MAC deteta alterações e exige a chave partilhada para criar etiquetas. Não cifra nem garante ordem ou frescura sem autenticar contadores/contexto.',
+            'Incorreta: proteger uma sequência contra replay e reordenação exige mecanismos adicionais, como números de sequência autenticados.',
         },
         {
           text: 'Confidencialidade, integridade e autenticidade de uma mensagem.',
           correct: false,
           explanation:
-            'Um MAC deteta alterações e exige a chave partilhada para criar etiquetas. Não cifra nem garante ordem ou frescura sem autenticar contadores/contexto.',
+            'Incorreta: um MAC não cifra a mensagem; a confidencialidade requer uma cifra.',
         },
         {
           text: 'Confidencialidade, integridade e autenticidade de uma sequência de mensagens.',
           correct: false,
           explanation:
-            'Um MAC deteta alterações e exige a chave partilhada para criar etiquetas. Não cifra nem garante ordem ou frescura sem autenticar contadores/contexto.',
+            'Incorreta: um MAC isolado não oferece confidencialidade nem proteção de ordem/repetição de uma sequência.',
         },
       ],
     },
     solution: 'Integridade e autenticidade de uma mensagem.',
     reasoning:
       'Um MAC deteta alterações e exige a chave partilhada para criar etiquetas. Não cifra nem garante ordem ou frescura sem autenticar contadores/contexto.',
-    explanation: '/cadeiras/fsi/criptografia/#escolher-a-primitiva',
+    explanation: '/cadeiras/fsi/criptografia/#macs',
   },
   {
     id: 'fsi-mt2-scan-2023-2-1',
@@ -406,32 +410,32 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'A tem de conhecer e validar a priori o certificado de B.',
           correct: true,
           explanation:
-            'A precisa de autenticar a chave de B antes de cifrar. O certificado pode ser obtido durante o protocolo, mas a validação deve preceder a utilização da chave.',
+            'Correta: para cifrar de forma autêntica para B, A tem de validar previamente o certificado de B para confiar na sua chave pública.',
         },
         {
           text: 'A e B têm de trocar e validar certificados a priori.',
           correct: false,
           explanation:
-            'A precisa de autenticar a chave de B antes de cifrar. O certificado pode ser obtido durante o protocolo, mas a validação deve preceder a utilização da chave.',
+            'Incorreta: B decifra com a sua própria chave privada e não precisa do certificado de A apenas para receber dados cifrados.',
         },
         {
           text: 'B tem de conhecer e validar a priori o certificado de A.',
           correct: false,
           explanation:
-            'A precisa de autenticar a chave de B antes de cifrar. O certificado pode ser obtido durante o protocolo, mas a validação deve preceder a utilização da chave.',
+            'Incorreta: o certificado de A só seria necessário se B tivesse de verificar uma assinatura de A ou cifrar no sentido inverso.',
         },
         {
           text: 'A e B têm de ter certificados emitidos pela mesma Autoridade de Certificação.',
           correct: false,
           explanation:
-            'A precisa de autenticar a chave de B antes de cifrar. O certificado pode ser obtido durante o protocolo, mas a validação deve preceder a utilização da chave.',
+            'Incorreta: basta que o certificado de B encadeie até uma CA raiz em que A confia; A nem precisa de possuir certificado.',
         },
       ],
     },
     solution: 'A tem de conhecer e validar a priori o certificado de B.',
     reasoning:
       'A precisa de autenticar a chave de B antes de cifrar. O certificado pode ser obtido durante o protocolo, mas a validação deve preceder a utilização da chave.',
-    explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
+    explanation: '/cadeiras/fsi/criptografia-assimetrica/#certificados-e-pki',
   },
   {
     id: 'fsi-mt2-scan-2023-2-2',
@@ -447,25 +451,25 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Apenas obtêm essa informação quando compram um certificado para um servidor.',
           correct: false,
           explanation:
-            'O sistema/browser distribui um conjunto de raízes de confiança. Um servidor pode enviar intermediários, mas não consegue tornar uma raiz arbitrária confiável.',
+            'Incorreta: utilizadores comuns validam certificados todos os dias sem nunca comprarem um certificado de servidor.',
         },
         {
           text: 'Os seus certificados vêm instalados nos sistemas operativos ou browsers.',
           correct: true,
           explanation:
-            'O sistema/browser distribui um conjunto de raízes de confiança. Um servidor pode enviar intermediários, mas não consegue tornar uma raiz arbitrária confiável.',
+            'Correta: os certificados das CAs raiz são pré-instalados nos repositórios de confiança dos sistemas operativos e browsers.',
         },
         {
           text: 'Os seus certificados são fornecidos pelos websites que visitam.',
           correct: false,
           explanation:
-            'O sistema/browser distribui um conjunto de raízes de confiança. Um servidor pode enviar intermediários, mas não consegue tornar uma raiz arbitrária confiável.',
+            'Incorreta: aceitar uma âncora raiz enviada por um website arbitrário permitiria a qualquer atacante fabricar a sua própria raiz.',
         },
         {
           text: 'Apenas obtêm essa informação quando compram um certificado pessoal.',
           correct: false,
           explanation:
-            'O sistema/browser distribui um conjunto de raízes de confiança. Um servidor pode enviar intermediários, mas não consegue tornar uma raiz arbitrária confiável.',
+            'Incorreta: as raízes de confiança vêm distribuídas com o software cliente independentemente de o utilizador comprar certificados pessoais.',
         },
       ],
     },
@@ -473,7 +477,8 @@ export const mt2Scanned: ExamQuestion[] = [
       'Os seus certificados vêm instalados nos sistemas operativos ou browsers.',
     reasoning:
       'O sistema/browser distribui um conjunto de raízes de confiança. Um servidor pode enviar intermediários, mas não consegue tornar uma raiz arbitrária confiável.',
-    explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
+    explanation:
+      '/cadeiras/fsi/criptografia-assimetrica/#modelos-de-confiança-pki',
   },
   {
     id: 'fsi-mt2-scan-2023-2-3',
@@ -489,25 +494,25 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Contém todos os certificados emitidos que não devem ser utilizados.',
           correct: false,
           explanation:
-            'A CRL identifica certificados revogados antes do fim da validade. A expiração é verificada separadamente; certificados expirados podem deixar de constar da lista.',
+            'Incorreta: certificados já expirados são rejeitados pela data de validade e deixam de precisar de constar da CRL.',
         },
         {
           text: 'Contém todos os certificados emitidos que podem ser utilizados.',
           correct: false,
           explanation:
-            'A CRL identifica certificados revogados antes do fim da validade. A expiração é verificada separadamente; certificados expirados podem deixar de constar da lista.',
+            'Incorreta: uma CRL é uma lista negativa (revogados), não uma lista branca de certificados válidos.',
         },
         {
           text: 'Contém apenas certificados emitidos que estão dentro do período de validade e podem ser utilizados.',
           correct: false,
           explanation:
-            'A CRL identifica certificados revogados antes do fim da validade. A expiração é verificada separadamente; certificados expirados podem deixar de constar da lista.',
+            'Incorreta: lista exatamente o contrário: os certificados que, apesar de ainda não expirados, foram revogados e não devem ser aceites.',
         },
         {
           text: 'Contém todos os certificados emitidos, ainda dentro do período de validade, que não devem ser utilizados.',
           correct: true,
           explanation:
-            'A CRL identifica certificados revogados antes do fim da validade. A expiração é verificada separadamente; certificados expirados podem deixar de constar da lista.',
+            'Correta: a CRL enumera os números de série de certificados ainda dentro da validade que foram revogados prematuramente.',
         },
       ],
     },
@@ -515,7 +520,8 @@ export const mt2Scanned: ExamQuestion[] = [
       'Contém todos os certificados emitidos, ainda dentro do período de validade, que não devem ser utilizados.',
     reasoning:
       'A CRL identifica certificados revogados antes do fim da validade. A expiração é verificada separadamente; certificados expirados podem deixar de constar da lista.',
-    explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
+    explanation:
+      '/cadeiras/fsi/criptografia-assimetrica/#revogação-crl-ocsp-e-tsl',
   },
   {
     id: 'fsi-mt2-scan-2023-2-4',
@@ -531,32 +537,32 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'A partilha de chaves secretas simétricas usando chaves públicas.',
           correct: false,
           explanation:
-            'A PKI liga uma identidade a uma chave pública validada por uma cadeia de assinaturas até uma raiz de confiança. Uma chave pública não precisa de confidencialidade.',
+            'Incorreta: trocar uma chave simétrica usando chaves públicas é cifragem híbrida ou acordo de chaves, não a função central da PKI.',
         },
         {
           text: 'A autenticação de chaves públicas.',
           correct: true,
           explanation:
-            'A PKI liga uma identidade a uma chave pública validada por uma cadeia de assinaturas até uma raiz de confiança. Uma chave pública não precisa de confidencialidade.',
+            'Correta: a PKI associa de forma verificável cada chave pública à identidade do seu titular através de certificados assinados por CAs.',
         },
         {
           text: 'A partilha de chaves secretas assimétricas.',
           correct: false,
           explanation:
-            'A PKI liga uma identidade a uma chave pública validada por uma cadeia de assinaturas até uma raiz de confiança. Uma chave pública não precisa de confidencialidade.',
+            'Incorreta: chaves privadas assimétricas nunca são partilhadas; apenas as chaves públicas são distribuídas e autenticadas.',
         },
         {
           text: 'A autenticação e confidencialidade de chaves públicas.',
           correct: false,
           explanation:
-            'A PKI liga uma identidade a uma chave pública validada por uma cadeia de assinaturas até uma raiz de confiança. Uma chave pública não precisa de confidencialidade.',
+            'Incorreta: chaves públicas são públicas por definição e não requerem confidencialidade, apenas autenticidade.',
         },
       ],
     },
     solution: 'A autenticação de chaves públicas.',
     reasoning:
       'A PKI liga uma identidade a uma chave pública validada por uma cadeia de assinaturas até uma raiz de confiança. Uma chave pública não precisa de confidencialidade.',
-    explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
+    explanation: '/cadeiras/fsi/criptografia-assimetrica/#certificados-e-pki',
   },
   {
     id: 'fsi-mt2-scan-2023-2-5',
@@ -572,32 +578,32 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'A confia em B para assinar o certificado de A.',
           correct: false,
           explanation:
-            'Se a única justificação para confiar em B é uma assinatura de A, a cadeia não dá a B uma confiança superior à depositada em A.',
+            'Incorreta: a certificação de B por A é unidirecional e não implica certificação mútua nem que B assine o certificado de A.',
         },
         {
           text: 'A confiança em A não pode ser maior que a confiança em B.',
           correct: false,
           explanation:
-            'Se a única justificação para confiar em B é uma assinatura de A, a cadeia não dá a B uma confiança superior à depositada em A.',
+            'Incorreta: a desigualdade está invertida; a confiança flui da CA emissora (A) para a subordinada (B), nunca aumentando pelo caminho.',
         },
         {
           text: 'B não pode funcionar enquanto não assinar o certificado de A.',
           correct: false,
           explanation:
-            'Se a única justificação para confiar em B é uma assinatura de A, a cadeia não dá a B uma confiança superior à depositada em A.',
+            'Incorreta: uma CA intermédia emitida por A não precisa de assinar o certificado de A para emitir certificados finais.',
         },
         {
           text: 'A confiança em B não pode ser maior que a confiança em A.',
           correct: true,
           explanation:
-            'Se a única justificação para confiar em B é uma assinatura de A, a cadeia não dá a B uma confiança superior à depositada em A.',
+            'Correta: como B só é aceite por causa da assinatura de A, a confiança depositada em B é no máximo igual à confiança depositada em A.',
         },
       ],
     },
     solution: 'A confiança em B não pode ser maior que a confiança em A.',
     reasoning:
       'Se a única justificação para confiar em B é uma assinatura de A, a cadeia não dá a B uma confiança superior à depositada em A.',
-    explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
+    explanation: '/cadeiras/fsi/criptografia-assimetrica/#certificados-e-pki',
   },
   {
     id: 'fsi-mt2-scan-2023-3-1',
@@ -609,14 +615,15 @@ export const mt2Scanned: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Identifiquei as limitações do enunciado e justifiquei a resposta.',
+        'Distingui falsos positivos (aceitar impostores: falha de segurança/acesso indevido) de falsos negativos (rejeitar legítimos: impacto na usabilidade/disponibilidade).',
+        'Expliquei por que forjar ou roubar dados biométricos são riscos reais de personificação e por que a escolha de C depende de restringir “segurança” a controlo de acesso.',
       ],
     },
     solution:
       'A leitura habitual distingue falsos positivos (aceitar um impostor, risco de segurança) de falsos negativos (rejeitar o legítimo, problema de disponibilidade/usabilidade). Forjar e roubar dados biométricos também podem permitir personificação. Assim C é a resposta pretendida se “segurança” excluir disponibilidade. Em sentido amplo, todas podem representar riscos. As marcas manuscritas da cópia não são um gabarito fiável.',
     reasoning:
       'A autoavaliação conserva as opções da prova sem impor uma resposta única quando faltam hipóteses.',
-    explanation: '/cadeiras/fsi/seguranca-web/#autenticação-e-palavras-passe',
+    explanation: '/cadeiras/fsi/seguranca-web/#biometria-erros-e-limiares',
   },
   {
     id: 'fsi-mt2-scan-2023-3-2',
@@ -632,25 +639,25 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Na EA o destinatário tem a garantia que a mensagem foi enviada por uma entidade específica, ao passo que na autenticação de origem de mensagens o destinatário apenas sabe que a mensagem enviada é válida.',
           correct: false,
           explanation:
-            'MA autentica a origem de uma mensagem, que pode ser antiga. EA exige prova de presença recente, por exemplo através de um desafio imprevisível.',
+            'Incorreta: a autenticação de origem de mensagens (MA) já garante que a mensagem provém do detentor da chave; o que lhe falta é frescura.',
         },
         {
           text: 'Um mecanismo de EA requer a utilização de um mecanismo de MA, mas não vice-versa.',
           correct: false,
           explanation:
-            'MA autentica a origem de uma mensagem, que pode ser antiga. EA exige prova de presença recente, por exemplo através de um desafio imprevisível.',
+            'Incorreta: a diferença conceptual fundamental é o requisito de participação em tempo real (frescura), e nem toda a EA se reduz a essa formulação.',
         },
         {
           text: 'Na MA existe tipicamente um requisito que a mensagem foi enviada recentemente, pela entidade correta.',
           correct: false,
           explanation:
-            'MA autentica a origem de uma mensagem, que pode ser antiga. EA exige prova de presença recente, por exemplo através de um desafio imprevisível.',
+            'Incorreta: troca os conceitos; é na autenticação de entidades (EA), e não na MA isolada, que se exige frescura/recenticidade.',
         },
         {
           text: 'Na EA, pretende-se verificar que a entidade participa em tempo real num protocolo.',
           correct: true,
           explanation:
-            'MA autentica a origem de uma mensagem, que pode ser antiga. EA exige prova de presença recente, por exemplo através de um desafio imprevisível.',
+            'Correta: enquanto MA autentica a origem de uma mensagem (mesmo antiga), EA prova que a entidade está ativa no momento atual.',
         },
       ],
     },
@@ -658,7 +665,8 @@ export const mt2Scanned: ExamQuestion[] = [
       'Na EA, pretende-se verificar que a entidade participa em tempo real num protocolo.',
     reasoning:
       'MA autentica a origem de uma mensagem, que pode ser antiga. EA exige prova de presença recente, por exemplo através de um desafio imprevisível.',
-    explanation: '/cadeiras/fsi/seguranca-web/#autenticação-e-palavras-passe',
+    explanation:
+      '/cadeiras/fsi/protocolos-seguranca/#desafio-resposta-e-frescura',
   },
   {
     id: 'fsi-mt2-scan-2023-3-3',
@@ -670,14 +678,15 @@ export const mt2Scanned: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Identifiquei as limitações do enunciado e justifiquei a resposta.',
+        'Indiquei D (cookies com `Secure`, `HttpOnly` e `SameSite`, combinados com defesa CSRF) como a prática recomendada.',
+        'Expliquei por que tokens em links vazam em histórico/logs/Referer e por que combinar todos os canais (C) amplia a superfície de exposição.',
       ],
     },
     solution:
       'D é a recomendação para aplicações Web habituais: cookies Secure, HttpOnly e SameSite, acompanhados de defesa CSRF. Tokens em URLs podem sair por histórico, logs e referências. A cópia atribui crédito a C, mas combinar todos os canais aumenta a exposição e não é uma recomendação geral segura.',
     reasoning:
       'A autoavaliação conserva as opções da prova sem impor uma resposta única quando faltam hipóteses.',
-    explanation: '/cadeiras/fsi/seguranca-web/#autenticação-e-palavras-passe',
+    explanation: '/cadeiras/fsi/seguranca-web/#sessões-e-cookies',
   },
   {
     id: 'fsi-mt2-scan-2023-3-4',
@@ -693,25 +702,25 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Utilizador escolhe uma password fraca.',
           correct: true,
           explanation:
-            'Escolher uma password fraca cria uma vulnerabilidade; não é em si um ataque. As outras opções descrevem ações de obtenção de credenciais.',
+            'Correta: escolher uma palavra-passe fraca é uma vulnerabilidade que facilita ataques (como dicionário), mas não é em si um ataque.',
         },
         {
           text: 'Data breach num servidor revela passwords de utilizadores.',
           correct: false,
           explanation:
-            'Escolher uma password fraca cria uma vulnerabilidade; não é em si um ataque. As outras opções descrevem ações de obtenção de credenciais.',
+            'Incorreta: a exfiltração de credenciais de um servidor comprometido constitui um ataque ao sistema de autenticação.',
         },
         {
           text: 'Site de phishing rouba credenciais de utilizadores.',
           correct: false,
           explanation:
-            'Escolher uma password fraca cria uma vulnerabilidade; não é em si um ataque. As outras opções descrevem ações de obtenção de credenciais.',
+            'Incorreta: phishing é um ataque ativo destinado a obter diretamente as palavras-passe das vítimas.',
         },
         {
           text: 'Malware regista keystrokes do utilizador.',
           correct: false,
           explanation:
-            'Escolher uma password fraca cria uma vulnerabilidade; não é em si um ataque. As outras opções descrevem ações de obtenção de credenciais.',
+            'Incorreta: um keylogger é um ataque de captura local de credenciais.',
         },
       ],
     },
@@ -734,25 +743,25 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Um atacante eavesdropper só não pode modificar pacotes.',
           correct: false,
           explanation:
-            'No modelo do exercício, MitM pode intercetar, alterar, injetar e suprimir mensagens. Eavesdropper é passivo; off-path pode enviar pacotes sem observar diretamente o canal.',
+            'Incorreta: um eavesdropper é puramente passivo; não pode modificar, injetar nem suprimir pacotes.',
         },
         {
           text: 'Um atacante off-path apenas pode receber pacotes.',
           correct: false,
           explanation:
-            'No modelo do exercício, MitM pode intercetar, alterar, injetar e suprimir mensagens. Eavesdropper é passivo; off-path pode enviar pacotes sem observar diretamente o canal.',
+            'Incorreta: um atacante off-path está fora do percurso (não observa a ligação direta), mas pode enviar pacotes forjados.',
         },
         {
           text: 'Um atacante on-path apenas pode enviar pacotes.',
           correct: false,
           explanation:
-            'No modelo do exercício, MitM pode intercetar, alterar, injetar e suprimir mensagens. Eavesdropper é passivo; off-path pode enviar pacotes sem observar diretamente o canal.',
+            'Incorreta: estar no percurso (on-path) permite sobretudo observar o tráfego que passa pela ligação, e consoante o modelo também intervir.',
         },
         {
           text: 'Um atacante man-in-the-middle pode controlar todas as comunicações.',
           correct: true,
           explanation:
-            'No modelo do exercício, MitM pode intercetar, alterar, injetar e suprimir mensagens. Eavesdropper é passivo; off-path pode enviar pacotes sem observar diretamente o canal.',
+            'Correta: no modelo de rede, o atacante MitM controla o canal e pode intercetar, alterar, injetar e suprimir mensagens.',
         },
       ],
     },
@@ -772,7 +781,8 @@ export const mt2Scanned: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Identifiquei as limitações do enunciado e justifiquei a resposta.',
+        'Identifiquei a omissão do modelo de atacante (on-path vs off-path) e do conhecimento de portas/números de sequência.',
+        'Comparei a dificuldade de forjar ligações TCP (handshake e números de sequência) com a ausência de estado de sessão no UDP.',
       ],
     },
     solution:
@@ -795,33 +805,33 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Uma política Default allow oferece tipicamente mais proteção que uma política Default deny.',
           correct: false,
           explanation:
-            'Uma firewall sem estado não reconhece respostas de ligações estabelecidas e exige regras explícitas que podem ser difíceis de manter. Pode distinguir interfaces/direções. Default deny reduz permissões por omissão; dificuldade de implementação não é vantagem.',
+            'Incorreta: `default deny` (restritiva) é mais protetora porque bloqueia tudo o que não esteja explicitamente autorizado.',
         },
         {
           text: 'A filtragem de pacotes não distingue tráfego recebido de tráfego enviado.',
           correct: false,
           explanation:
-            'Uma firewall sem estado não reconhece respostas de ligações estabelecidas e exige regras explícitas que podem ser difíceis de manter. Pode distinguir interfaces/direções. Default deny reduz permissões por omissão; dificuldade de implementação não é vantagem.',
+            'Incorreta: regras de filtragem distinguem interfaces de entrada/saída e endereços/portas de origem e destino.',
         },
         {
-          text: 'Filtragem sem estado tem a desvantagem de mais difícil de configurar exceções para utilizadores legítimos.',
+          text: 'Filtragem sem estado tem a desvantagem de ser mais difícil de configurar exceções para utilizadores legítimos.',
           correct: true,
           explanation:
-            'Uma firewall sem estado não reconhece respostas de ligações estabelecidas e exige regras explícitas que podem ser difíceis de manter. Pode distinguir interfaces/direções. Default deny reduz permissões por omissão; dificuldade de implementação não é vantagem.',
+            'Correta: sem tabela de estado das ligações ativas, um filtro stateless exige regras manuais amplas para permitir tráfego de resposta legítimo.',
         },
         {
           text: 'Filtragem com estado tem a vantagem de poder ser difícil de implementar.',
           correct: false,
           explanation:
-            'Uma firewall sem estado não reconhece respostas de ligações estabelecidas e exige regras explícitas que podem ser difíceis de manter. Pode distinguir interfaces/direções. Default deny reduz permissões por omissão; dificuldade de implementação não é vantagem.',
+            'Incorreta: maior dificuldade de implementação é um custo/desvantagem, não uma vantagem.',
         },
       ],
     },
     solution:
-      'Filtragem sem estado tem a desvantagem de mais difícil de configurar exceções para utilizadores legítimos.',
+      'Filtragem sem estado tem a desvantagem de ser mais difícil de configurar exceções para utilizadores legítimos.',
     reasoning:
       'Uma firewall sem estado não reconhece respostas de ligações estabelecidas e exige regras explícitas que podem ser difíceis de manter. Pode distinguir interfaces/direções. Default deny reduz permissões por omissão; dificuldade de implementação não é vantagem.',
-    explanation: '/cadeiras/fsi/seguranca-redes/#observação-e-falsificação',
+    explanation: '/cadeiras/fsi/defesa-redes/#firewalls',
   },
   {
     id: 'fsi-mt2-scan-2023-4-4',
@@ -833,7 +843,8 @@ export const mt2Scanned: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Identifiquei as limitações do enunciado e justifiquei a resposta.',
+        'Expliquei que MAC flooding satura a tabela CAM de um switch para provocar flooding de unicast desconhecido (frequentemente para escuta), e não necessariamente DoS ou broadcast total.',
+        'Assinalei que um hub não tem identidade MAC de encaminhamento para personificar, justificando por que a escolha depende do modelo assumido.',
       ],
     },
     solution:
@@ -855,31 +866,31 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'TCP session hijacking.',
           correct: true,
           explanation:
-            'TCP pertence ao transporte. DNS e DHCP são protocolos de aplicação; MAC flooding atua na comutação de camada2.',
+            'Correta: o protocolo TCP opera na camada de transporte, pelo que sequestrar uma sessão TCP é um ataque dessa camada.',
         },
         {
           text: 'DNS cache poisoning.',
           correct: false,
           explanation:
-            'TCP pertence ao transporte. DNS e DHCP são protocolos de aplicação; MAC flooding atua na comutação de camada2.',
+            'Incorreta: o DNS é um protocolo da camada de aplicação, não da camada de transporte.',
         },
         {
           text: 'Rogue DHCP.',
           correct: false,
           explanation:
-            'TCP pertence ao transporte. DNS e DHCP são protocolos de aplicação; MAC flooding atua na comutação de camada2.',
+            'Incorreta: o DHCP opera na camada de aplicação (sobre UDP), não ao nível do controlo de transporte.',
         },
         {
           text: 'MAC flooding.',
           correct: false,
           explanation:
-            'TCP pertence ao transporte. DNS e DHCP são protocolos de aplicação; MAC flooding atua na comutação de camada2.',
+            'Incorreta: MAC flooding visa a tabela de comutação de switches na camada 2 (ligação de dados).',
         },
       ],
     },
     solution: 'TCP session hijacking.',
     reasoning:
-      'TCP pertence ao transporte. DNS e DHCP são protocolos de aplicação; MAC flooding atua na comutação de camada2.',
+      'TCP pertence ao transporte. DNS e DHCP são protocolos de aplicação; MAC flooding atua na comutação de camada 2.',
     explanation: '/cadeiras/fsi/seguranca-redes/#observação-e-falsificação',
   },
   {
@@ -896,25 +907,25 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'DNS spoofing pode ser feito por malware diretamente na máquina do utilizador.',
           correct: false,
           explanation:
-            'DNS spoofing falsifica a resolução de nomes. Inundar pedidos descreve uma forma de DoS, não a falsificação de respostas.',
+            'Incorreta: a afirmação é verdadeira, pois malware pode alterar o ficheiro `hosts` ou o resolver local para falsificar nomes.',
         },
         {
           text: 'Ambos DNS spoofing e DNS cache poisoning permitem redirecionar utilizadores para máquinas maliciosas.',
           correct: false,
           explanation:
-            'DNS spoofing falsifica a resolução de nomes. Inundar pedidos descreve uma forma de DoS, não a falsificação de respostas.',
+            'Incorreta: a afirmação é verdadeira, porque ambos fazem o nome legítimo resolver para um IP controlado pelo atacante.',
         },
         {
           text: 'DNS spoofing consiste em inundar um servidor DNS com pedidos de registo de IPs.',
           correct: true,
           explanation:
-            'DNS spoofing falsifica a resolução de nomes. Inundar pedidos descreve uma forma de DoS, não a falsificação de respostas.',
+            'Correta: esta é a afirmação falsa, pois inundar um servidor descreve negação de serviço (DoS), não a falsificação de respostas DNS.',
         },
         {
           text: 'DNS cache poisoning é um ataque direcionado a um servidor DNS legítimo.',
           correct: false,
           explanation:
-            'DNS spoofing falsifica a resolução de nomes. Inundar pedidos descreve uma forma de DoS, não a falsificação de respostas.',
+            'Incorreta: a afirmação é verdadeira, pois visa injetar registos falsos na cache de um servidor/resolver DNS.',
         },
       ],
     },
@@ -938,32 +949,32 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Assinar digitalmente o software para impedir que malware modifique a sua execução.',
           correct: false,
           explanation:
-            'Uma assinatura de deteção é um padrão reconhecível de malware conhecido; não é necessariamente uma assinatura criptográfica.',
+            'Incorreta: assinar software com criptografia é *code signing* preventivo, não deteção de malware por assinaturas.',
         },
         {
           text: 'Detetar padrões de ataques conhecidos.',
           correct: true,
           explanation:
-            'Uma assinatura de deteção é um padrão reconhecível de malware conhecido; não é necessariamente uma assinatura criptográfica.',
+            'Correta: a deteção por assinaturas compara ficheiros ou atividade contra padrões (sequências de bytes, hashes ou regras) de ameaças já conhecidas.',
         },
         {
           text: 'Identificar assinaturas digitais de servidores aos quais o malware tenta aceder.',
           correct: false,
           explanation:
-            'Uma assinatura de deteção é um padrão reconhecível de malware conhecido; não é necessariamente uma assinatura criptográfica.',
+            'Incorreta: não se trata de verificar certificados digitais de servidores remotos, mas de reconhecer padrões conhecidos do próprio malware.',
         },
         {
           text: 'Detetar assinaturas pessoais que hackers deixam no código do malware que criam.',
           correct: false,
           explanation:
-            'Uma assinatura de deteção é um padrão reconhecível de malware conhecido; não é necessariamente uma assinatura criptográfica.',
+            'Incorreta: uma assinatura de deteção é um indicador técnico extraído pelos analistas, não uma marca pessoal deixada propositadamente pelo autor.',
         },
       ],
     },
     solution: 'Detetar padrões de ataques conhecidos.',
     reasoning:
       'Uma assinatura de deteção é um padrão reconhecível de malware conhecido; não é necessariamente uma assinatura criptográfica.',
-    explanation: '/cadeiras/fsi/seguranca-redes/#observação-e-falsificação',
+    explanation: '/cadeiras/fsi/defesa-redes/#malware-e-botnets',
   },
   {
     id: 'fsi-mt2-scan-2023-5-2',
@@ -978,25 +989,25 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Um worm é um malware que se auto-propaga.',
           correct: false,
           explanation:
-            'Auto-propagação caracteriza um worm. Enganar o utilizador apresentando software como legítimo caracteriza um cavalo de Troia. “Computadores de malware” deve ler-se como computadores comprometidos.',
+            'Incorreta: a afirmação é verdadeira, pois a auto-propagação pela rede sem depender de um ficheiro hospedeiro define um worm.',
         },
         {
           text: 'Um worm pode ser utilizado para criar uma botnet.',
           correct: false,
           explanation:
-            'Auto-propagação caracteriza um worm. Enganar o utilizador apresentando software como legítimo caracteriza um cavalo de Troia. “Computadores de malware” deve ler-se como computadores comprometidos.',
+            'Incorreta: a afirmação é verdadeira, já que worms como o Mirai recrutam automaticamente máquinas comprometidas para uma botnet.',
         },
         {
           text: 'Um worm é um malware utilizado como “isco” para enganar utilizadores.',
           correct: true,
           explanation:
-            'Auto-propagação caracteriza um worm. Enganar o utilizador apresentando software como legítimo caracteriza um cavalo de Troia. “Computadores de malware” deve ler-se como computadores comprometidos.',
+            'Correta: esta é a afirmação falsa, porque disfarçar malware como programa legítimo ou “isco” caracteriza um cavalo de Troia, não um worm.',
         },
         {
           text: 'Uma botnet é uma rede de computadores de malware com um controlo comum.',
           correct: false,
           explanation:
-            'Auto-propagação caracteriza um worm. Enganar o utilizador apresentando software como legítimo caracteriza um cavalo de Troia. “Computadores de malware” deve ler-se como computadores comprometidos.',
+            'Incorreta: apesar da redação informal (“computadores de malware” por máquinas infetadas), descreve corretamente uma botnet sob comando comum.',
         },
       ],
     },
@@ -1004,7 +1015,7 @@ export const mt2Scanned: ExamQuestion[] = [
       'Um worm é um malware utilizado como “isco” para enganar utilizadores.',
     reasoning:
       'Auto-propagação caracteriza um worm. Enganar o utilizador apresentando software como legítimo caracteriza um cavalo de Troia. “Computadores de malware” deve ler-se como computadores comprometidos.',
-    explanation: '/cadeiras/fsi/seguranca-redes/#observação-e-falsificação',
+    explanation: '/cadeiras/fsi/defesa-redes/#malware-e-botnets',
   },
   {
     id: 'fsi-mt2-scan-2023-5-3',
@@ -1016,14 +1027,15 @@ export const mt2Scanned: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Identifiquei as limitações do enunciado e justifiquei a resposta.',
+        'Expliquei como cada técnica (desativar o antivírus, polimorfismo/cifragem, camuflagem e evasão de sandbox) é efetivamente usada por malware real.',
+        'Justifiquei por que nenhuma das quatro opções é inequivocamente falsa sem restrições adicionais no enunciado.',
       ],
     },
     solution:
       'Todas podem ocorrer: terminar o antivírus prejudica a deteção, cifragem e mutação alteram padrões, e detetar a sandbox evita revelar comportamento malicioso. O enunciado não fornece uma opção inequivocamente correta.',
     reasoning:
       'A autoavaliação conserva as opções da prova sem impor uma resposta única quando faltam hipóteses.',
-    explanation: '/cadeiras/fsi/seguranca-redes/#observação-e-falsificação',
+    explanation: '/cadeiras/fsi/defesa-redes/#malware-e-botnets',
   },
   {
     id: 'fsi-mt2-scan-2023-6-1',
@@ -1039,25 +1051,25 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Páginas web que incluem mixed content HTTP/HTTPS.',
           correct: false,
           explanation:
-            'Com validação correta de nome/cadeia e algoritmos seguros, o atacante não consegue personificar o servidor. TLS não esconde todos os metadados, não corrige DNS nem torna seguro conteúdo HTTP.',
+            'Incorreta: recursos carregados em HTTP continuam desprotegidos mesmo que a página principal use TLS.',
         },
         {
           text: 'Ataques man-in-the-middle, desde que o cliente valide o certificado do servidor.',
           correct: true,
           explanation:
-            'Com validação correta de nome/cadeia e algoritmos seguros, o atacante não consegue personificar o servidor. TLS não esconde todos os metadados, não corrige DNS nem torna seguro conteúdo HTTP.',
+            'Correta: autenticar o servidor via certificado válido e cifrar/autenticar o canal impede um atacante intermediário de se fazer passar pelo servidor ou alterar o tráfego.',
         },
         {
           text: 'Análise de tráfego de rede para obter metadados.',
           correct: false,
           explanation:
-            'Com validação correta de nome/cadeia e algoritmos seguros, o atacante não consegue personificar o servidor. TLS não esconde todos os metadados, não corrige DNS nem torna seguro conteúdo HTTP.',
+            'Incorreta: TLS protege o payload, mas não esconde endereços IP, portas, volumes nem temporização dos pacotes.',
         },
         {
           text: 'DNS spoofing.',
           correct: false,
           explanation:
-            'Com validação correta de nome/cadeia e algoritmos seguros, o atacante não consegue personificar o servidor. TLS não esconde todos os metadados, não corrige DNS nem torna seguro conteúdo HTTP.',
+            'Incorreta: TLS não protege a resolução DNS (embora a validação do certificado possa detetar o redirecionamento para um servidor ilegítimo).',
         },
       ],
     },
@@ -1065,7 +1077,7 @@ export const mt2Scanned: ExamQuestion[] = [
       'Ataques man-in-the-middle, desde que o cliente valide o certificado do servidor.',
     reasoning:
       'Com validação correta de nome/cadeia e algoritmos seguros, o atacante não consegue personificar o servidor. TLS não esconde todos os metadados, não corrige DNS nem torna seguro conteúdo HTTP.',
-    explanation: '/cadeiras/fsi/seguranca-redes/#observação-e-falsificação',
+    explanation: '/cadeiras/fsi/seguranca-redes/#tls-arquitetura-e-handshake',
   },
   {
     id: 'fsi-mt2-scan-2023-6-2',
@@ -1080,31 +1092,31 @@ export const mt2Scanned: ExamQuestion[] = [
           text: 'Não utiliza chaves de longa duração.',
           correct: false,
           explanation:
-            'No handshake com certificados e (EC)DHE, TLS1.3 remove transporte RSA e deriva segredos efémeros: comprometer depois a chave de assinatura do servidor não revela sessões antigas. O modo PSK-only e 0-RTT precisam de análise separada.',
+            'Incorreta: TLS 1.3 continua a usar a chave privada de longa duração do servidor para assinar e autenticar o handshake.',
         },
         {
           text: 'Corromper chave do servidor não afeta sessões passadas.',
           correct: true,
           explanation:
-            'No handshake com certificados e (EC)DHE, TLS1.3 remove transporte RSA e deriva segredos efémeros: comprometer depois a chave de assinatura do servidor não revela sessões antigas. O modo PSK-only e 0-RTT precisam de análise separada.',
+            'Correta: TLS 1.3 remove o transporte de chave RSA e obriga a troca efémera (EC)DHE no handshake com certificados, garantindo sigilo futuro (PFS).',
         },
         {
           text: 'Por questões de performance, as ligações não garantem sempre perfect forward secrecy.',
           correct: false,
           explanation:
-            'No handshake com certificados e (EC)DHE, TLS1.3 remove transporte RSA e deriva segredos efémeros: comprometer depois a chave de assinatura do servidor não revela sessões antigas. O modo PSK-only e 0-RTT precisam de análise separada.',
+            'Incorreta: pelo contrário, TLS 1.3 impõe troca de chaves efémera no handshake com certificados e ainda reduz a latência para 1-RTT.',
         },
         {
           text: 'Utiliza transporte RSA em vez de Diffie-Hellman autenticado.',
           correct: false,
           explanation:
-            'No handshake com certificados e (EC)DHE, TLS1.3 remove transporte RSA e deriva segredos efémeros: comprometer depois a chave de assinatura do servidor não revela sessões antigas. O modo PSK-only e 0-RTT precisam de análise separada.',
+            'Incorreta: é exatamente o oposto; TLS 1.3 removeu o transporte RSA estático e usa (EC)DHE autenticado.',
         },
       ],
     },
     solution: 'Corromper chave do servidor não afeta sessões passadas.',
     reasoning:
-      'No handshake com certificados e (EC)DHE, TLS1.3 remove transporte RSA e deriva segredos efémeros: comprometer depois a chave de assinatura do servidor não revela sessões antigas. O modo PSK-only e 0-RTT precisam de análise separada.',
-    explanation: '/cadeiras/fsi/seguranca-redes/#observação-e-falsificação',
+      'No handshake com certificados e (EC)DHE, TLS 1.3 remove transporte RSA e deriva segredos efémeros: comprometer depois a chave de assinatura do servidor não revela sessões antigas. O modo PSK-only e 0-RTT precisam de análise separada.',
+    explanation: '/cadeiras/fsi/seguranca-redes/#tls-13-e-sigilo-futuro',
   },
 ];

@@ -1,0 +1,192 @@
+---
+title: 'Praticar: Protocolos simples de segurança e autenticação'
+description: Exercícios originais com pistas graduais e resolução fundamentada.
+section: exercicios
+order: 0
+editorial:
+  basedOn: 2026/27
+  coverage: Aplicação dos conceitos de protocolos simples de segurança, reflexão, oráculos e chaves de sessão.
+  gaps:
+    - Estes exercícios não reproduzem provas ou critérios de correção da edição atual.
+---
+
+import Exercise from '../../../components/Exercise.astro';
+
+<Exercise
+  revision={1}
+  id="protocolo-reflexao-mutua"
+  title="Quebrar e corrigir a autenticação mútua"
+  explanation="/cadeiras/fsi/protocolos-seguranca/#autenticação-mútua-e-ataque-de-reflexão"
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Mostrei as cinco mensagens do ataque de reflexão com uma segunda sessão paralela aberta com Bob.',
+      'Expliquei como Bob funciona como oráculo para cifrar o seu próprio desafio R_B.',
+      'Justifiquei por que incluir a identidade do emissor dentro da cifra impede a reflexão.',
+    ],
+  }}
+>
+
+Considera o protocolo de autenticação mútua com chave simétrica partilhada $K$:
+
+1. Alice envia `"Sou Alice", R_A`.
+2. Bob responde `R_B, E(R_A, K)`.
+3. Alice responde `E(R_B, K)`.
+
+Constrói passo a passo o ataque de reflexão que permite a Trudy autenticar-se perante Bob como Alice sem conhecer $K$. Em seguida, altera o protocolo para bloquear este ataque e justifica por que a alteração funciona.
+
+  <div slot="hint">
+
+Bob aceita mais do que uma sessão em simultâneo. Que valor precisa Trudy de cifrar com $K$ para concluir a sessão 1?
+
+  </div>
+
+  <div slot="hint-more">
+
+Abre uma sessão 2 com Bob enviando o desafio `R_B` que Bob acabou de gerar na sessão 1.
+
+  </div>
+
+<div slot="solution">
+
+**Ataque de reflexão em cinco mensagens:**
+
+1. **Sessão 1:** Trudy envia `"Sou Alice", R_A` a Bob.
+2. **Sessão 1:** Bob responde `R_B, E(R_A, K)`.
+3. **Sessão 2:** Trudy abre uma segunda sessão com Bob e envia `"Sou Alice", R_B` (reutilizando o desafio de Bob).
+4. **Sessão 2:** Bob calcula e devolve `R_C, E(R_B, K)`, agindo sem saber como oráculo para o seu próprio desafio.
+5. **Sessão 1:** Trudy abandona a sessão 2 e devolve `E(R_B, K)` a Bob na sessão 1. Bob verifica a resposta e aceita Trudy como Alice.
+
+**Correção:** incluir explicitamente a identidade do emissor dentro da cifra: Bob envia `R_B, E("Bob", R_A, K)` e Alice responde `E("Alice", R_B, K)`. Se Trudy repetir a manobra na sessão 2, recebe `E("Bob", R_B, K)`. Ao refletir esse bloco para a sessão 1, Bob decifra, lê `"Bob"` em vez de `"Alice"` e rejeita a mensagem por reconhecer que foi ele próprio quem a gerou.
+
+</div>
+
+  <div slot="mistakes">
+
+Garantir que os nonces são distintos não basta: o ataque funciona mesmo com $R_A$, $R_B$ e $R_C$ todos diferentes, porque o defeito é a simetria das respostas cifradas.
+
+  </div>
+
+</Exercise>
+
+<Exercise
+  revision={1}
+  id="protocolo-oraculos-chaves"
+  title="Oráculos de decifragem e de assinatura"
+  explanation="/cadeiras/fsi/protocolos-seguranca/#autenticação-com-chave-pública-e-oráculos"
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Mostrei que o desafio {R}_Alice transforma Alice num oráculo de decifragem de qualquer criptograma intercetado.',
+      'Mostrei que o desafio R -> [R]_Alice transforma Alice num oráculo de assinatura para mensagens escolhidas por Trudy.',
+      'Propus separar pares de chaves por finalidade (não partilhar a chave de cifra/assinatura com a de autenticação).',
+    ],
+  }}
+>
+
+Alice usa o mesmo par de chaves RSA $(pk_{\text{Alice}}, sk_{\text{Alice}})$ para receber e-mails cifrados, assinar documentos e autenticar-se em rede. Analisa dois protocolos propostos para Bob autenticar Alice:
+
+- **Protocolo A:** Bob envia $\{R\}_{\text{Alice}}$ e Alice responde $R$.
+- **Protocolo B:** Bob envia $R$ e Alice responde $[R]_{\text{Alice}}$.
+
+Identifica o ataque concreto que Trudy consegue executar em cada caso e indica a regra de gestão de chaves que elimina o risco.
+
+  <div slot="hint">
+
+Em vez de enviar um nonce aleatório $R$, o que pode Trudy colocar na mensagem de desafio enviada a Alice?
+
+  </div>
+
+<div slot="solution">
+
+- **No Protocolo A (oráculo de decifragem):** se Trudy intercetar um e-mail cifrado $\{X\}_{\text{Alice}}$ destinado a Alice, inicia o protocolo de autenticação e envia $\{X\}_{\text{Alice}}$ como se fosse o desafio $\{R\}_{\text{Alice}}$. Alice decifra-o com $sk_{\text{Alice}}$ e devolve o texto em claro $X$ a Trudy.
+- **No Protocolo B (oráculo de assinatura):** Trudy escolhe um documento (ou resumo) arbitrário $X$, inicia o protocolo e envia $X$ como se fosse o desafio $R$. Alice assina-o com $sk_{\text{Alice}}$ e devolve uma assinatura válida $[X]_{\text{Alice}}$.
+
+**Regra de correção:** separar pares de chaves por finalidade. Alice deve manter pares de chaves distintos para cifra/decifragem, assinatura de documentos e autenticação em protocolos, para que um protocolo de autenticação nunca opere sobre a chave usada para proteger ou assinar dados reais.
+
+</div>
+
+  <div slot="mistakes">
+
+A segurança do algoritmo RSA não impede estes ataques: a falha surge da reutilização da mesma chave em contextos incompatíveis.
+
+  </div>
+
+</Exercise>
+
+<Exercise
+  revision={1}
+  id="sign-encrypt-nonce-timestamp"
+  title="Sign-and-Encrypt vs Encrypt-and-Sign com nonces e timestamps"
+  explanation="/cadeiras/fsi/protocolos-seguranca/#chave-de-sessão-sign-and-encrypt-vs-encrypt-and-sign"
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Expliquei o ataque MiM em Sign-and-Encrypt com nonces (Trudy troca o nome, obtém [R, K]_Bob e K, e re-cifra para Alice).',
+      'Expliquei por que Encrypt-and-Sign com nonces trava esse ataque (Trudy não consegue assinar em nome de Bob).',
+      'Expliquei o ataque no clock skew em Encrypt-and-Sign com timestamps e como a versão v2 o corrige omitindo K na resposta de Bob.',
+    ],
+  }}
+>
+
+Num protocolo de autenticação e acordo de chave de sessão $K$ com chave pública:
+
+1. Mostra por que **Sign-and-Encrypt com nonces** (`"Sou Alice", R` $\to$ `{[R, K]_Bob}_Alice` $\to$ `{[R+1, K]_Alice}_Bob`) sofre um ataque de intermediário, enquanto **Encrypt-and-Sign com nonces** (`[{R, K}_Alice]_Bob`) resiste.
+2. Explica por que com **timestamps** o veredicto se inverte: **Encrypt-and-Sign** (`"Sou Alice", [{T, K}_Bob]_Alice` $\to$ `[{T+1, K}_Alice]_Bob`) permite a Trudy recuperar $K$, e indica que alteração mínima (versão v2) corrige este protocolo.
+
+  <div slot="hint">
+
+Compara o que Trudy consegue desencapsular usando apenas a sua própria chave privada (com nonces) ou a chave pública de Alice (com timestamps).
+
+  </div>
+
+<div slot="solution">
+
+1. **Com nonces:** em _Sign-and-Encrypt_, Trudy interceta `"Sou Alice", R` e envia `"Sou Trudy", R` a Bob. Bob responde `{[R, K]_Bob}_Trudy`. Trudy decifra com $sk_{\text{Trudy}}$, lê $K$ e extrai a assinatura `[R, K]_Bob`, re-cifrando-a para Alice como `{[R, K]_Bob}_Alice`. Alice verifica a assinatura de Bob sobre $R$ e usa $K$ pensando falar com Bob, quando fala com Trudy. Em _Encrypt-and-Sign_, Bob devolve `[{R, K}_Trudy]_Bob`: Trudy até cifra `{R, K}_Alice`, mas não consegue forjar a assinatura exterior de Bob `[{R, K}_Alice]_Bob`.
+2. **Com timestamps:** em _Encrypt-and-Sign_, qualquer observador usa $pk_{\text{Alice}}$ para remover a assinatura exterior de `"Sou Alice", [{T, K}_Bob]_Alice` e obter `{T, K}_Bob`. Dentro da janela de _clock skew_, Trudy envia `"Sou Trudy", [{T, K}_Bob]_Trudy` a Bob. Bob verifica a assinatura de Trudy, aceita $T$ e devolve `[{T+1, K}_Trudy]_Bob`, entregando a Trudy a chave $K$ escolhida por Alice.
+3. **Correção v2:** Bob responde `[{T+1}_Alice]_Bob`, **sem reenviar $K$** na segunda mensagem. Em geral, incluir identidades e contexto dentro da assinatura e da cifra evita toda esta classe de ataques.
+
+</div>
+
+  <div slot="mistakes">
+
+Não assumas que "Encrypt-and-Sign" é sempre superior a "Sign-and-Encrypt" em qualquer protocolo: sem identidades explícitas dentro da cifra/assinatura, a interação com nonces vs timestamps inverte o resultado.
+
+  </div>
+
+</Exercise>
+
+<Exercise
+  revision={1}
+  id="iff-relay-e-heartbleed"
+  title="Frescura no IFF e desenho vs implementação"
+  explanation="/cadeiras/fsi/protocolos-seguranca/#iff-e-ataques-de-relay"
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Expliquei que no ataque MIG in the Middle o atacante reencaminha o nonce fresco N em tempo real até um avião amigo.',
+      'Concluí que um nonce garante frescura contra replay, mas não impede ataques de relay em tempo real.',
+      'Distingui falha de desenho de protocolo (WEP) de erro de implementação (Heartbleed na biblioteca OpenSSL).',
+    ],
+  }}
+>
+
+Responde a duas questões curtas sobre falhas em protocolos de segurança:
+
+1. No protocolo militar IFF, o radar envia um nonce fresco $N$ e o avião amigo responde $E(N, K)$. Por que razão o uso de um nonce novo em cada interrogação não impede um avião inimigo de passar por amigo no cenário _MIG in the Middle_?
+2. Em 2014, a vulnerabilidade **Heartbleed** permitiu ler chaves privadas e cookies da memória de servidores HTTPS. Isto significa que o protocolo TLS tinha uma falha de desenho comparável à do WEP? Justifica.
+
+  <div slot="hint">
+
+No primeiro caso, verifica se o atacante precisa de reutilizar uma resposta antiga ou de conhecer $K$. No segundo, distingue a especificação do código que a implementa.
+
+  </div>
+
+<div slot="solution">
+
+1. O atacante (MiG) não repete uma mensagem antiga nem quebra $E(\cdot, K)$: limita-se a **reencaminhar (relay)** o nonce fresco $N$ em tempo real, através de uma estação terrestre, até um avião amigo (Impala), que calcula $E(N, K)$ e devolve o resultado. O MiG entrega essa resposta válida ao radar dentro do prazo. Um nonce impede _replay_ de sessões antigas, mas não impede um ataque de _relay_ em tempo real enquanto existir um respondedor legítimo acessível.
+2. **Não.** O **WEP** tinha falhas subtis no próprio **desenho do protocolo** (mesmo uma implementação fiel ficava vulnerável). Já o **Heartbleed** foi um **erro de implementação** em C na biblioteca OpenSSL, que não validava o comprimento declarado num pedido TLS Heartbeat e devolvia memória adjacente do servidor. A especificação do TLS não impunha esse comportamento.
+
+</div>
+
+</Exercise>

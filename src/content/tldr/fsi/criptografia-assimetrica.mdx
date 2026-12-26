@@ -1,0 +1,67 @@
+import Mermaid from '../../../components/Mermaid.astro';
+import Typst from '../../../components/Typst.astro';
+import envelopeDigital from '../../fsi/envelope-digital.mmd?raw';
+import dhAutenticado from '../../fsi/dh-autenticado.mmd?raw';
+import cadeia from '../../fsi/cadeia.typ?raw';
+
+## Distribuição de chaves, KDC e alçapões
+
+- **Chaves simétricas por par:** $K_{\text{pares}} = N(N-1)/2$ (6 entidades $\to$ 15; 1000 $\to$ 499 500). **KDC:** reduz para $N$ chaves duradouras, mas tem de estar sempre online e é ponto central de confiança/falha.
+- **Chave pública $(pk, sk)$:** função unidirecional com alçapão (Diffie-Hellman 1976). Fácil calcular com $pk$ e inverter com $sk$; inviável obter $sk$ de $pk$ ou $m$ de $(pk, c)$.
+- **Usos:** RSA e ECC fazem cifragem, assinatura e troca de chaves; DH só troca de chaves; DSS/DSA só assinatura.
+- **Três mitos:** chave pública não é "mais segura" que simétrica (depende dos bits de segurança), não torna a simétrica obsoleta (é muito mais lenta), nem dispensa autenticar as chaves públicas (PKI).
+
+## RSA, OAEP e cifragem híbrida
+
+- **Geração:** primos $p, q$, módulo $n=pq$, $\varphi(n)=(p-1)(q-1)$, $e$ coprimo com $\varphi(n)$, $d \cdot e \equiv 1 \pmod{\varphi(n)}$. Pública $(e, n)$, privada $(d, n)$. Cifra $C=M^e\bmod n$, decifra $M=C^d\bmod n$ ($0 \le M < n$).
+- **Segurança:** fatorização de $n$ (_Number Field Sieve_, subexponencial; sem prova de equivalência total). **RSA-2048** $\approx 112$ bits simétricos (NIST descontinua após 2030, proíbe quântico-vulneráveis após 2035).
+- **Ataque de temporização (Kocher, 1996):** bits `1` de $d$ fazem multiplicações extra e vazam pelo tempo. Contramedidas: tempo constante, atraso aleatório (enfraquecido por médias) e **blinding** (multiplicar por fator aleatório antes da exponenciação).
+- **Nunca usar RSA puro:** é determinístico (testar candidatos pequenos), **maleável** ($C \cdot 2^e \bmod n$ decifra para $2M$) e limitado a $< n$.
+- **RSA-OAEP:** usa semente aleatória e máscaras `MGF` sobre `DB = lHash || PS || 01 || M`; elimina determinismo e rejeita adulterações. Limite:
+
+$$\text{mLen} \le k - 2\cdot\text{hLen} - 2 \quad (\text{RSA-2048 + SHA-256} \implies 190\text{ bytes}).$$
+
+- **Cifragem híbrida (envelope digital / KEM-DEM):** RSA-OAEP (KEM) cifra chave simétrica aleatória $k$; AES-GCM (DEM) cifra os dados de qualquer tamanho.
+
+<Mermaid
+  source={envelopeDigital}
+  alt="Envelope digital KEM/DEM: RSA-OAEP cifra a chave simétrica aleatória k; AES-GCM cifra os dados."
+/>
+
+## Diffie-Hellman, PFS e curvas elípticas
+
+- **DH:** primo $p$, raiz primitiva $g$; $A = g^a \bmod p$, $B = g^b \bmod p$; segredo comum $K = B^a \equiv A^b \equiv g^{ab} \pmod p$. Segurança baseada no **logaritmo discreto**.
+- **Sem autenticação** sofre ataque _Man-in-the-Middle_. **DH autenticado** assina ambos os valores públicos efémeros ($Y_A \Vert Y_B$). Apagar $X_A, X_B$ após a sessão garante **sigilo futuro (PFS)**: roubar a chave de assinatura mais tarde não revela sessões antigas.
+
+<Mermaid
+  source={dhAutenticado}
+  alt="Diffie-Hellman autenticado com assinaturas sobre YA e YB e apagamento dos expoentes efémeros para sigilo futuro."
+/>
+
+- **ECC (ECDH, ECDSA, EdDSA):** logaritmo discreto em curvas elípticas (ECDLP). Mesma segurança com chaves muito menores: **128 bits simétricos $\equiv$ RSA-3072 $\equiv$ ECC 256–383 bits**; **112 bits $\equiv$ RSA-2048 $\equiv$ ECC 224–255 bits**. Ver [tabela completa](/cadeiras/fsi/criptografia-assimetrica/#curvas-elípticas).
+
+## Assinaturas, certificados e PKI
+
+- **Assinatura digital (`Sign`/`Verify`):** dá integridade, autenticidade e **não repúdio** (ao contrário do MAC, só o signatário tem $sk$). Não dá confidencialidade. Assina-se sempre o **hash** (evita forjas como $1^d=1$ ou escolher $\sigma$ e calcular $m=\sigma^e\bmod n$) com esquema seguro (RSA-PSS, ECDSA, EdDSA).
+- **Ordem assinar/cifrar:** _Sign-then-Encrypt_ protege o texto em claro, mas **sem o destinatário dentro da assinatura**, Bruno pode decifrar e re-cifrar para Carol (_surreptitious forwarding_). Correção:
+
+$$\sigma = \text{Sign}(sk_{\text{Ana}}, \text{"para Bruno"} \Vert \text{data} \Vert m).$$
+
+- **X.509 e cadeia:** CA assina `{sujeito, pk, validade, série, extensões}` após pedido assinado (CSR). Confiança na sub-CA $\le$ confiança na CA. Verificar sempre 6 pontos: sujeito, datas, usos/extensões, assinaturas, revogação e raiz confiável instalada.
+
+<Typst
+  source={cadeia}
+  format="svg"
+  alt="Cadeia de confiança: CA raiz pré-instalada assina a CA intermédia, que assina o certificado do servidor."
+/>
+
+- **RA vs CA:** RA verifica identidade (ex. Registo Civil / Loja do Cidadão no Cartão de Cidadão); CA emite e assina em ambiente isolado (ex. INCM).
+- **Revogação** (chave comprometida, CA comprometida, dados alterados): **CRL** (lista negra periódica assinada; verificar emissor, assinatura e atualidade), **OCSP** (consulta online em tempo real) e **TSL** (lista branca para comunidades fechadas).
+- **Modelos PKI:** **Monopólio** (1 CA global, risco único), **Oligarquia** (Web atual, risco do elo mais fraco entre CAs raiz) e **Web of Trust** (PGP, sem CAs, problema da transitividade).
+
+## Computação quântica e pós-quântica
+
+- **Shor:** quebra fatorização e logaritmos discretos $\implies$ **quebra RSA, DH e ECC de qualquer tamanho**.
+- **Grover:** aceleração quadrática ($2^n \to 2^{n/2}$) $\implies$ **AES-256 e SHA-256+ sobrevivem**.
+- **_Harvest now, decrypt later_:** tráfego gravado hoje pode ser decifrado no futuro.
+- **Normas NIST 2024:** **ML-KEM** (Kyber, FIPS 203, encapsulamento), **ML-DSA** (Dilithium, FIPS 204) e **SLH-DSA** (SPHINCS+, FIPS 205, assinaturas). Transição atual usa troca **híbrida** (clássica + pós-quântica) no TLS. Ver [detalhes pós-quânticos](/cadeiras/fsi/criptografia-assimetrica/#computação-quântica-e-pós-quântica).

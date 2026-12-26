@@ -9,9 +9,11 @@ editorial:
   sources:
     - title: Ficha oficial de FSI, 2026/27
       url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=586999
+    - title: Aulas 8, 9, 11, 12 e 13 de FSI, 2026/27
+      url: https://moodle2627.up.pt/course/view.php?id=4735
   coverage: 'Regras, condições e procedimentos para rever a teoria de FSI.'
   gaps:
-    - Não foi possível comparar esta página com provas e critérios de correção de 2026/27.
+    - Os slides da Aula 10 (autenticação de utilizadores) não constavam da recolha de 2026/27.
 ---
 
 ## Analisar um ataque
@@ -53,31 +55,41 @@ editorial:
 
 ## Criptografia
 
-| Objetivo         | Regra                                                                            |
-| ---------------- | -------------------------------------------------------------------------------- |
-| Cifrar para B    | Pública de B; B decifra com privada de B                                         |
-| Assinar por A    | Privada de A; verificar com pública de A                                         |
-| MAC              | Chave partilhada; sem prova pública de qual participante criou                   |
-| Hash             | Resumo público; referência tem de ser confiável                                  |
-| RSA de brinquedo | $n=pq$, $\varphi=(p-1)(q-1)$, $ed\equiv1\pmod\varphi$, $c=m^e\bmod n$            |
-| PKI              | Cadeia, âncora confiável, nome, datas, usos/restrições e estado segundo política |
+| Objetivo         | Regra                                                                          |
+| ---------------- | ------------------------------------------------------------------------------ |
+| Cifrar simétrico | Chave partilhada $k$: fluxo (ChaCha20) ou bloco (AES com modo seguro)          |
+| Cifrar para B    | Pública de B (RSA-OAEP / KEM híbrido); B decifra com privada de B              |
+| Assinar por A    | Privada de A sobre $H(m)$ (PSS, ECDSA/EdDSA); verificar com pública de A       |
+| MAC              | Chave partilhada (HMAC, CMAC); integridade e autenticidade sem não repúdio     |
+| Hash             | Resumo público (SHA-2/SHA-3); referência precisa de canal íntegro              |
+| RSA de brinquedo | $n=pq$, $\varphi=(p-1)(q-1)$, $ed\equiv1\pmod\varphi$, $c=m^e\bmod n$          |
+| PKI e revogação  | Cadeia até âncora, nome, datas, extensões (`CA`, `keyUsage`), CRL / OCSP / TSL |
 
-- César, só A a Z: $y=(x+k)\bmod26$, recuperação com $-k$. Tem 26 deslocamentos; não protege dados reais: [cifras clássicas](/cadeiras/fsi/criptografia/#cifras-clássicas-e-espaço-de-chaves).
-- Inverso modular: $ed\equiv1\pmod n$ existe se $e$ e $n$ são coprimos: [aritmética](/cadeiras/fsi/criptografia/#aritmética-modular).
-- Aleatoriedade depende do gerador. 256 escolhas uniformes dão oito bits de entropia, mesmo em strings de 128 bits. Bits de segurança descrevem trabalho do ataque, não tamanho da representação: [entropia](/cadeiras/fsi/criptografia/#aleatoriedade-e-bits-de-segurança).
-- RSA determinístico permite comparar cifras de hipóteses conhecidas; na assinatura crua, escolher $s$ e calcular $m=s^e\bmod n$ cria um par aceite sem privada: [ataques](/cadeiras/fsi/criptografia/#dois-ataques-ao-rsa-sem-codificação).
-- Chaves por par: $N(N-1)/2$. Com KDC, $N$ chaves duradouras entidade-centro no modelo simplificado; sessões à parte: [contagem](/cadeiras/fsi/criptografia/#quantas-chaves-simétricas-precisamos).
-- CRL identifica revogações no seu âmbito. Verificar emissor, assinatura, atualidade e âmbito; ausência numa lista antiga não prova validade: [revogação](/cadeiras/fsi/criptografia/#revogação-e-crl).
-- Para provar a origem do texto em claro, assina o original e cifra depois; a outra ordem autentica o criptograma e permite verificar sem decifrar, sem a mesma relação com o texto: [ordem](/cadeiras/fsi/criptografia/#ordem-entre-assinar-e-cifrar).
+- Modelos de ataque por conhecimento crescente: _ciphertext-only_ < _known-plaintext_ < _chosen-plaintext_ < _chosen-ciphertext_. Kerckhoffs exige que a segurança resida só na chave: [Kerckhoffs e modelos](/cadeiras/fsi/criptografia/#princípio-de-kerckhoffs-e-modelos-de-ataque).
+- César tem 25 chaves úteis; monoalfabética ($26!$) cai por frequências; Vigenère repete período; transposição conserva frequências das letras; OTP exige chave aleatória de tamanho $\ge$ mensagem usada uma só vez (VENONA): [clássicas](/cadeiras/fsi/criptografia/#cifras-clássicas) e [OTP](/cadeiras/fsi/criptografia/#one-time-pad).
+- Cifras de fluxo (ChaCha20; RC4 proibido RFC 7465) exigem nonce único por chave. Cifras de bloco combinam confusão (`SubBytes`) e difusão (`ShiftRows`, `MixColumns`); AES usa blocos de 128 bits, 10/12/14 rondas e começa e termina em `AddRoundKey`; 3DES descontinuado após 2023: [fluxo](/cadeiras/fsi/criptografia/#cifras-de-fluxo) e [DES e AES](/cadeiras/fsi/criptografia/#cifras-de-bloco-des-e-aes).
+- Aleatoriedade depende do gerador. Bits de segurança medem o trabalho do ataque, não o comprimento da representação: [entropia](/cadeiras/fsi/criptografia/#aleatoriedade-e-bits-de-segurança).
+- Hashes: pré-imagem ($2^n$), 2.ª pré-imagem ($2^n$) e colisão ($2^{n/2}$). MD5 e SHA-1 estão quebrados; Merkle-Damgård (SHA-2) sofre extensão de comprimento se usado como $H(k\|m)$, ao contrário de HMAC ou _sponge_ (SHA-3). Compromissos usam $H(A\|R)$ com $R$ aleatório; palavras-passe usam sal único e KDF lenta (Argon2id, scrypt, bcrypt ou PBKDF2): [hashes](/cadeiras/fsi/criptografia/#funções-de-hash), [palavras-passe](/cadeiras/fsi/criptografia/#armazenamento-de-palavras-passe) e [MACs](/cadeiras/fsi/criptografia/#macs).
+- ECB revela padrões e permite _cut-and-paste_. CBC exige IV imprevisível, cifra sequencialmente mas decifra em paralelo; 1 bit alterado em $C_i$ destrói $P_i$ e inverte o mesmo bit em $P_{i+1}$. CTR é paralelo, sem padding e inverte só o bit em $P_i$, mas nunca pode repetir `(k, nonce)` ($C_1\oplus C_2=P_1\oplus P_2$): [modos](/cadeiras/fsi/modos-protocolos/#ecb-cbc-e-ctr) e [propagação](/cadeiras/fsi/modos-protocolos/#propagação-de-erros-e-padding).
+- Encrypt-then-MAC (com duas chaves independentes) autentica a cifra antes de decifrar; AEAD (AES-GCM, ChaCha20-Poly1305) junta confidencialidade e integridade mas não impede replay sem contador/contexto: [ordem](/cadeiras/fsi/modos-protocolos/#ordem-entre-cifragem-e-mac) e [AEAD](/cadeiras/fsi/modos-protocolos/#cifragem-autenticada).
+- Chaves por par: $N(N-1)/2$; com KDC, $N$ chaves duradouras (ponto único online). RSA puro é determinístico, maleável ($C\cdot 2^e\to 2M$) e vulnerável a ataques de temporização (Kocher 1996 -> tempo constante ou _blinding_). RSA-OAEP limita a mensagem a $k-2\cdot\text{hLen}-2$ bytes; na prática usa-se cifragem híbrida (KEM/DEM): [KDC](/cadeiras/fsi/criptografia-assimetrica/#distribuição-de-chaves-e-kdc), [RSA e OAEP](/cadeiras/fsi/criptografia-assimetrica/#rsa-na-prática-e-oaep) e [híbrida](/cadeiras/fsi/criptografia-assimetrica/#cifragem-híbrida).
+- DH sem autenticação sofre MitM; DH autenticado com chaves efémeras apagadas dá sigilo futuro (PFS). ECC oferece segurança equivalente com chaves muito menores (256 bits ECC $\approx$ 3072 bits RSA $\approx$ 128 bits simétrico): [DH e PFS](/cadeiras/fsi/criptografia-assimetrica/#diffie-hellman-e-sigilo-futuro) e [ECC](/cadeiras/fsi/criptografia-assimetrica/#curvas-elípticas).
+- Assinar sobre $H(m)$ evita forjar $1^d=1$. Em _Sign-then-Encrypt_, inclui o destinatário e contexto dentro da assinatura para evitar reencaminhamento sub-reptício: [assinaturas](/cadeiras/fsi/criptografia-assimetrica/#assinaturas-digitais-e-não-repúdio) e [ordem](/cadeiras/fsi/criptografia-assimetrica/#ordem-entre-assinar-e-cifrar).
+- RA valida identidade; CA emite certificados (ex.: Registo Civil vs INCM). Revogação usa CRL (lista periódica), OCSP (consulta em tempo real) ou TSL. Modelos PKI: Monopólio, Oligarquia (Web atual, elo mais fraco) e Web of Trust (PGP): [PKI](/cadeiras/fsi/criptografia-assimetrica/#certificados-e-pki), [revogação](/cadeiras/fsi/criptografia-assimetrica/#revogação-crl-ocsp-e-tsl) e [modelos](/cadeiras/fsi/criptografia-assimetrica/#modelos-de-confiança-pki).
+- Shor quebra RSA, DH e ECC; Grover reduz segurança simétrica de $2^n$ para $2^{n/2}$ (AES-256 sobrevive). _Harvest now, decrypt later_ motiva a transição para ML-KEM (FIPS 203), ML-DSA (FIPS 204) e SLH-DSA (FIPS 205): [pós-quântica](/cadeiras/fsi/criptografia-assimetrica/#computação-quântica-e-pós-quântica).
 
-RSA sem codificação é apenas a operação matemática $m^e \bmod n$. Os esquemas reais acrescentam construções: OAEP para cifragem e PSS para assinatura, além de alternativas analisadas. [Explicação](/cadeiras/fsi/criptografia/).
+## Protocolos de autenticação
 
-- ECB revela repetições. CBC exige IV imprevisível e blocos completos; decifra com $P_i=D_K(C_i)\oplus C_{i-1}$, com $C_0=IV$. PKCS#7 acrescenta um bloco de preenchimento quando o tamanho já é múltiplo do bloco; na remoção, confirma todos os $k$ bytes. CTR exige não repetir nenhum bloco de contador sob a mesma chave, mesmo entre mensagens, porque a reutilização revela o XOR dos textos em claro: [modos](/cadeiras/fsi/modos-protocolos/#ecb-cbc-e-ctr).
-- Se reutilizas a sequência XOR: $C_1\oplus C_2=P_1\oplus P_2$: [reutilização](/cadeiras/fsi/modos-protocolos/#reutilizar-uma-sequência-de-xor).
-- CTR sem autenticação: uma máscara aplicada à cifra muda os mesmos bits em claro. Encrypt-then-MAC autentica a cifra antes de decifrar; MAC-then-Encrypt cifra texto e etiqueta: [ordem](/cadeiras/fsi/modos-protocolos/#ordem-entre-cifragem-e-mac).
-- AEAD dá confidencialidade e integridade; não dá proteção automática contra repetição: [repetição](/cadeiras/fsi/modos-protocolos/#cifragem-autenticada).
-- DH: $A=g^a$, $B=g^b$, segredo $B^a=A^b$ no grupo. Sem autenticação permite intermediário ativo: [acordo](/cadeiras/fsi/modos-protocolos/#diffie-hellman-em-números-pequenos).
-- Chaves efémeras podem dar sigilo futuro quando as condições do protocolo se cumprem. [Explicação](/cadeiras/fsi/modos-protocolos/).
+| Mecanismo / Falha                    | Regra e correção                                                                                                                                                                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| WEP vs Heartbleed                    | WEP falhou no desenho; Heartbleed (OpenSSL) foi erro de implementação, não falha do desenho do TLS                                                                                      |
+| IFF e MIG-in-the-Middle              | Um nonce fresco não impede um ataque de relay em tempo real                                                                                                                             |
+| Replay e Pass-the-Hash               | Enviar password ou $h(\text{password})$ fixo permite replay; desafio-resposta exige nonce novo                                                                                          |
+| Ataque de reflexão (simétrico)       | Sessão paralela usa o servidor como oráculo; corrigir incluindo identidade do emissor dentro da cifra                                                                                   |
+| Oráculos de chave pública            | Decifrar ou assinar desafios livres cria oráculos; separar pares de chaves por finalidade                                                                                               |
+| Sign-and-Encrypt vs Encrypt-and-Sign | Com nonces: Sign-and-Encrypt falha (MiM), Encrypt-and-Sign funciona. Com timestamps: Sign-and-Encrypt funciona, Encrypt-and-Sign falha sob _clock skew_ se reenviar $K$ na 2.ª mensagem |
+
+[Protocolos de segurança](/cadeiras/fsi/protocolos-seguranca/#autenticação-mútua-e-ataque-de-reflexão) e [chave de sessão](/cadeiras/fsi/protocolos-seguranca/#chave-de-sessão-sign-and-encrypt-vs-encrypt-and-sign).
 
 ## Acessos
 
@@ -108,9 +120,12 @@ RSA sem codificação é apenas a operação matemática $m^e \bmod n$. Os esque
 | TOCTOU                       | Verifica e usa o mesmo objeto; repetir a verificação de um nome mutável não liga ao objeto usado                                                |
 
 - CFI restringe desvios cobertos, não todos os acessos a memória. SCI medeia chamadas; SFI restringe código ao domínio permitido: [mitigações](/cadeiras/fsi/programacao-defensiva/#reutilização-de-código-e-rop).
-- TLS protege transporte entre os seus extremos; não protege de um extremo malicioso. Handshake estabelece material/parâmetros; Record protege dados. No HTTPS habitual, só o servidor é autenticado por certificado, mas a proteção funciona nos dois sentidos. Dados 0-RTT podem ser repetidos: só pedidos com perfil explícito de segurança sob repetição: [canal](/cadeiras/fsi/seguranca-redes/#tls-ssh-e-ipsec).
-- Firewall filtra; IDS alerta; IPS pode bloquear. Precisão $=VP/(VP+FP)$, sensibilidade $=VP/(VP+FN)$. Amplificação $=$ bytes de resposta / bytes de pedido. Defesa DoS depende do recurso esgotado: [defesas](/cadeiras/fsi/seguranca-redes/#firewalls-e-deteção).
-- Vírus replica-se por hospedeiro; worm propaga-se sozinho; botnet coordena bots. Assinaturas e comportamento têm limites; inatividade numa sandbox não prova inocuidade: [malware](/cadeiras/fsi/seguranca-redes/#malware-propagação-função-e-controlo).
+- TLS separa estado de sessão (_master secret_ retomável) de estado de ligação (4 chaves direcionais contra reflexão e números de sequência contra replay). TLS 1.3 remove MAC-then-Encrypt (Lucky 13), compressão (CRIME) e transporte RSA, usa só AEAD e exige cuidado com 0-RTT; HTTPS envia `close_notify` contra truncatura e usa HSTS contra TLS stripping: [TLS](/cadeiras/fsi/seguranca-redes/#tls-arquitetura-e-handshake) e [HTTPS](/cadeiras/fsi/seguranca-redes/#https-e-tls-stripping).
+- IPsec atua na rede (AH autentica, ESP cifra/autentica, IKE negocia chaves): modo transporte protege host-a-host; modo túnel encapsula o pacote IP inteiro em VPNs (mas o endpoint VPN vê origem e destino): [SSL vs IPsec](/cadeiras/fsi/seguranca-redes/#ssl-vs-ipsec-e-vpns).
+- Tor oculta a relação emissor-destinatário com 3 relays (Guard sabe quem és, Middle não sabe extremos, Exit vê destino e tráfego sem HTTPS) e camadas simétricas após setup híbrido; não resiste a correlação temporal global nem a cookies/logins: [Tor](/cadeiras/fsi/seguranca-redes/#comunicações-privadas-e-tor).
+- DoS esgota banda (Smurf, Fraggle, amplificação UDP), estado de sistema (SYN flood -> SYN cookies) ou recursos de aplicação (Slowloris, HTTP/2 Rapid Reset). Defesas em 4 linhas incluem RFC 2827 (_ingress filtering_): [DoS e DDoS](/cadeiras/fsi/defesa-redes/#negação-de-serviço-dos-e-ddos).
+- Firewalls filtram por política restritiva (_default-deny_) ou permissiva (_default-allow_); tipos: packet filter, stateful, proxy, circuit-level e bastion em DMZ; não travam caminhos fora do perímetro nem tunneling. HIDS vê dados decifrados no host; NIDS monitoriza a rede mas é cego a TLS. Assinaturas falham zero-days e limiares $N-1$; anomalias sofrem _going slow_ e falsos positivos (taxa base: precisão $=VP/(VP+FP)$): [firewalls](/cadeiras/fsi/defesa-redes/#firewalls), [IDS](/cadeiras/fsi/defesa-redes/#deteção-de-intrusões-ids) e [taxa base](/cadeiras/fsi/defesa-redes/#o-problema-da-taxa-base).
+- Vírus replica-se por hospedeiro; worm propaga-se sozinho; botnet coordena handlers e agents. Inatividade numa sandbox não prova inocuidade: [malware](/cadeiras/fsi/defesa-redes/#malware-e-botnets).
 
 ## Web
 

@@ -6,7 +6,7 @@ for (const bank of ['mt1', 'mt2']) {
   }) => {
     await page.goto(`/cadeiras/fsi/exercicios-${bank}/`);
     await expect(page.locator('[data-exercise]')).toHaveCount(
-      bank === 'mt1' ? 189 : 190,
+      bank === 'mt1' ? 189 : 185,
     );
     const duplicates = await page
       .locator('[data-exercise]')

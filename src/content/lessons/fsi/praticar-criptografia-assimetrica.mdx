@@ -1,0 +1,353 @@
+---
+title: 'Praticar: Criptografia de chave pública, assinaturas e PKI'
+description: Exercícios originais com pistas graduais e resolução fundamentada.
+section: exercicios
+order: 0
+editorial:
+  basedOn: 2026/27
+  sources:
+    - title: 'FSI 2026/27, Aula 9: Cryptography 2 (Guião 10)'
+      url: https://moodle2627.up.pt/course/view.php?id=4735
+  coverage: Aplicação de KDC, RSA, OAEP, ataques de temporização, Diffie-Hellman, assinaturas digitais, X.509, revogação, modelos PKI e criptografia pós-quântica.
+---
+
+import Exercise from '../../../components/Exercise.astro';
+
+<Exercise
+  revision={1}
+  id="kdc-pares-oito"
+  title="Oito entidades"
+  explanation="/cadeiras/fsi/criptografia-assimetrica/#distribuição-de-chaves-e-kdc"
+  answer={{"kind": "number", "value": 28, "tolerance": 0, "unit": "chaves"}}
+>
+
+Oito entidades partilham uma chave duradoura diferente por par. Quantas chaves distintas existem? Considera a mesma chave nos dois sentidos de comunicação.
+
+  <div slot="hint">
+
+Contar os pares ordenados duplicaria cada segredo.
+
+  </div>
+
+  <div slot="solution">
+
+$8\times7/2=28$. Num modelo com um KDC adicional e uma chave por entidade com esse centro, seriam oito chaves duradouras destas ligações. A comparação exclui chaves de sessão e outros componentes do centro.
+
+  </div>
+
+  <div slot="mistakes">
+
+Não usar 8 vezes 8, nem incluir pares de uma entidade consigo própria.
+
+  </div>
+
+</Exercise>
+
+<Exercise
+  revision={1}
+  id="rsa-cifra-b"
+  title="Cifrar para o destinatário"
+  explanation="/cadeiras/fsi/criptografia-assimetrica/#rsa"
+  answer={{"kind": "number", "value": 13, "tolerance": 0}}
+>
+
+Num RSA de brinquedo, Bruno tem chave pública $n=55,e=3$. Ana quer cifrar a mensagem inteira $m=7$ para Bruno. Qual é o valor cifrado? Não uses este esquema para comunicação real.
+
+  <div slot="hint">
+
+A cifragem usa a pública do destinatário.
+
+  </div>
+
+  <div slot="solution">
+
+$7^3=343=6\times55+13$, logo $c=13$. A privada do Bruno é necessária para a operação de recuperação no esquema.
+
+  </div>
+
+  <div slot="mistakes">
+
+A privada da Ana corresponde à assinatura, não à cifragem para Bruno.
+
+  </div>
+
+</Exercise>
+
+<Exercise
+  revision={1}
+  id="rsa-cru-distinguir-forjar"
+  title="Usar apenas a chave pública"
+  explanation="/cadeiras/fsi/criptografia-assimetrica/#rsa-na-prática-e-oaep"
+  answer={{ kind: 'self', checklist: [
+    'Identifiquei a mensagem pela comparação das duas cifras públicas.',
+    'Construí um par de mensagem e assinatura aceite sem calcular d.',
+    'Distingui falsificação escolhida de assinatura de mensagem imposta.',
+  ] }}
+>
+
+Considera RSA de brinquedo com pública $(n=55,e=3)$, sem codificação. Uma mensagem só pode ser 2 ou 3 e observas a cifra 27. Recupera a mensagem sem fatorizar o módulo. Noutro sistema que aceita assinaturas pela regra $s^e\bmod n=m$, escolhe $s=4$ e encontra uma mensagem que seja aceite. Que problema cada caso demonstra? Estes esquemas não servem para comunicação real.
+
+<div slot="hint">
+A cifragem e a verificação são operações públicas. No segundo caso, escolhes a assinatura antes da mensagem.
+</div>
+<div slot="solution">
+As duas cifras possíveis são $2^3\bmod55=8$ e $3^3\bmod55=27$. A observação identifica a mensagem 3 pelo determinismo e pelo conjunto pequeno de hipóteses. Para a falsificação, $4^3=64$ deixa resto 9 módulo 55, por isso $(m=9,s=4)$ passa a verificação. Não conhecemos a privada nem resolvemos a assinatura de uma mensagem previamente escolhida pelo destinatário; construímos um par aceite. OAEP e PSS acrescentam codificações próprias, respetivamente para cifragem e assinatura, em vez de usar estes inteiros crus.
+</div>
+</Exercise>
+
+<Exercise
+  revision={1}
+  id="rsa-maleabilidade-oaep"
+  title="Maleabilidade multiplicativa e limite do RSA-OAEP"
+  explanation="/cadeiras/fsi/criptografia-assimetrica/#rsa-na-prática-e-oaep"
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Mostrei algebricamente que (C * 2^e)^d mod n = 2M mod n.',
+      'Expliquei que RSA-OAEP rejeita C * 2^e por quebrar a estrutura verificada (00, lHash, separador 01).',
+      'Calculei 256 - 2 * 32 - 2 = 190 bytes para RSA-2048 com SHA-256 e liguei à cifragem híbrida.',
+    ],
+  }}
+>
+
+Num sistema que usa RSA puro com chave pública $(e, n)$, Ana cifra uma licitação inteira $M$ produzindo $C = M^e \bmod n$.
+
+1. Mostra que um atacante que apenas conhece $(e, n)$ e $C$ consegue construir um criptograma $C'$ que decifra exatamente para $2M \bmod n$.
+2. Explica por que este ataque falha quando se usa **RSA-OAEP**.
+3. Calcula o comprimento máximo de mensagem suportado numa única operação de **RSA-2048** ($k = 256$ bytes) com OAEP e **SHA-256** ($\text{hLen} = 32$ bytes), indicando como se cifram mensagens maiores.
+
+<div slot="hint">
+
+Usa a propriedade $C' = C \cdot 2^e \bmod n$ e aplica a fórmula $\text{mLen} \le k - 2\cdot\text{hLen} - 2$.
+
+</div>
+<div slot="solution">
+
+1. O atacante calcula $C' = C \cdot 2^e \bmod n$, que iguala $(2M)^e \bmod n$. Ao decifrar com $d$, o recetor obtém $(C')^d \equiv 2M \pmod n$, duplicando a licitação sem conhecer $M$ nem $d$.
+2. Em **RSA-OAEP**, a mensagem $M$ é mascarada com uma semente aleatória e uma estrutura fixa (`00 || maskedSeed || maskedDB`, contendo `lHash` e o separador `01`). Multiplicar $C$ por $2^e$ produz após a exponenciação privada e remoção de máscaras um bloco com bytes corrompidos que falha a verificação de `00`, `lHash` e `01`, sendo rejeitado.
+3. O limite é $k - 2\cdot\text{hLen} - 2 = 256 - 2 \times 32 - 2 = 190$ bytes. Para ficheiros ou mensagens maiores, usa-se **cifragem híbrida (envelope digital / KEM-DEM)**: RSA-OAEP cifra apenas uma chave simétrica aleatória $k$ e os dados são cifrados com AES-GCM.
+
+</div>
+</Exercise>
+
+<Exercise
+  revision={1}
+  id="rsa-timing-blinding"
+  title="Ataque de temporização ao RSA e contramedidas"
+  explanation="/cadeiras/fsi/criptografia-assimetrica/#rsa"
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Expliquei que o ataque de Kocher explora a variação de tempo nas multiplicações extras dos bits 1 de d na implementação.',
+      'Comparei tempo constante, atraso aleatório (atenuação por médias) e blinding (fator aleatório removido no fim).',
+    ],
+  }}
+>
+
+Um servidor decifra pedidos RSA-2048 com uma implementação própria de exponenciação modular que executa uma multiplicação extra sempre que o bit atual do expoente privado $d$ é `1`. Explica como um atacante que apenas envia criptogramas e mede tempos de resposta consegue explorar esta falha (ataque de Kocher, 1996) e compara as três contramedidas: tempo constante, atraso aleatório e _blinding_.
+
+<div slot="hint">
+
+O problema está na fatorização do módulo $n$ ou no comportamento físico da implementação?
+
+</div>
+<div slot="solution">
+
+O ataque de temporização de Kocher (1996) explora a implementação, não a matemática do RSA. Ao medir o tempo de decifragem de muitos criptogramas, o atacante observa pequenas diferenças estatísticas provocadas pelas multiplicações extras associadas aos bits `1` de $d$, reconstruindo os bits da chave privada um a um.
+
+- **Tempo constante:** força todas as exponenciações a fazerem o mesmo trabalho independentemente dos bits de $d$; elimina o canal lateral, com algum custo de desempenho.
+- **Atraso aleatório:** adiciona ruído às medições, mas o atacante pode filtrar esse ruído recolhendo mais amostras e calculando médias.
+- **_Blinding_:** multiplica o criptograma por $r^e \bmod n$ (com $r$ aleatório) antes de aplicar $d$ e remove $r$ no final, descorrelacionando o tempo da entrada conhecida pelo atacante.
+
+</div>
+</Exercise>
+
+<Exercise
+  revision={2}
+  id="dh-segredo-23"
+  title="O segredo de Diffie-Hellman"
+  explanation="/cadeiras/fsi/criptografia-assimetrica/#diffie-hellman-e-sigilo-futuro"
+  answer={{"kind": "number", "value": 3, "tolerance": 0}}
+>
+
+Num acordo de brinquedo com $p=23,g=5$, Ana tem $a=4$ e recebe $B=19$. Qual segredo calcula Ana? Não uses estes parâmetros numa comunicação real.
+
+  <div slot="hint">
+
+Usa o valor público recebido com o expoente privado da Ana.
+
+  </div>
+
+  <div slot="solution">
+
+$19^2=361\equiv16\pmod{23}$. Logo $19^4\equiv16^2=256\equiv3\pmod{23}$. Ana calcula 3.
+
+  </div>
+
+  <div slot="mistakes">
+
+O valor B é público. Não o confundas com o expoente privado b.
+
+  </div>
+
+</Exercise>
+
+<Exercise
+  revision={1}
+  id="escolher-primitiva-pauta"
+  title="Que primitiva para cada objetivo"
+  explanation="/cadeiras/fsi/criptografia-assimetrica/#assinaturas-digitais-e-não-repúdio"
+  answer={{"kind": "self", "checklist": ["Escolhe cifra para confidencialidade em trânsito.", "Escolhe assinatura para prova pública de origem.", "Escolhe hash/MAC conforme a referência é pública ou partilhada, e diz o que cada um não dá."]}}
+>
+
+Para a lista de preços da loja, decide: esconder a pauta em trânsito; provar que veio da direção; detetar alteração acidental face a uma cópia confiável. Escolhe a primitiva de cada objetivo e diz o que ela não resolve sozinha.
+
+  <div slot="hint">
+
+Cada objetivo pede um segredo e uma propriedade diferentes.
+
+  </div>
+
+  <div slot="solution">
+
+Para esconder em trânsito, cifra para a chave pública do destinatário (ou usa cifragem híbrida); não prova quem enviou. Para prova pública de origem e não repúdio, assinatura com a privada da direção e verificação com a pública; não esconde o conteúdo. Para alteração acidental face a referência confiável, compara o hash; sem canal confiável para a referência, usa MAC com chave partilhada ou assinatura.
+
+  </div>
+
+  <div slot="mistakes">
+
+Não proposes hash público publicado no mesmo canal controlado pelo atacante como prova de origem.
+
+  </div>
+
+</Exercise>
+
+<Exercise
+  revision={3}
+  id="ordem-assinar-cifrar"
+  title="Assinar, cifrar e impedir reencaminhamento enganoso"
+  explanation="/cadeiras/fsi/criptografia-assimetrica/#ordem-entre-assinar-e-cifrar"
+  answer={{
+    kind: 'choice',
+    options: [
+      {
+        text: 'Incluir destinatário e contexto no texto, assinar com a privada de Ana (`Sign(sk_Ana, "para Bruno" || m)`) e cifrar o conjunto para a pública de Bruno.',
+        correct: true,
+        explanation: 'A assinatura sobre o texto em claro dá prova pública de origem; cifrar depois esconde conteúdo e assinatura; incluir o destinatário dentro do que é assinado impede Bruno de reencaminhar a mensagem a Carol como se fosse dirigida a ela.',
+      },
+      {
+        text: 'Assinar apenas `m` com a privada de Ana e cifrar `(m || σ)` para a pública de Bruno.',
+        correct: false,
+        explanation: 'Sem o destinatário dentro da assinatura, Bruno pode decifrar e voltar a cifrar `(m || σ)` para Carol, que vê uma assinatura válida de Ana sem que Ana lhe tenha escrito.',
+      },
+      {
+        text: 'Cifrar `m` para a pública de Bruno e assinar o criptograma resultante com a privada de Ana.',
+        correct: false,
+        explanation: 'Essa ordem autentica o criptograma para verificação sem decifrar (RFC 8551 §3.7), mas não estabelece a mesma relação direta com o texto em claro nem fixa o destinatário dentro da assinatura.',
+      },
+      {
+        text: 'Cifrar `m` com uma chave simétrica partilhada e juntar um HMAC sobre `m`.',
+        correct: false,
+        explanation: 'Um MAC com chave partilhada não dá não repúdio perante terceiros, porque Bruno também detém a chave e poderia ter criado a etiqueta.',
+      },
+    ],
+  }}
+>
+
+Ana envia a Bruno uma proposta confidencial que só ele pode ler e cuja autoria do texto em claro deve poder ser provada perante terceiros, sem que Bruno consiga reencaminhar a mensagem a Carol fazendo-a acreditar que Ana escreveu diretamente a Carol. Que composição cumpre todos estes objetivos?
+
+  <div slot="solution">
+
+Assinar o texto em claro incluindo explicitamente o contexto e o destinatário (`Sign(sk_Ana, "para Bruno" || data || m)`) e cifrar depois o conjunto para a chave pública de Bruno (com cifragem híbrida). Sem o contexto dentro da assinatura, Bruno pode decifrar e re-cifrar `(m || σ)` para Carol (ataque de reencaminhamento sub-reptício). Já cifrar primeiro e assinar o criptograma serve para verificação sem decifrar, mas não dá a mesma prova sobre o texto em claro. Um MAC não dá não repúdio porque a chave é partilhada.
+
+  </div>
+
+  <div slot="mistakes">
+
+Assinar e depois cifrar sem indicar o destinatário dentro da assinatura não impede que o destinatário legítimo reencaminhe a assinatura válida para outra pessoa.
+
+  </div>
+
+</Exercise>
+
+<Exercise
+  revision={2}
+  id="crl-revogacao-outubro"
+  title="Nome, emissor e revogação"
+  explanation="/cadeiras/fsi/criptografia-assimetrica/#revogação-crl-ocsp-e-tsl"
+  answer={{ kind: 'self', checklist: ['Rejeitei A pelo nome e B pela revogação aplicável.', 'Expliquei por que a série isolada não basta para rejeitar C.', 'Exigi todas as verificações da política para aceitar C (via CRL atual ou OCSP).'] }}
+>
+
+Para ligar a `loja.example`, compara três certificados com cadeia e datas válidas. A é de `outra-loja.example` e não está revogado. B é de `loja.example` e aparece numa CRL atual do seu emissor, com assinatura e âmbito válidos. C é de `loja.example`, tem série 42, e só sabemos que uma CRL de outro emissor contém a série 42. A política exige verificar revogação. Decide o que estes dados permitem concluir sobre cada caso.
+
+<div slot="hint">
+Separa condições de aceitação de identidades de certificados.
+</div>
+<div slot="solution">
+A falha a correspondência do nome, mesmo sem revogação. B falha a verificação de revogação, mesmo com nome e datas corretos. Para C, uma série de outro emissor não demonstra uma revogação aplicável: a série é interpretada em conjunto com o emissor e o âmbito. Isto também não prova aceitação de C. Precisamos de obter o estado aplicável segundo a política (numa CRL atual do emissor certo ou por consulta em tempo real via **OCSP**) e confirmar as restantes utilizações e restrições.
+</div>
+<div slot="mistakes">
+Não confundir falta de prova de revogação com prova de validade completa, nem assumir que uma CRL antiga substitui uma verificação atual ou OCSP.
+</div>
+</Exercise>
+
+<Exercise
+  revision={1}
+  id="pki-modelos-ra-ca"
+  title="Modelos de confiança PKI e papéis RA vs CA"
+  explanation="/cadeiras/fsi/criptografia-assimetrica/#modelos-de-confiança-pki"
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Comparei Monopólio, Oligarquia (Web atual e risco do elo mais fraco) e Web of Trust (PGP e transitividade).',
+      'Distingui a Autoridade de Registo (RA, verificação presencial/identidade) da Autoridade de Certificação (CA, geração e assinatura em ambiente isolado).',
+    ],
+  }}
+>
+
+1. Compara os três modelos de confiança PKI (Monopólio, Oligarquia e _Web of Trust_) e explica por que o comprometimento de uma única CA pré-instalada num navegador afeta qualquer sítio Web no modelo atual.
+2. No exemplo do Cartão de Cidadão português, distingue o papel da **RA** (Autoridade de Registo) do papel da **CA** (Autoridade de Certificação).
+
+<div slot="hint">
+
+Pensa em quem pode emitir certificados para um domínio no modelo de Oligarquia e por que razão o atendimento ao público fica separado das chaves de assinatura da CA.
+
+</div>
+<div slot="solution">
+
+1. **Monopólio** confia numa única CA global (ponto único de falha e problema de governação). **Oligarquia** (modelo atual da Web) confia num conjunto de CAs raiz pré-instaladas nos navegadores e sistemas operativos: como qualquer uma delas pode emitir certificados para qualquer domínio, basta uma CA negligente ou comprometida para quebrar a confiança de toda a Web (risco do elo mais fraco). **_Web of Trust_ (PGP)** dispensa CAs e assenta em verificações pessoais de _fingerprints_, mas sofre com a falta de garantia na transitividade da confiança.
+2. A **RA** (Registo Civil e Lojas do Cidadão) é a frente de atendimento que valida presencialmente a identidade do requerente e entrega o cartão. A **CA** (INCM, em instalações fisicamente e logicamente isoladas) gera as chaves, assina os certificados e produz o cartão, reduzindo a exposição das chaves privadas de certificação.
+
+</div>
+</Exercise>
+
+<Exercise
+  revision={1}
+  id="ecc-quantico-shor-grover"
+  title="Impacto de Shor e Grover e transição pós-quântica"
+  explanation="/cadeiras/fsi/criptografia-assimetrica/#computação-quântica-e-pós-quântica"
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Distingui o impacto do algoritmo de Shor (quebra RSA, DH e ECC de qualquer tamanho) do algoritmo de Grover (reduz 2^n para 2^(n/2) em simétrica e hash).',
+      'Justifiquei por que AES-256 sobrevive mas duplicar RSA-2048 para RSA-4096 não resolve a ameaça quântica.',
+      'Expliquei harvest now, decrypt later e o papel da troca híbrida com ML-KEM (FIPS 203).',
+    ],
+  }}
+>
+
+Uma equipa planeia proteger registos clínicos que devem manter-se confidenciais durante 30 anos. Um colega propõe migrar de RSA-2048 para RSA-4096 e manter AES-128, argumentando que "ainda não existem computadores quânticos capazes de quebrar estas chaves hoje". Avalia as três partes da proposta à luz dos algoritmos de **Shor** e **Grover**, do ataque **_harvest now, decrypt later_** e das normas pós-quânticas do NIST (2024).
+
+<div slot="hint">
+
+Separa o efeito de Shor em problemas estruturados (fatorização e logaritmo discreto) do efeito de Grover na pesquisa exaustiva, e considera o horizonte de 30 anos dos dados.
+
+</div>
+<div slot="solution">
+
+- **RSA-4096 não resolve a ameaça quântica:** o **algoritmo de Shor** resolve fatorização e logaritmos discretos em tempo polinomial, quebrando RSA, Diffie-Hellman e ECC para **qualquer tamanho de chave** num computador quântico suficientemente grande.
+- **AES-128 perde margem com Grover, mas AES-256 sobrevive:** o **algoritmo de Grover** acelera a busca de chaves de $2^n$ para $2^{n/2}$; AES-128 desce para cerca de 64 bits efetivos, enquanto **AES-256** mantém cerca de 128 bits de segurança pós-quântica (e SHA-256+ mantém-se adequado).
+- **A ameaça já importa hoje (_harvest now, decrypt later_):** com um horizonte de confidencialidade de 30 anos, um adversário pode gravar hoje o tráfego cifrado e decifrá-lo anos depois quando existir um computador quântico. Deve adotar-se **troca de chaves híbrida** combinando um esquema clássico com **ML-KEM** (FIPS 203) e, para assinaturas, planear a migração para **ML-DSA** (FIPS 204) ou **SLH-DSA** (FIPS 205).
+
+</div>
+</Exercise>

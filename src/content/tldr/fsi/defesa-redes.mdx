@@ -1,0 +1,48 @@
+import Dot from '../../../components/Dot.astro';
+import Mermaid from '../../../components/Mermaid.astro';
+import dmz from '../../fsi/dmz-arquitetura.dot?raw';
+import tcp from '../../fsi/tcp-normal.mmd?raw';
+
+## Intrusos e negação de serviço (DoS / DDoS)
+
+- **Classes de intrusos:** cibercriminosos (lucro), ativistas/hacktivistas (causas), patrocinados por Estados/APTs (espionagem/sabotagem persistente) e outros (desafio técnico). **Perícia:** _Apprentice_ (_script-kiddies_) $\to$ _Journeyman_ $\to$ _Master_.
+- **6 etapas:** reconhecimento $\to$ acesso inicial $\to$ elevação de privilégios $\to$ recolha/exploração $\to$ manutenção de acesso (_backdoors_) $\to$ apagar rastos (_logs_/rootkits).
+- **3 recursos atacados em DoS:** largura de banda, recursos de sistema (tabela TCP) e recursos de aplicação (threads/CPU). Identifica o recurso esgotado para escolher a defesa.
+- **Ataques chave:** Ping/UDP flood, **Echo-Chargen** (loop portas 7/19), **SYN flood** (enche fila semiaberta com IPs forjados; **SYN cookies** evitam guardar estado pré-handshake), **DDoS** com hierarquia _Handlers_ $\to$ _Agents_, **HTTP Flood** (ex. HTTP/2 Rapid Reset) e **Slowloris** (pedidos HTTP legítimos incompletos esgotam threads e escapam a assinaturas).
+
+<Mermaid
+  source={tcp}
+  alt="Handshake TCP normal comparado com SYN flood usando endereço falsificado até encher a fila de conexões semiabertas."
+/>
+
+- **Reflexão e amplificação** (só ICMP/UDP): **Smurf** (ICMP broadcast), **Fraggle** (UDP broadcast), **DNS, NTP, CharGEN e Memcached**. Fator $F = \text{resposta}/\text{pedido}$ (ex.: $3\,000/60 = 50$).
+- **4 linhas de defesa:** (1) prevenção (**RFC 2827** _ingress filtering_, limitar taxa a montante, SYN cookies, bloquear _directed broadcasts_, CAPTCHAs, replicação); (2) deteção e filtragem (distinguir de _flash crowd_); (3) _traceback_; (4) reação.
+
+## Malware e botnets
+
+- **Dimensões não exclusivas:** vírus (hospedeiro), worm (propagação autónoma), Troia (disfarce), ransomware (extorsão), bot/botnet (controlo coordenado), malvertising (anúncios maliciosos).
+- **Limites:** assinaturas falham em variantes/empacotamento; **inatividade numa sandbox não prova inocuidade**. Corrigir a entrada (_patch_) não remove bots nem persistência existentes.
+
+## Firewalls e arquitetura DMZ
+
+- **Limitações:** não bloqueiam contornos (_bypass_ por Wi-Fi/USB), ameaças internas, **tunneling** em portos permitidos (80/443) nem tráfego cifrado sem inspeção TLS.
+- **Políticas:** **restritiva (_default-deny_)** é mais segura que **permissiva (_default-allow_)**. As regras avaliam-se por ordem (direção, origem, destino, protocolo, porto, estado).
+- **Tipos (mais contexto, menos velocidade):** filtro de pacotes _stateless_ (vulnerável a **TCP ACK scan**) $\to$ filtro _stateful_ (acompanha conexões) $\to$ _gateway_ de circuito (relé TCP) $\to$ **proxy de aplicação** (inspeciona dados, trava **Firewalk**).
+- **DMZ:** isola servidores públicos (Web, DNS, Mail) entre uma firewall externa rápida (filtro de pacotes) e uma firewall interna mais rigorosa (proxy/com estado).
+
+<Dot
+  source={dmz}
+  alt="Arquitetura DMZ com firewall externa, zona de servidores públicos, firewall interna, rede interna e sensores NIDS em três posições."
+/>
+
+## IDS e falácia da taxa base
+
+- **HIDS** (no host: vê chamadas de sistema, processos e tráfego já decifrado; não vê a rede global) vs **NIDS** (na rede, passivo ou _inline_, ex. Snort/Zeek/Suricata: escala bem, mas **cego a tráfego cifrado**).
+- **Assinatura** (ataques conhecidos, alertas específicos; falha _zero-days_ e evasão de limiar $N-1$ em $M$ s) vs **Anomalia** (deteta ataques novos, mas alertas vagos, muitos FP e envenenável por _"going slow"_; nunca usar isolada).
+- **Falácia da taxa base:** com $A$ ataques, $L$ eventos legítimos, sensibilidade $s$ e taxa de falsos positivos $f$:
+
+$$
+VP = sA, \qquad FP = fL, \qquad \text{Precisão} = \frac{VP}{VP + FP}.
+$$
+
+Com 100 ataques em 1 000 100 eventos, $s=0{,}99$ e $f=0{,}01$: $VP = 99$ e $FP = 10\,000$, logo cerca de 99% dos alarmes são falsos positivos ($\text{Precisão} \approx 0{,}98\%$). [Exemplos completos da taxa base](/cadeiras/fsi/defesa-redes/#o-problema-da-taxa-base).

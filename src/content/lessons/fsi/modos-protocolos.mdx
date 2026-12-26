@@ -1,8 +1,8 @@
 ---
-title: 'Modos de cifra e protocolos'
-description: 'ECB, CBC, CTR, AEAD, repetição e acordo de chaves com Diffie-Hellman.'
+title: 'Modos de cifra e cifragem autenticada'
+description: 'ECB, CBC e CTR, ataque cut-and-paste, propagação de erros de 1 bit, padding PKCS#7, reutilização de XOR, maleabilidade, ordem entre cifragem e MAC, e AEAD.'
 section: conteudo
-order: 6
+order: 7
 practices:
   - fsi/praticar-modos-protocolos
 editorial:
@@ -10,144 +10,172 @@ editorial:
   sources:
     - title: Ficha oficial de FSI, 2026/27
       url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=586999
-    - title: 'NIST SP 800-38A, modos de cifra'
+    - title: 'FSI 2026/27, Aula 8: Cryptography 1 (Guião 9)'
+      url: https://moodle2627.up.pt/course/view.php?id=4735
+    - title: 'NIST SP 800-38A, modos de operação para cifras de bloco'
       url: https://csrc.nist.gov/pubs/sp/800/38/a/final
-    - title: 'RFC 5116, AEAD'
+    - title: 'RFC 5116, Authenticated Encryption with Associated Data (AEAD)'
       url: https://datatracker.ietf.org/doc/html/rfc5116
-    - title: 'Computerphile, Diffie-Hellman'
-      url: https://www.youtube.com/watch?v=NmM9HA2MQGI
-    - title: RFC 7366, Encrypt-then-MAC
+    - title: 'RFC 7366, Encrypt-then-MAC'
       url: https://datatracker.ietf.org/doc/html/rfc7366
-  coverage: 'ECB, CBC, CTR, AEAD, repetição e acordo de chaves com Diffie-Hellman.'
-  gaps:
-    - Não foi possível comparar esta página com provas e critérios de correção de 2026/27.
+  coverage: 'Modos ECB, CBC e CTR, ataque cut-and-paste, propagação de erros de 1 bit, PKCS#7, reutilização de sequência XOR, alteração de bits sem chave, Encrypt-then-MAC vs MAC-then-Encrypt vs Encrypt-and-MAC, e AEAD.'
 ---
 
 import Mermaid from '../../../components/Mermaid.astro';
-import YouTube from '../../../components/YouTube.astro';
-import dh from '../../fsi/diffie-hellman.mmd?raw';
+import ecbCutPaste from '../../fsi/ecb-cut-paste.mmd?raw';
 import cbc from '../../fsi/cbc-passos.mmd?raw';
-import dhmitm from '../../fsi/dh-intermediario.mmd?raw';
 import repeticao from '../../fsi/aead-repeticao.mmd?raw';
 
-AES transforma blocos de 16 bytes. A lista de preços da loja ocupa mais do que isso: é preciso proteger vários blocos com a mesma chave. Uma **cifra de bloco** define a transformação de um bloco; não define sozinha como proteger uma mensagem inteira. Para proteger uma mensagem maior, dividimos a mensagem em blocos e precisamos de uma regra, o **modo de operação**, que define a relação entre blocos e os valores adicionais usados na cifragem. O XOR compara bits e dá 1 quando são diferentes e 0 quando são iguais: $x\oplus x=0$ e $x\oplus0=x$; por exemplo, `1010 XOR 1100 = 0110`.
+O AES transforma exatamente um bloco de 16 bytes (128 bits). Para proteger uma mensagem maior, como a lista de preços da loja, dividimos os dados em blocos e aplicamos um **modo de operação**, a regra que define como os blocos se relacionam e que valores auxiliares entram na cifragem. Mesmo com uma cifra de bloco segura como o AES, escolher um modo inadequado pode quebrar a confidencialidade. Recorda que o XOR ($\oplus$) devolve 1 quando os bits diferem e 0 quando são iguais: $x \oplus x = 0$ e $x \oplus 0 = x$ (por exemplo, `1010 XOR 1100 = 0110`).
 
 ## ECB, CBC e CTR
 
-| Modo | Relação entre blocos                                              | Valor adicional                                 | Limite importante                                                   |
-| ---- | ----------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------- |
-| ECB  | Cada bloco cifra independentemente                                | Nenhum                                          | Blocos iguais com a mesma chave dão cifras iguais                   |
-| CBC  | Cada bloco combina-se com a cifra anterior                        | IV inicial imprevisível                         | Exige blocos completos; sozinho não autentica                       |
-| CTR  | XOR da mensagem com blocos de uma sequência cifrada de contadores | Contadores que não se repetem sob a mesma chave | Reutilização revela relações entre mensagens; sozinho não autentica |
+A tabela seguinte compara os três modos clássicos de operação para cifras de bloco:
 
-Em ECB, cada bloco cifra de forma independente. Uma mensagem de blocos `A A B A` dá um padrão `X X Y X`. Um observador não precisa de descobrir A para reconhecer repetições, por isso "usar AES" sem dizer o modo não responde a este problema.
+| Propriedade                            | ECB    | CBC                         | CTR                                 |
+| -------------------------------------- | ------ | --------------------------- | ----------------------------------- |
+| Esconde blocos repetidos               | Não    | Sim                         | Sim                                 |
+| Valor adicional (IV ou nonce)          | Nenhum | IV aleatório e imprevisível | Nonce e contador únicos sob a chave |
+| Precisa de padding                     | Sim    | Sim                         | Não                                 |
+| Cifragem paralela                      | Sim    | Não                         | Sim                                 |
+| Decifragem paralela e acesso aleatório | Sim    | Sim                         | Sim                                 |
+| Integridade                            | Não    | Não                         | Não                                 |
 
-Em CBC, $C_i=E_K(P_i\oplus C_{i-1})$, com $C_0=IV$. Aqui $P_i$ é um bloco de texto em claro, $C_i$ um bloco cifrado e $K$ a chave. Com dois blocos: primeiro calcula-se $X_1=P_1\oplus IV$ e $C_1=E_K(X_1)$; depois $X_2=P_2\oplus C_1$ e $C_2=E_K(X_2)$. Para decifrar, inverte-se cada passo: $P_1=D_K(C_1)\oplus IV$ e $P_2=D_K(C_2)\oplus C_1$, como mostra o diagrama seguinte com estes dois blocos.
+### ECB (_Electronic Code Book_)
+
+Em ECB, cada bloco é cifrado de forma independente com a mesma chave:
+
+$$C_i = E_K(P_i), \qquad P_i = D_K(C_i).$$
+
+Isto traz duas fraquezas graves:
+
+1. **Vazamento de padrões:** blocos iguais sob a mesma chave produzem cifras iguais. Uma sequência `A A B A` dá `X X Y X`; respostas curtas repetidas (como dois blocos `YES `) geram criptogramas idênticos; e uma imagem cifrada em ECB (como o famoso pinguim Tux) conserva contornos e regiões reconhecíveis. Dizer "usamos AES" sem indicar o modo não garante confidencialidade.
+2. **Ataque _cut-and-paste_ (reordenação de blocos):** como os blocos são independentes, um atacante sem conhecer a chave pode reordenar, duplicar ou eliminar blocos inteiros, mudando o significado da mensagem.
+
+<Mermaid
+  source={ecbCutPaste}
+  alt="Ataque cut-and-paste em ECB: o atacante troca o segundo e o quarto blocos cifrados de Alice digs Bob. Trudy digs Tom. e faz o recetor ler Alice digs Tom. Trudy digs Bob."
+/>
+
+### CBC (_Cipher Block Chaining_)
+
+Em CBC, cada bloco em claro combina-se por XOR com o bloco cifrado anterior antes de entrar na cifra de bloco, usando um vetor de inicialização ($IV$) no primeiro bloco ($C_0 = IV$):
+
+$$C_i = E_K(P_i \oplus C_{i-1}), \qquad P_i = D_K(C_i) \oplus C_{i-1}.$$
+
+Para dois blocos: calcula-se $X_1 = P_1 \oplus IV$ e $C_1 = E_K(X_1)$; depois $X_2 = P_2 \oplus C_1$ e $C_2 = E_K(X_2)$. Na decifragem inverte-se cada passo: $P_1 = D_K(C_1) \oplus IV$ e $P_2 = D_K(C_2) \oplus C_1$.
 
 <Mermaid
   source={cbc}
   alt="Dois blocos CBC: cada texto em claro combina-se com a cifra anterior antes da cifra de bloco; a decifragem inverte cada passo."
 />
 
-Em CTR, $C_i=P_i\oplus E_K(\text{contador}_i)$. O IV de CBC e os contadores de CTR têm requisitos distintos. Em CTR, evita repetir qualquer bloco de contador, inclusive entre mensagens: inícios diferentes ainda podem gerar sequências sobrepostas.
+O **IV deve ser aleatório, imprevisível e novo em cada mensagem**, para que blocos iguais e mensagens idênticas produzam cifras diferentes. O IV **não é secreto** e viaja em claro junto do criptograma.
 
-CBC convencional recebe blocos completos. Com preenchimento PKCS#7 e blocos de 16 bytes, uma mensagem de 14 bytes recebe dois bytes `02 02`. Uma de 16 bytes recebe um bloco completo de dezasseis bytes de valor 16, para distinguir preenchimento de dados. Ao remover, o recetor lê o último byte $k$, exige $1\le k\le16$ e pelo menos $k$ bytes disponíveis, e verifica que os últimos $k$ bytes valem todos $k$. Se alguma condição falha, rejeita em vez de remover. O preenchimento não autentica a mensagem. CTR pode usar apenas os bytes necessários do último bloco e não precisa deste preenchimento.
+Repara na assimetria de paralelismo em CBC: a **cifragem é sequencial**, porque calcular $C_2$ exige esperar por $C_1$; mas a **decifragem é paralelizável** (e permite leitura aleatória), porque calcular $P_i = D_K(C_i) \oplus C_{i-1}$ depende apenas de dois blocos cifrados já recebidos.
 
-### Alterar bits sem conhecer a chave
+### CTR (_Counter Mode_)
 
-Em CTR sem autenticação, alterar um bit de $C_i$ altera exatamente o bit correspondente de $P_i$. O contador e a sequência cifrada mantêm-se. Se o atacante aplica uma máscara $\Delta$, o recetor obtém:
+O modo CTR transforma uma cifra de bloco numa cifra de fluxo: cifra valores sucessivos de um contador e aplica XOR entre essa sequência e o texto em claro:
 
-$$C'_i=C_i\oplus\Delta.$$
+$$C_i = P_i \oplus E_K(\text{contador}_i), \qquad P_i = C_i \oplus E_K(\text{contador}_i).$$
 
-Ao retirar a mesma sequência $S_i$, fica:
+O CTR oferece três vantagens operacionais importantes: não exige padding (usa apenas os bytes necessários do último bloco), utiliza apenas a função de cifragem $E_K$ em ambos os sentidos e permite cifragem paralela, decifragem paralela e acesso aleatório a qualquer bloco $i$.
 
-$$P'_i=P_i\oplus\Delta.$$
+A regra de ouro do CTR é **nunca repetir um par `(chave, nonce/contador)`**. Usar um nonce fresco por mensagem (por exemplo 16 bytes aleatórios guardados em claro com o criptograma) evita colisões, mas é necessário garantir também que intervalos de contadores de mensagens diferentes não se sobrepõem nem regressam a valores antigos por _overflow_.
 
-Com $P_i=01000001$ e máscara `00000011`, os dois bits finais mudam e o resultado é `01000010`. Não há propagação automática aos restantes blocos. Confidencialidade não impede esta alteração; uma etiqueta de autenticação válida é uma condição adicional. AES real tem blocos de 128 bits, ou 16 bytes; um bloco menor num exercício representa apenas um modelo para seguir o XOR.
+## Propagação de erros e padding
+
+### Propagação de um erro de 1 bit
+
+Suponha-se que um único bit do bloco cifrado $C_i$ é invertido em trânsito (por ruído ou por ação deliberada) e observa-se o resultado na decifragem:
+
+| Modo | Efeito em $P_i$                             | Efeito em $P_{i+1}$                         | Restantes blocos |
+| ---- | ------------------------------------------- | ------------------------------------------- | ---------------- |
+| ECB  | Todo o bloco $P_i$ fica corrompido          | Intacto                                     | Intactos         |
+| CBC  | Todo o bloco $P_i$ fica corrompido          | Inverte apenas o mesmo bit na mesma posição | Intactos         |
+| CTR  | Inverte apenas o mesmo bit na mesma posição | Intacto                                     | Intactos         |
+
+A diferença vem diretamente das equações de decifragem:
+
+- Em **ECB**, $D_K(C_i)$ sofre o efeito avalanche da cifra de bloco, corrompendo cerca de metade dos bits de $P_i$, mas nenhum outro bloco usa $C_i$.
+- Em **CBC**, $P_i = D_K(C_i) \oplus C_{i-1}$ fica completamente corrompido porque $C_i$ passa por $D_K$. No bloco seguinte, $P_{i+1} = D_K(C_{i+1}) \oplus C_i$, o bloco $C_i$ alterado entra diretamente no XOR sem passar por $D_K$: por isso **inverte-se exatamente o mesmo bit na mesma posição em $P_{i+1}$**, mantendo-se $P_{i+2}, \dots$ intactos.
+- Em **CTR**, $C_i$ nunca entra na cifra de bloco: $P_i = C_i \oplus E_K(\text{contador}_i)$ inverte apenas o bit alterado, sem afetar qualquer outro bit ou bloco.
+
+### Padding PKCS#7
+
+ECB e CBC exigem que o texto em claro tenha comprimento múltiplo do tamanho do bloco (16 bytes no AES). Com preenchimento **PKCS#7** em blocos de 16 bytes, se faltarem $k$ bytes para completar o bloco, acrescentam-se $k$ bytes todos com valor $k$:
+
+- Uma mensagem de **14 bytes** recebe dois bytes `02 02`.
+- Uma mensagem de **16 bytes** (já múltipla do bloco) recebe um **bloco adicional completo** de dezasseis bytes de valor `16` (`0x10`), para que o recetor distinga sempre dados reais de bytes de preenchimento.
+
+Ao remover o padding, o recetor lê o último byte $k$, exige $1 \le k \le 16$ e pelo menos $k$ bytes disponíveis, e verifica que todos os últimos $k$ bytes valem $k$. Se alguma condição falhar, rejeita em vez de remover.
+
+O padding **não autentica** a mensagem. Pelo contrário, se um servidor revelar por mensagens de erro ou por tempo de resposta quando o padding é inválido, cria um **oráculo de padding** que pode permitir decifrar o criptograma sem conhecer a chave. O modo CTR não precisa de padding.
 
 ## Reutilizar uma sequência de XOR
 
-Se duas mensagens usam a mesma sequência $S$, temos $C_1=P_1\oplus S$ e $C_2=P_2\oplus S$. Ao combinar as cifras:
+Se duas mensagens forem cifradas com a mesma sequência $S$ (seja num One-Time Pad reutilizado, numa cifra de fluxo sem nonce fresco ou em CTR com contadores repetidos), temos $C_1 = P_1 \oplus S$ e $C_2 = P_2 \oplus S$. Combinando as duas cifras:
 
-$$C_1\oplus C_2=P_1\oplus P_2,$$
+$$C_1 \oplus C_2 = (P_1 \oplus S) \oplus (P_2 \oplus S) = P_1 \oplus P_2,$$
 
-porque $S\oplus S=0$. Se uma mensagem é conhecida, a outra fica recuperável. Este problema aparece no one-time pad reutilizado e no CTR com contadores repetidos.
+porque $S \oplus S = 0$. A sequência secreta cancela-se. Se o atacante conhecer $P_1$ (ou conseguir adivinhar partes do texto pela estrutura do protocolo), recupera diretamente $P_2$:
 
-Para ver um byte, toma $P_1=01000001$ (A), $P_2=01000010$ (B) e $S=00110000$:
+$$P_2 = C_2 \oplus C_1 \oplus P_1.$$
 
-| Estado                      | Bits                     |
-| --------------------------- | ------------------------ |
-| $C_1=P_1\oplus S$           | `01110001`               |
-| $C_2=P_2\oplus S$           | `01110010`               |
-| $C_1\oplus C_2$             | `00000011`               |
-| $(C_1\oplus C_2)\oplus P_1$ | `01000010`, o B original |
+Para seguir um byte concreto, toma $P_1 = \texttt{01000001}$ (`A`), $P_2 = \texttt{01000010}$ (`B`) e $S = \texttt{00110000}$:
 
-O atacante conhece a primeira mensagem e as duas cifras. A última linha recupera a segunda mensagem sem conhecer previamente $S$.
+| Estado                        | Bits                      |
+| ----------------------------- | ------------------------- |
+| $C_1 = P_1 \oplus S$          | `01110001`                |
+| $C_2 = P_2 \oplus S$          | `01110010`                |
+| $C_1 \oplus C_2$              | `00000011`                |
+| $(C_1 \oplus C_2) \oplus P_1$ | `01000010` (`B` original) |
 
-Os bytes deste exemplo só mostram a identidade algébrica; não implementam uma cifra segura. O one-time pad só tem confidencialidade perfeita com chave uniformemente aleatória, tão longa como a mensagem, secreta e usada uma única vez.
+O atacante nunca precisou de descobrir $S$ antes de começar: basta conhecer uma das mensagens e ambos os criptogramas.
+
+## Alterar bits sem conhecer a chave
+
+Nenhum dos três modos (ECB, CBC, CTR) garante integridade. Em CTR sem autenticação, como o contador e a sequência $S_i = E_K(\text{contador}_i)$ não mudam, aplicar uma máscara $\Delta$ a $C_i$ produz:
+
+$$C'_i = C_i \oplus \Delta \implies P'_i = C'_i \oplus S_i = (P_i \oplus S_i \oplus \Delta) \oplus S_i = P_i \oplus \Delta.$$
+
+Com $P_i = \texttt{01000001}$ e máscara $\Delta = \texttt{00000011}$, os dois últimos bits invertem-se e o recetor recebe `01000010`, sem propagação para outros blocos. Se o atacante souber o valor original num campo (por exemplo um montante ou um identificador) e o valor que deseja injetar, escolhe $\Delta = P_{\text{atual}} \oplus P_{\text{desejado}}$ e substitui o conteúdo com precisão cirúrgica.
+
+Em CBC sem autenticação ocorre um efeito relacionado: aplicar $\Delta$ ao $IV$ aplica exatamente $\Delta$ a $P_1$ (sem corromper outros blocos), e aplicar $\Delta$ a $C_{i-1}$ aplica $\Delta$ a $P_i$ à custa de corromper $P_{i-1}$. Confidencialidade sozinha nunca impede manipulação controlada; é indispensável autenticar a mensagem.
+
+## Ordem entre cifragem e MAC
+
+Para obter confidencialidade e integridade em conjunto, combinam-se cifragem ($E$) e MAC ($M$) usando **duas chaves independentes** $K_E$ e $K_M$. Existem três composições clássicas, onde $\Vert$ indica concatenação:
+
+- **Encrypt-and-MAC ("o mau"):** calcula $c = E_{K_E}(m)$ e $t = M_{K_M}(m)$ separadamente, e envia $(c, t)$. Como a etiqueta MAC é calculada sobre o texto em claro e viaja exposta, e um MAC não foi desenhado para confidencialidade, um MAC determinístico revela imediatamente quando duas mensagens em claro são iguais.
+- **MAC-then-Encrypt ("o feio"):** calcula $t = M_{K_M}(m)$ e cifra o conjunto, $c = E_{K_E}(m \Vert t)$, enviando $c$. O recetor é obrigado a decifrar dados potencialmente forjados antes de poder verificar a etiqueta. Se respostas diferentes distinguirem erros de padding de erros de MAC, abre-se um oráculo de padding (como aconteceu em ataques históricos a versões antigas do TLS).
+- **Encrypt-then-MAC ("o bom"):** cifra primeiro $c = E_{K_E}(m)$, autentica o criptograma (junto com IV/nonce e cabeçalhos) com $t = M_{K_M}(c)$, e envia $(c, t)$. O recetor verifica a etiqueta antes de tocar na decifragem e rejeita imediatamente qualquer criptograma adulterado. É a composição usada no IPsec.
+
+Mesmo em Encrypt-then-MAC, é obrigatório separar $K_E$ e $K_M$, autenticar o IV ou nonce e o contexto do protocolo, e cumprir os requisitos de cada primitiva. Enviar apenas a etiqueta MAC não transporta a mensagem; divulgar a chave MAC permite a qualquer atacante forjar etiquetas válidas.
 
 ## Cifragem autenticada
 
-Um MAC autentica dados, mas não os esconde. Cifrar sem autenticar pode permitir alterações controladas ou ataques através das respostas a dados inválidos. **AEAD** protege a confidencialidade do conteúdo e a integridade do conteúdo e dos dados associados, como um número de sequência. Estes dados associados não ficam cifrados.
+Em vez de combinar manualmente uma cifra e um MAC, a prática recomendada utiliza um esquema de **cifragem autenticada com dados associados (AEAD)**, que integra confidencialidade e integridade numa construção analisada como um todo.
 
-Usa construções estudadas, como AES-GCM ou ChaCha20-Poly1305, com os requisitos de nonce da construção. Para GCM, reutilizar um nonce com a mesma chave compromete a segurança. A aplicação deve rejeitar dados cuja etiqueta não verifica, antes de lhes dar significado. Usa uma construção analisada, em vez de combinar por conta própria uma cifra e um hash.
+O AEAD protege:
 
-AEAD não elimina automaticamente a repetição. Uma mensagem válida antiga continua a ter uma etiqueta válida, porque a etiqueta prova que alguém com a chave protegeu aquele conteúdo e dados associados. Não prova que a mensagem é nova. A frescura precisa de mecanismo próprio, conforme o protocolo: por exemplo incluir um número de sequência nos dados associados e manter estado de receção com janela que tolera reordenação legítima, ou usar um desafio fresco por operação e rejeitar respostas fora do desafio pendente.
+- A **confidencialidade e integridade** do texto em claro.
+- A **integridade e autenticidade** dos **dados associados** (como endereços, cabeçalhos ou números de sequência), que viajam em claro mas não podem ser alterados sem invalidar a etiqueta.
 
-No esquema, o identificador 7 está autenticado com a mensagem. O atacante só copia os bytes; a segunda receção é recusada pelo estado da aplicação, não por uma falha da etiqueta.
+As construções padrão atuais são **AES-GCM** e **ChaCha20-Poly1305**. A aplicação deve cumprir rigorosamente os requisitos de nonce da construção (em AES-GCM, repetir um nonce com a mesma chave compromete tanto a confidencialidade como a capacidade de forjar etiquetas) e rejeitar toda a mensagem cuja etiqueta falhe, antes de interpretar qualquer dado.
+
+### AEAD não impede repetição sozinha
+
+Uma etiqueta AEAD prova que alguém com a chave produziu aquele criptograma e aqueles dados associados, mas **não prova que a mensagem é nova**. Se um atacante gravar e reenviar exatamente os mesmos bytes de uma transferência válida, a etiqueta continua a verificar.
+
+Para impedir ataques de repetição (_replay_), o protocolo tem de acrescentar controlo de frescura: incluir um número de sequência ou identificador único nos dados associados (autenticados) e manter estado no recetor (por exemplo uma janela que tolera reordenação legítima da rede, ou um desafio fresco por operação), rejeitando qualquer identificador já processado.
 
 <Mermaid
   source={repeticao}
   alt="O recetor aceita a mensagem AEAD com id 7. O atacante reenvia os mesmos bytes: a etiqueta continua válida, mas o id usado impede uma segunda execução."
 />
 
-A verificação de unicidade e o efeito têm de ficar ligados atomicamente. Caso contrário, dois pedidos concorrentes podem observar o identificador como novo antes de qualquer um o registar. Este exemplo não define um protocolo completo.
+A verificação de unicidade e a execução da operação têm de ser **atómicas**: caso contrário, dois pedidos concorrentes com o mesmo identificador podem ambos vê-lo como novo antes de qualquer um o registar.
 
-### Ordem entre cifragem e MAC
-
-Os nomes indicam que dados se autenticam e quando. Escrevemos $E$ para cifragem, $M$ para MAC e $\Vert$ para concatenação; $K_E$ e $K_M$ têm funções separadas.
-
-- **Encrypt-then-MAC:** calcula $c=E_{K_E}(m)$, depois $t=M_{K_M}(c)$, e envia $(c,t)$.
-- **MAC-then-Encrypt:** calcula $t=M_{K_M}(m)$, depois $c=E_{K_E}(m\Vert t)$, e envia $c$.
-- **Encrypt-and-MAC:** calcula separadamente $c=E_{K_E}(m)$ e $t=M_{K_M}(m)$, e envia $(c,t)$.
-
-No primeiro caso, o recetor pode verificar a etiqueta antes de decifrar. No segundo, precisa de decifrar para chegar à etiqueta. Se diferenças de resposta revelarem erros de preenchimento antes da autenticação, essa ordem pode criar um oráculo: o atacante aprende algo pelas respostas a cifras alteradas. No terceiro, um MAC sobre o texto em claro pode revelar relações que a cifra pretendia esconder.
-
-Estes esquemas distinguem composições, não provam segurança de qualquer implementação. É preciso proteger também IV/nonce e contexto conforme a construção, separar chaves e cumprir os requisitos das primitivas. Usar AEAD analisada evita inventar esse protocolo. Enviar só uma etiqueta MAC não envia a mensagem; enviar a chave MAC em claro permite ao observador criar etiquetas para mensagens alteradas.
-
-## Diffie-Hellman em números pequenos
-
-A conta usa a [aritmética modular](/cadeiras/fsi/criptografia/#aritmética-modular), com números pequenos para permitir refazer as contas; não são parâmetros seguros.
-
-Ana e Bruno publicam $p=23$ e $g=5$. Ana escolhe $a=6$ e envia $A=g^a\bmod p=8$. Bruno escolhe $b=15$ e envia $B=g^b\bmod p=19$. Ana calcula $B^a\bmod p=2$ e Bruno calcula $A^b\bmod p=2$.
-
-<Mermaid
-  source={dh}
-  alt="Ana publica 8 e Bruno publica 19. Com os seus expoentes privados 6 e 15, ambos calculam o segredo 2. Só os valores públicos atravessam a comunicação."
-/>
-
-A igualdade vem de aplicar os dois expoentes à mesma base:
-
-$$B^a=(g^b)^a=g^{ab}=(g^a)^b=A^b\pmod p.$$
-
-Ana não precisa de conhecer $b$: usa o valor público $B$ e o seu $a$. Bruno faz a operação correspondente com $A$ e $b$.
-
-Num protocolo real, os parâmetros e a validação dos valores recebidos têm requisitos de segurança, e uma função de derivação transforma o segredo em chaves adequadas. A igualdade anterior explica a coincidência dos resultados no grupo usado, não a autenticação dos participantes.
-
-**Sem autenticação**, um intermediário pode substituir A e B pelos seus valores e estabelecer um segredo com cada lado. O acordo não prova com quem falamos. No diagrama seguinte, o intermediário combina um segredo com Ana e outro segredo com Bruno; Ana e Bruno veem trocas aparentemente normais, mas partilham segredos diferentes com o intermediário.
-
-<Mermaid
-  source={dhmitm}
-  alt="Intermediário entre Ana e Bruno: estabelece um segredo com cada lado e retransmite mensagens."
-/>
-
-Certificados e assinaturas sobre o contexto da troca, ou uma chave previamente partilhada, podem autenticar o acordo.
-
-Chaves efémeras corretamente usadas e apagadas podem dar **sigilo futuro**: comprometer mais tarde a chave de autenticação de longo prazo não permite recuperar sessões antigas gravadas. Isso não protege uma sessão cujo próprio segredo efémero foi comprometido.
-
-O vídeo acompanha a troca de valores públicos. Compara-a com os dois diagramas: obter um segredo comum e verificar a identidade do interlocutor continuam a ser problemas diferentes.
-
-<YouTube
-  id="NmM9HA2MQGI"
-  title="Secret Key Exchange, Mike Pound, Computerphile"
-/>
+Falta ainda resolver como Ana e Bruno estabelecem uma chave partilhada $K$ numa rede aberta sem encontro prévio, o ponto de partida de [criptografia de chave pública, assinaturas e PKI](/cadeiras/fsi/criptografia-assimetrica/).

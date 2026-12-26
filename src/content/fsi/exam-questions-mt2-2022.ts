@@ -11,13 +11,15 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Associei processos, credenciais, sockets e subprocessos aos quatro conceitos Web.',
+        'Associei processos a origens/sites e subprocessos a frames/iframes.',
+        'Associei credenciais de sessão a cookies e sockets/TCP a pedidos/respostas HTTP.',
       ],
     },
     solution:
       'Processos ↔ origens/sites; cookies ↔ credenciais de sessão; sockets/TCP ↔ pedidos/respostas HTTP; subprocessos ↔ frames/iframes. A analogia compara isolamento e comunicação, sem afirmar que uma origem equivale a um processo físico do browser.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/seguranca-web/#autenticação-e-palavras-passe',
+    explanation:
+      '/cadeiras/fsi/seguranca-web/#mesma-origem-não-significa-mesmo-site',
   },
   {
     id: 'fsi-final-2022-1-2',
@@ -25,18 +27,19 @@ export const mt2Of2022: ExamQuestion[] = [
     source: 'Exame final, 03/02/2022, questão 1.2',
     topic: 'seguranca-web',
     prompt:
-      'Recorde o que estudou sobre Same Origin Policy (SOP).\n\na) O que significa origem para todos os recursos exceto cookies?\n\nb) Indique se cada uma das seguintes afirmações é verdadeira ou falsa.\n\nAfirmação V/F Código HTTP da origem A pode pedir recurso a servidor em origem B\n\nCódigo JavaScript da origem A pode enviar dados a servidor em origem B\n\nCódigo JavaScript da origem A pode enviar mensagem a iFrame com recursos de origem B na mesma aplicação\n\nCódigo JavaScript da origem A pode ler informação de cookie de origem B',
+      'Recorde o que estudou sobre Same Origin Policy (SOP).\n\na) O que significa origem para todos os recursos exceto cookies?\n\nb) Indique se cada uma das seguintes afirmações é verdadeira ou falsa.\n\n| Afirmação | V/F |\n| --- | --- |\n| Código HTTP da origem A pode pedir recurso a servidor em origem B | |\n| Código JavaScript da origem A pode enviar dados a servidor em origem B | |\n| Código JavaScript da origem A pode enviar mensagem a iFrame com recursos de origem B na mesma aplicação | |\n| Código JavaScript da origem A pode ler informação de cookie de origem B | |',
     answer: {
       kind: 'self',
       checklist: [
-        'Defini a origem pelo esquema, host e porta.',
-        'Classifiquei V, V, V, F e distingui enviar de ler.',
+        'Defini a origem pelo esquema, host e porta efetiva.',
+        'Classifiquei V, V, V, F e distingui enviar pedidos/mensagens de ler dados de outra origem.',
       ],
     },
     solution:
       'a) Origem = esquema, host e porta efetiva. b) V, V, V, F, assumindo que “código HTTP” significa HTML. Podem incluir-se recursos e enviar dados entre origens; `postMessage` permite mensagens explícitas entre frames. A SOP impede ler cookies de uma origem alheia, com regras de domínio/caminho próprias para cookies. A leitura de respostas entre origens exige autorização, por exemplo CORS.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/seguranca-web/#autenticação-e-palavras-passe',
+    explanation:
+      '/cadeiras/fsi/seguranca-web/#mesma-origem-não-significa-mesmo-site',
   },
   {
     id: 'fsi-final-2022-1-3',
@@ -48,13 +51,14 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Distingui o envio de pedidos CSRF da leitura de informação por um canal adicional.',
+        'Expliquei como o CSRF força o browser autenticado a enviar uma pesquisa sem consentimento.',
+        'Distingui o envio de pedidos CSRF da necessidade de um canal adicional (como um XS-Leak) para inferir informação através da SOP.',
       ],
     },
     solution:
       'O atacante faz o browser autenticado enviar uma pesquisa escolhida para um serviço vulnerável, sem consentimento, alterando o histórico da vítima. Para obter informação sobre esse histórico é necessário um canal adicional, por exemplo um XS-Leak que distinga resultados/eventos conforme o estado autenticado. CSRF sozinho permite enviar o pedido, não ler a resposta através da SOP. As condições do canal de fuga devem ser indicadas; não se promete que este ataque funcione no Google atual.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/seguranca-web/#autenticação-e-palavras-passe',
+    explanation: '/cadeiras/fsi/seguranca-web/#csrf',
   },
   {
     id: 'fsi-final-2022-1-4',
@@ -66,13 +70,14 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Localizei a concatenação de entrada não fiável com SQL e propus parâmetros.',
+        'Identifiquei a injeção SQL causada pela concatenação de entrada não fiável na consulta.',
+        'Propus consultas parametrizadas (e referi que palavras-passe devem ser verificadas por hash lento, não em claro).',
       ],
     },
     solution:
       'As strings recebidas são concatenadas com código SQL. Um atacante pode fechar as aspas e acrescentar uma condição/comentário, dependendo do dialeto, alterando a consulta. Usar uma consulta parametrizada com username e password como valores; a verificação real de passwords deve comparar hashes adequados, nunca texto simples.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/seguranca-web/#autenticação-e-palavras-passe',
+    explanation: '/cadeiras/fsi/seguranca-web/#injeção-sql',
   },
   {
     id: 'fsi-final-2022-1-5',
@@ -84,13 +89,14 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Distingui o reflexo no pedido atual da persistência para pedidos posteriores.',
+        'Distingui a entrega imediata na resposta ao pedido (reflected) da persistência no servidor para visitas futuras (stored).',
+        'Referi a execução no contexto da origem vulnerável e a mitigação por codificação contextual da saída.',
       ],
     },
     solution:
       'No reflected XSS a entrada maliciosa regressa na resposta ao pedido que a transportou. No stored XSS a aplicação guarda-a e entrega-a mais tarde a outros utilizadores. Em ambos o browser interpreta dados do atacante como código da origem vulnerável; é preciso codificar a saída para o contexto correto.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/seguranca-web/#autenticação-e-palavras-passe',
+    explanation: '/cadeiras/fsi/seguranca-web/#xss-e-o-contexto-de-saída',
   },
   {
     id: 'fsi-final-2022-2-1',
@@ -102,13 +108,14 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Expliquei a cifragem independente por bloco e a fuga de blocos iguais.',
+        'Descrevi a divisão em blocos e a cifragem independente $C_i = E_k(M_i)$ com a mesma chave.',
+        'Expliquei que blocos iguais geram criptogramas iguais, revelando padrões do texto em claro.',
       ],
     },
     solution:
-      'Divide-se a mensagem em blocos e calcula-se C_i=E_k(M_i) para cada bloco, com a mesma chave. Blocos iguais produzem criptogramas iguais. Um atacante distingue padrões e mensagens com blocos repetidos, pelo que ECB não oferece segurança semântica para mensagens gerais.',
+      'Divide-se a mensagem em blocos e calcula-se $C_i = E_k(M_i)$ para cada bloco, com a mesma chave. Blocos iguais produzem criptogramas iguais. Um atacante distingue padrões e mensagens com blocos repetidos, pelo que ECB não oferece segurança semântica para mensagens gerais.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/modos-protocolos/#cifragem-autenticada',
+    explanation: '/cadeiras/fsi/modos-protocolos/#ecb-cbc-e-ctr',
   },
   {
     id: 'fsi-final-2022-2-2',
@@ -116,18 +123,18 @@ export const mt2Of2022: ExamQuestion[] = [
     source: 'Exame final, 03/02/2022, questão 2.2',
     topic: 'modos-protocolos',
     prompt:
-      'Recorde que um Message Authentication Code (MAC) tem a seguinte sintaxe MAC(k, m) = t.\n\na) Como é utilizado um MAC, na prática, para garantir integridade e autenticidade no envio de uma mensagem m? Identifique, em particular, os papéis de k e t.\n\nb) Como é utilizado um MAC para garantir integridade e autenticidade no envio de n mensagens m1 , . . . , mn de A para B? Note que o objetivo aqui é garantir que, do lado B, apenas se aceita uma mensagem mi transmitida por A, no caso de ser entregue na posição correta da sequência de mensagens.',
+      'Recorde que um Message Authentication Code (MAC) tem a seguinte sintaxe $\\mathrm{MAC}(k, m) = t$.\n\na) Como é utilizado um MAC, na prática, para garantir integridade e autenticidade no envio de uma mensagem $m$? Identifique, em particular, os papéis de $k$ e $t$.\n\nb) Como é utilizado um MAC para garantir integridade e autenticidade no envio de $n$ mensagens $m_1, \\dots, m_n$ de A para B? Note que o objetivo aqui é garantir que, do lado B, apenas se aceita uma mensagem $m_i$ transmitida por A, no caso de ser entregue na posição correta da sequência de mensagens.',
     answer: {
       kind: 'self',
       checklist: [
-        'Identifiquei a chave secreta e a etiqueta.',
-        'Autentiquei a sessão e o índice de cada mensagem, rejeitando repetições.',
+        'Identifiquei a chave secreta partilhada $k$ e a etiqueta de autenticação $t$ verificada por B.',
+        'Incluí um identificador de sessão e o número de sequência $i$ no cálculo do MAC, rejeitando repetições e mensagens fora de ordem.',
       ],
     },
     solution:
-      'a) A e B partilham uma chave secreta k; A envia (m,t), com t=MAC(k,m). B recalcula/verifica t antes de aceitar m. b) Autentica-se também um identificador de sessão e o índice i, usando uma codificação inequívoca: t_i=MAC(k,encode(session,i,m_i)). B só aceita o próximo índice esperado e rejeita repetições. Um MAC de cada m_i isolado não impede reordenação ou replay.',
+      'a) A e B partilham uma chave secreta $k$; A envia $(m, t)$, com $t = \\mathrm{MAC}(k, m)$. B recalcula/verifica $t$ antes de aceitar $m$. b) Autentica-se também um identificador de sessão e o índice $i$, usando uma codificação inequívoca: $t_i = \\mathrm{MAC}(k, \\mathrm{encode}(\\text{session}, i, m_i))$. B só aceita o próximo índice esperado e rejeita repetições. Um MAC de cada $m_i$ isolado não impede reordenação ou replay.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/modos-protocolos/#cifragem-autenticada',
+    explanation: '/cadeiras/fsi/criptografia/#macs',
   },
   {
     id: 'fsi-final-2022-2-3',
@@ -139,14 +146,15 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Distingui chave duradoura de chave de sessão.',
-        'Indiquei duas propriedades críticas do KDC.',
+        'Distingui chaves duradouras partilhadas com o KDC de chaves temporárias de sessão entre pares.',
+        'Indiquei duas propriedades críticas do KDC (confidencialidade/integridade das chaves, autenticação/frescura na distribuição ou disponibilidade).',
       ],
     },
     solution:
       'a) Cada agente partilha uma chave de longa duração com o KDC para proteger a distribuição de chaves. Uma chave de sessão é gerada para uma comunicação, por exemplo entre A e B, e protege os dados dessa sessão. b) O KDC tem de manter confidenciais e íntegras as chaves duradouras e autenticar os pedidos/distribuir chaves frescas aos agentes certos. A disponibilidade também é crítica, pois um centro inacessível impede estabelecer sessões.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
+    explanation:
+      '/cadeiras/fsi/criptografia-assimetrica/#distribuição-de-chaves-e-kdc',
   },
   {
     id: 'fsi-final-2022-2-4',
@@ -158,13 +166,14 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Autentiquei a chave pública, protegi uma chave simétrica e usei-a para os dados.',
+        'Validei a chave pública de B e usei cifra assimétrica apenas para proteger uma chave simétrica aleatória $K$.',
+        'Usei cifra simétrica autenticada (AEAD) sob $K$ para proteger a mensagem e justifiquei o ganho de eficiência.',
       ],
     },
     solution:
       'A valida a chave pública de B, gera uma chave simétrica aleatória K, cifra K com uma construção assimétrica segura dirigida a B e cifra a mensagem com uma AEAD sob K, com nonce/contexto adequados. B recupera K com a chave privada, verifica a etiqueta e só então aceita os dados. A parte assimétrica resolve a distribuição da chave; a simétrica trata o volume de dados.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
+    explanation: '/cadeiras/fsi/criptografia-assimetrica/#cifragem-híbrida',
   },
   {
     id: 'fsi-final-2022-2-5',
@@ -176,13 +185,15 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Expliquei por que emissor e destinatário podem ambos produzir um MAC.',
+        'Expliquei que num MAC tanto o emissor como o destinatário conhecem a chave secreta e podem gerar a mesma etiqueta.',
+        'Contrastei com a assinatura digital, onde só o titular da chave privada assina e terceiros verificam com a chave pública.',
       ],
     },
     solution:
       'Com um MAC, tanto emissor como destinatário conhecem a chave e podem produzir a mesma etiqueta. Um terceiro não consegue atribuir a mensagem apenas ao emissor. Numa assinatura, só o detentor da chave privada assina e terceiros verificam com a chave pública autenticada, sob as hipóteses de controlo da chave e validade do certificado.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
+    explanation:
+      '/cadeiras/fsi/criptografia-assimetrica/#assinaturas-digitais-e-não-repúdio',
   },
   {
     id: 'fsi-final-2022-2-6',
@@ -194,14 +205,14 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Identifiquei o problema da associação entre identidade e chave.',
-        'Indiquei duas alternativas com as suas hipóteses de confiança.',
+        'Identifiquei o problema da autenticação da associação entre identidade e chave pública.',
+        'Indiquei duas alternativas (por exemplo, verificação de fingerprints fora de banda e Web of Trust) com os seus pressupostos.',
       ],
     },
     solution:
       'a) É preciso saber que uma chave pública pertence à identidade pretendida; cifrar para uma chave fornecida por um atacante não autentica o destinatário. b) Alternativas: comparar fingerprints por um canal previamente autenticado, e usar uma rede de confiança (Web of Trust). TOFU também pode ser usado, mas não autentica o primeiro contacto contra MitM.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
+    explanation: '/cadeiras/fsi/criptografia-assimetrica/#certificados-e-pki',
   },
   {
     id: 'fsi-final-2022-2-7',
@@ -213,13 +224,14 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Distingui transportar um certificado de confiar na chave certificada.',
+        'Justifiquei por que o certificado é público e protegido pela assinatura da CA contra adulteração.',
+        'Indiquei que o destinatário ainda tem de validar a cadeia até uma raiz confiável, o nome, a validade e a revogação.',
       ],
     },
     solution:
       'Verdadeiro quanto à confidencialidade e integridade: o certificado contém informação pública e a assinatura permite detetar alterações. O destinatário ainda tem de validar a cadeia até uma raiz obtida de forma fiável, o nome, as datas e a revogação. Receber um certificado por um canal inseguro não torna a sua chave automaticamente confiável.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/criptografia/#gestão-de-chaves',
+    explanation: '/cadeiras/fsi/criptografia-assimetrica/#certificados-e-pki',
   },
   {
     id: 'fsi-final-2022-3-1',
@@ -231,14 +243,15 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Distingui autenticação de origem de presença recente.',
-        'Descrevi um desafio imprevisível e uma resposta autenticada.',
+        'Distingui autenticação de origem de uma mensagem da prova de presença recente (frescura).',
+        'Descrevi um protocolo desafio-resposta com nonce imprevisível autenticado por MAC com identidades e contexto.',
       ],
     },
     solution:
       'a) Autenticação de origem liga uma mensagem a quem possui uma chave; não prova que essa entidade esteja presente agora. Autenticação de entidades exige frescura. b) B envia um nonce imprevisível n; A responde MAC(k,encode(A,B,n,contexto)); B verifica a etiqueta e que n corresponde a um desafio pendente de uso único. Identidades e contexto evitam reutilizar a resposta noutro protocolo.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/seguranca-web/#autenticação-e-palavras-passe',
+    explanation:
+      '/cadeiras/fsi/protocolos-seguranca/#desafio-resposta-e-frescura',
   },
   {
     id: 'fsi-final-2022-3-2',
@@ -250,14 +263,14 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Descrevi registo e verificação nos três servidores.',
-        'Expliquei o que o salt dificulta e o que não impede.',
+        'Descrevi o registo e a verificação de credenciais nos servidores A, B e C.',
+        'Expliquei que o salt único impede tabelas pré-calculadas comuns e hashes iguais, sem eliminar força bruta offline por conta.',
       ],
     },
     solution:
       'a) No registo, A guarda a password; B guarda H(password); C gera salt independente e guarda (salt,H(salt,password)). Na autenticação compara-se a credencial apresentada com a representação guardada. b) O salt impede tabelas pré-calculadas comuns e evita hashes iguais para passwords iguais. Não elimina tentativas offline por utilizador. Num sistema real usa-se uma função lenta apropriada, por exemplo Argon2id, e não um hash rápido isolado.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/seguranca-web/#autenticação-e-palavras-passe',
+    explanation: '/cadeiras/fsi/criptografia/#armazenamento-de-palavras-passe',
   },
   {
     id: 'fsi-final-2022-3-3',
@@ -269,7 +282,8 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Descrevi geração e verificação de um token de uso único e a rejeição de reutilizações.',
+        'Descrevi o cálculo do código de uso único a partir de um segredo partilhado e contador (HOTP) ou tempo (TOTP).',
+        'Indiquei a validação na janela permitida, limitação de tentativas e rejeição de reutilizações.',
       ],
     },
     solution:
@@ -287,14 +301,14 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Defini FAR e FRR.',
-        'Expliquei o compromisso criado pelo limiar de aceitação.',
+        'Defini FAR (impostores aceites) e FRR (utilizadores legítimos rejeitados).',
+        'Expliquei o compromisso oposto controlado pelo limiar de aceitação conforme o risco da aplicação.',
       ],
     },
     solution:
       'FAR é a fração de impostores aceites; FRR é a fração de utilizadores legítimos rejeitados. Um limiar mais exigente tende a reduzir FAR e aumentar FRR; afrouxá-lo faz o inverso. O limiar depende do custo de aceitar um impostor e do custo de bloquear um legítimo, com medições representativas da população e condições reais.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/seguranca-web/#autenticação-e-palavras-passe',
+    explanation: '/cadeiras/fsi/seguranca-web/#biometria-erros-e-limiares',
   },
   {
     id: 'fsi-final-2022-4-1',
@@ -302,11 +316,12 @@ export const mt2Of2022: ExamQuestion[] = [
     source: 'Exame final, 03/02/2022, questão 4.1',
     topic: 'tls-redes',
     prompt:
-      'Caracterize um atacante eavesdropper, um atacante on-path, um atacante off-path, e um atacante man-in-the- middle.',
+      'Caracterize um atacante eavesdropper, um atacante on-path, um atacante off-path, e um atacante man-in-the-middle.',
     answer: {
       kind: 'self',
       checklist: [
-        'Distingui observação passiva, presença no percurso, injeção off-path e controlo MitM.',
+        'Distingui observação passiva (eavesdropper) da presença no percurso (on-path) e da injeção sem observação direta (off-path).',
+        'Caracterizei o man-in-the-middle pelo controlo ativo do canal (intercetar, alterar, injetar e suprimir mensagens).',
       ],
     },
     solution:
@@ -324,7 +339,8 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Expliquei a configuração DHCP falsa e como um gateway malicioso permite MitM.',
+        'Expliquei que um servidor DHCP malicioso fornece parâmetros falsos (como gateway ou DNS) ao cliente.',
+        'Mostrei como anunciar um gateway controlado pelo atacante redireciona o tráfego da vítima para permitir MitM.',
       ],
     },
     solution:
@@ -342,13 +358,14 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Distingui rede interna, externa e DMZ e limitei os fluxos entre elas.',
+        'Distingui a rede externa não confiável, a DMZ para serviços expostos e a rede interna para ativos sensíveis.',
+        'Expliquei o papel das firewalls para limitar fluxos de modo que comprometer a DMZ não dê acesso direto à rede interna.',
       ],
     },
     solution:
       'A rede externa não é de confiança; a interna contém ativos que se pretende proteger; a DMZ recebe serviços expostos, como um servidor Web. Firewalls limitam os fluxos entre regiões. Comprometer um serviço público não deve dar acesso direto à rede interna; as exceções devem ser mínimas e explícitas.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/seguranca-redes/#observação-e-falsificação',
+    explanation: '/cadeiras/fsi/defesa-redes/#arquitetura-dmz',
   },
   {
     id: 'fsi-final-2022-5-1',
@@ -360,13 +377,14 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Comparei transporte RSA com (EC)DHE efémero e expliquei o efeito de expor uma chave duradoura.',
+        'Comparei o transporte de chave com RSA duradouro com a troca de chaves efémera (EC)DHE autenticada.',
+        'Expliquei por que a exposição posterior da chave privada do servidor compromete capturas antigas no transporte RSA, mas não em TLS 1.3.',
       ],
     },
     solution:
-      'O transporte RSA antigo cifra o segredo de sessão com a chave pública duradoura do servidor. Se essa chave privada for exposta mais tarde, capturas antigas podem ser decifradas. O handshake com certificados em TLS1.3 usa (EC)DHE efémero autenticado: a chave duradoura assina, mas não permite reconstruir segredos efémeros apagados. TLS anteriores também podiam usar DHE/ECDHE; TLS1.3 remove o transporte RSA.',
+      'O transporte RSA antigo cifra o segredo de sessão com a chave pública duradoura do servidor. Se essa chave privada for exposta mais tarde, capturas antigas podem ser decifradas. O handshake com certificados em TLS 1.3 usa (EC)DHE efémero autenticado: a chave duradoura assina, mas não permite reconstruir segredos efémeros apagados. TLS anteriores também podiam usar DHE/ECDHE; TLS 1.3 remove o transporte RSA.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/seguranca-redes/#observação-e-falsificação',
+    explanation: '/cadeiras/fsi/seguranca-redes/#tls-13-e-sigilo-futuro',
   },
   {
     id: 'fsi-final-2022-5-2',
@@ -378,12 +396,13 @@ export const mt2Of2022: ExamQuestion[] = [
     answer: {
       kind: 'self',
       checklist: [
-        'Expliquei a descida HTTP/HTTPS no primeiro contacto e o papel de HSTS.',
+        'Expliquei que o MitM interceta o primeiro pedido HTTP, mantém HTTP com a vítima e HTTPS com o servidor.',
+        'Indiquei o papel do HSTS (e do pré-carregamento) para impedir o downgrade no primeiro contacto.',
       ],
     },
     solution:
       'Um MitM interceta o primeiro acesso HTTP e remove/substitui a transição para HTTPS, mantendo HTTP com a vítima e HTTPS com o servidor. O cadeado do servidor não protege a ligação HTTP da vítima. HSTS previamente conhecido ou pré-carregado e acesso HTTPS desde o início impedem esta descida; HSTS obtido apenas depois de um primeiro HTTP vulnerável não protege esse primeiro contacto.',
     reasoning: '',
-    explanation: '/cadeiras/fsi/seguranca-redes/#observação-e-falsificação',
+    explanation: '/cadeiras/fsi/seguranca-redes/#https-e-tls-stripping',
   },
 ];

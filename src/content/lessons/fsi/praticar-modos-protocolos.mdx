@@ -1,143 +1,55 @@
 ---
-title: 'Praticar: Modos de cifra e protocolos'
+title: 'Praticar: Modos de cifra e cifragem autenticada'
 description: Exercícios originais com pistas graduais e resolução fundamentada.
 section: exercicios
 order: 0
 editorial:
   basedOn: 2026/27
-  coverage: Aplicação dos conceitos da página associada, com exemplos originais.
-  gaps:
-    - Estes exercícios não reproduzem provas ou critérios de correção da edição atual.
+  sources:
+    - title: 'FSI 2026/27, Aula 8: Cryptography 1 (Guião 9)'
+      url: https://moodle2627.up.pt/course/view.php?id=4735
+  coverage: Aplicação de ECB, CBC, CTR, propagação de erros, reutilização de XOR, maleabilidade, Encrypt-then-MAC e AEAD.
 ---
 
 import Exercise from '../../../components/Exercise.astro';
 
 <Exercise
-  revision={2}
-  id="dh-segredo-23"
-  title="O segredo de Diffie-Hellman"
-  explanation="/cadeiras/fsi/modos-protocolos/#diffie-hellman-em-números-pequenos"
-  answer={{"kind": "number", "value": 3, "tolerance": 0}}
->
-
-Num acordo de brinquedo com $p=23,g=5$, Ana tem $a=4$ e recebe $B=19$. Qual segredo calcula Ana? Não uses estes parâmetros numa comunicação real.
-
-  <div slot="hint">
-
-Usa o valor público recebido com o expoente privado da Ana.
-
-  </div>
-
-  <div slot="solution">
-
-$19^2=361\equiv16\pmod{23}$. Logo $19^4\equiv16^2=256\equiv3\pmod{23}$. Ana calcula 3.
-
-  </div>
-
-  <div slot="mistakes">
-
-O valor B é público. Não o confundas com o expoente privado b.
-
-  </div>
-
-</Exercise>
-
-<Exercise
   revision={1}
-  id="aead-repeticao"
-  title="Uma transferência repetida"
-  explanation="/cadeiras/fsi/modos-protocolos/#cifragem-autenticada"
-  answer={{"kind": "self", "checklist": ["Distingue autenticidade/integridade de frescura.", "Explica que uma cifra e etiqueta antigas podem continuar válidas.", "Propõe número de sequência/identificador de operação e rejeição de repetição com estado adequado."]}}
->
-
-Uma aplicação usa AEAD corretamente, mas aceita a mesma mensagem válida de transferência várias vezes. A etiqueta verifica em todas. Explica a falha e propõe uma regra adicional.
-
-  <div slot="hint">
-
-O atacante mudou algum byte da mensagem?
-
-  </div>
-
-  <div slot="solution">
-
-A aplicação não verifica frescura ou unicidade da operação. Deve autenticar também o contexto relevante e recusar operações já usadas, por exemplo com identificador e estado transacional. AEAD sozinha não define essa política.
-
-  </div>
-
-  <div slot="mistakes">
-
-Não alegues que a etiqueta tem de falhar: a mensagem repetida não foi alterada.
-
-  </div>
-
-</Exercise>
-
-<Exercise
-  revision={1}
-  id="ctr-reuso"
-  title="Duas cifras, uma sequência"
-  explanation="/cadeiras/fsi/modos-protocolos/#reutilizar-uma-sequência-de-xor"
-  answer={{"kind": "self", "checklist": ["Usa C1 XOR P1 = S.", "Obtém P2 = C2 XOR C1 XOR P1.", "Explica que a repetição da sequência elimina o segredo na relação entre cifras."]}}
->
-
-Temos $C_1=P_1\oplus S$ e $C_2=P_2\oplus S$. O atacante conhece $P_1$, $C_1$ e $C_2$. Deriva uma expressão para recuperar $P_2$.
-
-  <div slot="hint">
-
-XOR de um valor consigo próprio dá zero.
-
-  </div>
-
-  <div slot="hint-more">
-
-Combina a primeira cifra com a primeira mensagem conhecida.
-
-  </div>
-
-  <div slot="solution">
-
-$C_1\oplus P_1=S$. Assim, $C_2\oplus C_1\oplus P_1=P_2\oplus S\oplus S=P_2$. A defesa depende de não repetir a sequência sob a mesma chave.
-
-  </div>
-
-  <div slot="mistakes">
-
-Ter mensagens diferentes não evita o problema. O nonce pode ser público, mas tem de cumprir o requisito da construção.
-
-  </div>
-
-</Exercise>
-
-<Exercise
-  revision={1}
-  id="ctr-contadores-sobrepostos"
-  title="Inícios diferentes, blocos repetidos"
-  explanation="/cadeiras/fsi/modos-protocolos/#ecb-cbc-e-ctr"
+  id="ecb-cut-paste-e-propagacao-cbc"
+  title="Cut-and-paste em ECB e erro de 1 bit em ECB, CBC e CTR"
+  explanation="/cadeiras/fsi/modos-protocolos/#propagação-de-erros-e-padding"
   answer={{
     kind: 'self',
     checklist: [
-      'Identifica os contadores 12 e 13 como repetidos.',
-      'Relaciona os blocos repetidos com a mesma sequência XOR sob a mesma chave.',
-      'Exige intervalos de contadores sem sobreposição e sem retorno ao início por overflow.',
+      'Mostrei que em ECB a independência entre blocos permite trocar, duplicar ou remover blocos cifrados sem conhecer a chave.',
+      'Comparei o efeito de 1 bit invertido em C1 para ECB (corrompe P1), CBC (corrompe P1 e inverte o mesmo bit em P2) e CTR (inverte apenas o mesmo bit em P1).',
+      'Expliquei por que CBC propaga exatamente 1 bit para P2 mas não corrompe P3.',
     ],
   }}
 >
 
-Num CTR de brinquedo, a primeira mensagem usa os contadores 10, 11, 12 e 13; a segunda usa 12, 13 e 14, sob a mesma chave. A equipa afirma que não há reutilização porque os contadores iniciais são diferentes. Avalia a afirmação.
+Considera uma mensagem cifrada em vários blocos:
+
+1. Em modo ECB com uma cifra de bloco de 8 bytes (64 bits), os blocos cifrados correspondem a quatro blocos independentes $C_0, C_1, C_2, C_3$ da frase `"Alice digs Bob. Trudy digs Tom."`. Explica como um atacante altera o significado da frase sem conhecer a chave.
+2. Agora supõe que numa cifragem por blocos (por exemplo AES) exatamente 1 bit do bloco cifrado $C_1$ é invertido em trânsito (por ruído ou ataque). Compara exatamente o que acontece aos blocos decifrados $P_1$, $P_2$ e $P_3$ nos modos ECB, CBC e CTR.
 
 <div slot="hint">
 
-Compara todos os blocos de contador, não só os primeiros.
+Para a segunda parte, escreve a fórmula de decifragem de $P_1$ e $P_2$ em cada modo e observa se $C_1$ passa por $D_K$ ou apenas por um XOR.
 
 </div>
 <div slot="solution">
 
-A afirmação é falsa. Os valores 12 e 13 geram a mesma sequência em duas posições de mensagens distintas, ou seja o XOR das cifras dessas posições revela o XOR dos textos em claro; conhecer um deles permite recuperar o outro. A regra precisa de impedir sobreposição de todos os contadores sob a chave, incluindo o retorno a valores antigos por overflow.
+1. Em **ECB**, cada bloco cifra e decifra de forma totalmente independente ($C_i = E_K(P_i)$). O atacante pode trocar a ordem de $C_1$ e $C_3$, enviando $C_0, C_3, C_2, C_1$; o recetor decifra validamente `"Alice digs Tom. Trudy digs Bob."` sem qualquer erro (ataque _cut-and-paste_).
+2. Com 1 bit alterado em $C_1$:
+   - **ECB:** $P_1 = D_K(C_1)$ fica totalmente corrompido pelo efeito avalanche de $D_K$; $P_2$ e $P_3$ ficam intactos.
+   - **CBC:** $P_1 = D_K(C_1) \oplus IV$ fica totalmente corrompido (passa por $D_K$); em $P_2 = D_K(C_2) \oplus C_1$, o bloco $C_1$ entra diretamente no XOR sem passar por $D_K$, logo **apenas o mesmo bit na mesma posição de $P_2$ é invertido**; $P_3$ fica intacto porque só depende de $C_3$ e $C_2$.
+   - **CTR:** $P_1 = C_1 \oplus E_K(\text{contador}_1)$ inverte **apenas o mesmo bit** em $P_1$; $P_2$ e $P_3$ ficam intactos.
 
 </div>
 <div slot="mistakes">
 
-Inícios únicos não bastam quando as sequências podem sobrepor-se. Tornar os contadores secretos não corrige a reutilização.
+Em CBC, um erro em $C_1$ não se propaga a toda a mensagem nem corrompe todo o bloco $P_2$: só inverte 1 bit específico em $P_2$.
 
 </div>
 </Exercise>
@@ -180,6 +92,76 @@ Não confundas o IV, que só entra no primeiro bloco, com a cifra anterior de ca
 
 <Exercise
   revision={1}
+  id="ctr-contadores-sobrepostos"
+  title="Inícios diferentes, blocos repetidos"
+  explanation="/cadeiras/fsi/modos-protocolos/#ecb-cbc-e-ctr"
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Identifica os contadores 12 e 13 como repetidos.',
+      'Relaciona os blocos repetidos com a mesma sequência XOR sob a mesma chave.',
+      'Exige intervalos de contadores sem sobreposição e sem retorno ao início por overflow.',
+    ],
+  }}
+>
+
+Num CTR de brinquedo, a primeira mensagem usa os contadores 10, 11, 12 e 13; a segunda usa 12, 13 e 14, sob a mesma chave. A equipa afirma que não há reutilização porque os contadores iniciais são diferentes. Avalia a afirmação.
+
+<div slot="hint">
+
+Compara todos os blocos de contador, não só os primeiros.
+
+</div>
+<div slot="solution">
+
+A afirmação é falsa. Os valores 12 e 13 geram a mesma sequência em duas posições de mensagens distintas, ou seja o XOR das cifras dessas posições revela o XOR dos textos em claro; conhecer um deles permite recuperar o outro. A regra precisa de impedir sobreposição de todos os contadores sob a chave, incluindo o retorno a valores antigos por overflow.
+
+</div>
+<div slot="mistakes">
+
+Inícios únicos não bastam quando as sequências podem sobrepor-se. Tornar os contadores secretos não corrige a reutilização.
+
+</div>
+</Exercise>
+
+<Exercise
+  revision={1}
+  id="ctr-reuso"
+  title="Duas cifras, uma sequência"
+  explanation="/cadeiras/fsi/modos-protocolos/#reutilizar-uma-sequência-de-xor"
+  answer={{"kind": "self", "checklist": ["Usa C1 XOR P1 = S.", "Obtém P2 = C2 XOR C1 XOR P1.", "Explica que a repetição da sequência elimina o segredo na relação entre cifras."]}}
+>
+
+Temos $C_1=P_1\oplus S$ e $C_2=P_2\oplus S$. O atacante conhece $P_1$, $C_1$ e $C_2$. Deriva uma expressão para recuperar $P_2$.
+
+  <div slot="hint">
+
+XOR de um valor consigo próprio dá zero.
+
+  </div>
+
+  <div slot="hint-more">
+
+Combina a primeira cifra com a primeira mensagem conhecida.
+
+  </div>
+
+  <div slot="solution">
+
+$C_1\oplus P_1=S$. Assim, $C_2\oplus C_1\oplus P_1=P_2\oplus S\oplus S=P_2$. A defesa depende de não repetir a sequência sob a mesma chave.
+
+  </div>
+
+  <div slot="mistakes">
+
+Ter mensagens diferentes não evita o problema. O nonce pode ser público, mas tem de cumprir o requisito da construção.
+
+  </div>
+
+</Exercise>
+
+<Exercise
+  revision={1}
   id="ctr-alteracao-autenticacao"
   title="A cifra mudou, a etiqueta ficou"
   explanation="/cadeiras/fsi/modos-protocolos/#ordem-entre-cifragem-e-mac"
@@ -195,4 +177,34 @@ Num modelo de um byte em CTR, o texto em claro é `00110000`. O atacante aplica 
 <div slot="solution">
 Retirar a sequência CTR deixa a mesma máscara aplicada ao texto: `00110000 XOR 00000101 = 00110101`. Mudam dois bits, sem necessidade de conhecer a chave. O novo protocolo é Encrypt-then-MAC: a etiqueta autentica a cifra e verifica-se antes de decifrar. A cifra alterada com etiqueta antiga falha, nas hipóteses dadas, e o recetor rejeita-a. Em MAC-then-Encrypt, calcula-se o MAC do texto em claro, concatena-se a etiqueta e cifra-se tudo; o recetor precisa de decifrar antes de obter essa etiqueta. A comparação das ordens não dispensa uma construção analisada.
 </div>
+</Exercise>
+
+<Exercise
+  revision={1}
+  id="aead-repeticao"
+  title="Uma transferência repetida"
+  explanation="/cadeiras/fsi/modos-protocolos/#cifragem-autenticada"
+  answer={{"kind": "self", "checklist": ["Distingue autenticidade/integridade de frescura.", "Explica que uma cifra e etiqueta antigas podem continuar válidas.", "Propõe número de sequência/identificador de operação e rejeição de repetição com estado adequado."]}}
+>
+
+Uma aplicação usa AEAD corretamente, mas aceita a mesma mensagem válida de transferência várias vezes. A etiqueta verifica em todas. Explica a falha e propõe uma regra adicional.
+
+  <div slot="hint">
+
+O atacante mudou algum byte da mensagem?
+
+  </div>
+
+  <div slot="solution">
+
+A aplicação não verifica frescura ou unicidade da operação. Deve autenticar também o contexto relevante e recusar operações já usadas, por exemplo com identificador e estado transacional. AEAD sozinha não define essa política.
+
+  </div>
+
+  <div slot="mistakes">
+
+Não alegues que a etiqueta tem de falhar: a mensagem repetida não foi alterada.
+
+  </div>
+
 </Exercise>
