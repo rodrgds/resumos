@@ -1,21 +1,16 @@
 ---
-title: Praticar soluções
-description: Agrupamento de provas, termos, efeitos, listas abertas e tradução de DCG.
+title: Praticar soluções, árvores e base dinâmica
+description: Recolha de soluções, variáveis livres, árvores binárias, memoização e ciclos dirigidos pela falha.
 section: exercicios
 editorial:
   basedOn: 2026/27
-  review:
-    edition: 2026/27
-    reviewer: Rodrigo
-    date: '2026-10-17'
   sources:
     - title: Programa PFL 2026/27
       url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=587002
-  coverage: Questões próprias sobre os conceitos da lição associada.
+    - title: Aulas PL7 e PL8 e Fichas P05 e P06 de PFL (2026/27)
+      url: https://moodle2627.up.pt/course/view.php?id=4363
+  coverage: Exercícios conceptuais e executáveis sobre findall, bagof, setof, keysort, árvores binárias, memoização e ciclos dirigidos pela falha.
 ---
-
-import gramaticaAnbn from '../../pfl/examples/gramatica-anbn.pl?raw';
-import CodeSnippet from '../../../components/CodeSnippet.astro';
 
 import Exercise from '../../../components/Exercise.astro';
 
@@ -23,130 +18,39 @@ import Exercise from '../../../components/Exercise.astro';
   id="bagof"
   revision={2}
   title="Repetições, grupos e ausência de respostas"
-  explanation="/cadeiras/pfl/solucoes-estruturas-prolog/#quando-aparece-um-grupo-por-pessoa"
+  explanation="/cadeiras/pfl/solucoes-estruturas-prolog/#variáveis-livres-e-quantificador-existencial"
   answer={{ kind: 'self', checklist: ['Calculo cada grupo com repetições.', 'Uso A^ para recolher num só grupo.', 'Distingo lista vazia de falha sem respostas.'] }}
 >
   <div>
 Usa estes factos na ordem escrita:
 
 ```prolog
-inscrito(ana,pfl).
-inscrito(ana,lbaw).
-inscrito(bruno,pfl).
-inscrito(ana,pfl).
+inscrito(ana, pfl).
+inscrito(ana, lbaw).
+inscrito(bruno, pfl).
+inscrito(ana, pfl).
 ```
 
-Calcula todas as respostas de `bagof(C,inscrito(A,C),Cs)` e compara com `bagof(C,A^inscrito(A,C),Cs)` e `setof(C,A^inscrito(A,C),Cs)`. O que acontece se substituíres o objetivo por `inscrito(carla,C)` em `findall`, `bagof` e `setof`?
+Calcula todas as respostas de `bagof(C, inscrito(A, C), Cs)` e compara com `bagof(C, A^inscrito(A, C), Cs)` e `setof(C, A^inscrito(A, C), Cs)`. O que acontece se substituíres o objetivo por `inscrito(carla, C)` em `findall`, `bagof` e `setof`?
 
   </div>
   <div slot="hint">Separa o que o template guarda das variáveis que criam grupos.</div>
   <div slot="solution">
-`A` não aparece no template e não está quantificada. Há dois grupos: `A=ana, Cs=[pfl,lbaw,pfl]` e `A=bruno, Cs=[pfl]`.
+`A` não aparece no template e não está quantificada. Há dois grupos: `A = ana, Cs = [pfl, lbaw, pfl]` e `A = bruno, Cs = [pfl]`.
 
-Com `A^`, há uma só lista: `[pfl,lbaw,pfl,pfl]`, na ordem das provas. `setof` ordena e elimina repetições: `[lbaw,pfl]`.
+Com `A^`, há uma só lista: `[pfl, lbaw, pfl, pfl]`, na ordem das provas. `setof` ordena e elimina repetições: `[lbaw, pfl]`.
 
-Carla não tem inscrições. `findall(C,inscrito(carla,C),Cs)` sucede com `Cs=[]`; `bagof` e `setof` falham. Uma regra que precise de continuar com uma lista vazia deve escolher esse contrato.
+Carla não tem inscrições. `findall(C, inscrito(carla, C), Cs)` sucede com `Cs = []`; `bagof` e `setof` falham. Uma regra que precise de continuar com uma lista vazia deve escolher esse contrato.
 
   </div>
-  <div slot="mistakes">Uma prova repetida continua na lista de bagof; setof remove valores repetidos, não cria uma lista vazia em caso de falha.</div>
-</Exercise>
-
-<Exercise
-  id="operador-direita"
-  revision={1}
-  title="Ler a associatividade declarada"
-  explanation="/cadeiras/pfl/solucoes-estruturas-prolog/#operadores-mudam-a-escrita-do-termo"
-  answer={{
-    kind: 'choice',
-    options: [
-      {
-        text: '`une(p,une(q,r))`',
-        correct: true,
-        explanation:
-          'xfy permite um operador da mesma prioridade no argumento direito.',
-      },
-      {
-        text: '`une(une(p,q),r)`',
-        correct: false,
-        explanation: 'Esta associação corresponde a yfx.',
-      },
-      {
-        text: 'A declaração executa une/2 três vezes.',
-        correct: false,
-        explanation: 'op/3 define como se lê o termo, não executa a operação.',
-      },
-    ],
-  }}
->
-  <p>
-    Depois de <code>{'op(550,xfy,une)'}</code>, que estrutura tem p une q une r?
-  </p>
-  <div slot="hint">
-    <p>x exige prioridade menor; y permite igual.</p>
-  </div>
-  <div slot="solution">
-    <div>
-      A estrutura é <code>{'une(p,une(q,r))'}</code>. Com xfx, a cadeia sem
-      parênteses seria recusada.
-    </div>
-  </div>
-  <div slot="mistakes">
-    <div>
-      A prioridade numérica decide a ligação entre operadores diferentes; x/y
-      decide o encadeamento à mesma prioridade.
-    </div>
-  </div>
-</Exercise>
-
-<Exercise
-  id="univ"
-  revision={1}
-  title="Construir não significa executar"
-  explanation="/cadeiras/pfl/solucoes-estruturas-prolog/#construir-termos-e-executar-objetivos"
-  answer={{
-    kind: 'choice',
-    options: [
-      {
-        text: '`G=soma(4,7,R)`, com R ainda livre.',
-        correct: true,
-        explanation: 'A lista define o functor e os argumentos do termo.',
-      },
-      {
-        text: '`R=11`, sem precisar de outra chamada.',
-        correct: false,
-        explanation: '=.. não chama o predicado soma.',
-      },
-      {
-        text: 'G é sempre a lista `[soma,4,7,R]`.',
-        correct: false,
-        explanation: 'O lado esquerdo fica ligado a um termo composto.',
-      },
-    ],
-  }}
->
-  <p>
-    O que resulta de <code>{'G =.. [soma,4,7,R]'}</code>, antes de qualquer
-    call?
-  </p>
-  <div slot="hint">
-    <p>Não há avaliação aritmética no operador univ.</p>
-  </div>
-  <div slot="solution">
-    <div>
-      G=<code>{'soma(4,7,R)'}</code>. Para calcular uma soma teria de existir
-      uma definição adequada de soma/3 e ser executado <code>{'call(G)'}</code>.
-    </div>
-  </div>
-  <div slot="mistakes">
-    <p>Um termo pode representar um objetivo sem ter sido provado.</p>
-  </div>
+  <div slot="mistakes">Uma prova repetida continua na lista de bagof; setof remove valores repetidos, mas não devolve lista vazia quando não há soluções.</div>
 </Exercise>
 
 <Exercise
   id="keysort-empates"
   revision={1}
   title="Conservar a ordem dos empates"
-  explanation="/cadeiras/pfl/solucoes-estruturas-prolog/#repetir-por-falha-e-ordenar-por-chave"
+  explanation="/cadeiras/pfl/solucoes-estruturas-prolog/#ordenar-pares-com-keysort2"
   answer={{
     kind: 'self',
     checklist: [
@@ -157,26 +61,216 @@ Carla não tem inscrições. `findall(C,inscrito(carla,C),Cs)` sucede com `Cs=[]
   }}
 >
   <div>
-    Calcula <code>{'keysort([3-z,1-b,3-a,3-z],L)'}</code>. Depois indica a
-    diferença se se usasse <code>{'sort'}</code>/2.
+    Calcula <code>{'keysort([3-z, 1-b, 3-a, 3-z], L)'}</code>. Depois indica a
+    diferença se usasses <code>{'sort/2'}</code>.
   </div>
   <div slot="hint">
     <p>
-      <code>{'keysort'}</code> é estável e não elimina pares.
+      <code>{'keysort/2'}</code> é estável e não elimina pares repetidos.
     </p>
   </div>
   <div slot="solution">
     <div>
-      <code>{'keysort'}</code> dá <code>{'[1-b,3-z,3-a,3-z]'}</code>.{' '}
-      <code>{'sort'}</code> dá
-      <code>{'[1-b,3-a,3-z]'}</code>, comparando termos completos e retirando o
-      par repetido.
+      <code>{'keysort/2'}</code> dá <code>{'[1-b, 3-z, 3-a, 3-z]'}</code>.{' '}
+      <code>{'sort/2'}</code> dá <code>{'[1-b, 3-a, 3-z]'}</code>, comparando
+      termos completos e retirando o par repetido.
     </div>
   </div>
   <div slot="mistakes">
     <div>
       Inverter uma lista ordenada para obter ordem decrescente também inverte a
-      ordem dos empates.
+      ordem relativa dos empates.
+    </div>
+  </div>
+</Exercise>
+
+<Exercise
+  id="casais-e-pais"
+  revision={1}
+  title="Recolher casais e pais com dois ou mais filhos"
+  explanation="/cadeiras/pfl/solucoes-estruturas-prolog/#variáveis-livres-e-quantificador-existencial"
+  answer={{
+    kind: 'code',
+    language: 'prolog',
+    starter:
+      'parent(ana, carlos).\nparent(bruno, carlos).\nparent(ana, diana).\nparent(bruno, diana).\nparent(carlos, eva).\nparent(filipa, eva).\nparent(diana, gustavo).\nparent(diana, helena).\nparent(diana, ines).\n\n% Define couples(-Lista) e parents_of_two(-Lista).\n',
+    tests: [
+      {
+        name: 'Casais sem duplicados',
+        code: 'main :- couples(L), sort(L, S), write(S), nl.',
+        output: '[ana-bruno,carlos-filipa]',
+      },
+      {
+        name: 'Sem inversões nem repetições em couples',
+        code: 'main :- couples(L), length(L, N), write(N), nl.',
+        output: '2',
+      },
+      {
+        name: 'Pais com pelo menos dois filhos',
+        code: 'main :- parents_of_two(L), sort(L, S), write(S), nl.',
+        output: '[ana,bruno,diana]',
+      },
+      {
+        name: 'Sem duplicados em parents_of_two',
+        code: 'main :- parents_of_two(L), length(L, N), write(N), nl.',
+        output: '3',
+      },
+    ],
+  }}
+>
+<div>
+Implementa sobre os factos `parent/2` fornecidos:
+
+- `couples(-Lista)`: devolve a lista, sem duplicados nem pares invertidos, dos casais `A-B` (com `A @< B`) que têm pelo menos um filho em comum.
+- `parents_of_two(-Lista)`: devolve a lista, sem duplicados, das pessoas com pelo menos dois filhos distintos.
+
+</div>
+  <div slot="hint">Usa `setof/3` com quantificação existencial para os filhos e impõe `A @< B` para não duplicar pares simétricos.</div>
+  <div slot="solution">
+
+```prolog
+couples(Lista) :-
+    setof(A-B, C^(parent(A, C), parent(B, C), A @< B), Lista), !.
+couples([]).
+
+parents_of_two(Lista) :-
+    setof(P, C1^C2^(parent(P, C1), parent(P, C2), C1 @< C2), Lista), !.
+parents_of_two([]).
+```
+
+`A @< B` garante que cada casal aparece numa única direção (`ana-bruno`, nunca `bruno-ana`) e que `A` e `B` são distintos. De forma análoga, `C1 @< C2` garante dois filhos diferentes, e `setof/3` elimina repetições quando um casal tem vários filhos ou uma pessoa tem três ou mais filhos.
+
+  </div>
+  <div slot="mistakes">Usar `A \= B` em vez de `A @< B` produz `ana-bruno` e `bruno-ana` como entradas separadas. Esquecer `C^` em `setof/3` gera grupos separados por cada filho.</div>
+</Exercise>
+
+<Exercise
+  id="arvore-altura-equilibrio"
+  revision={1}
+  title="Dimensão, altura e equilíbrio de árvores binárias"
+  explanation="/cadeiras/pfl/solucoes-estruturas-prolog/#árvores-binárias"
+  answer={{
+    kind: 'code',
+    language: 'prolog',
+    starter:
+      '% Árvore vazia: null\n% Nó: node(Val, Left, Right)\n% Define tree_size(+Tree, -Size), tree_height(+Tree, -Height) e tree_is_balanced(+Tree).\n',
+    tests: [
+      {
+        name: 'Árvore vazia',
+        code: 'main :- tree_size(null, S), tree_height(null, H), (tree_is_balanced(null) -> B = sim ; B = nao), write(S-H-B), nl.',
+        output: '0-0-sim',
+      },
+      {
+        name: 'Folha única',
+        code: 'main :- T = node(4, null, null), tree_size(T, S), tree_height(T, H), (tree_is_balanced(T) -> B = sim ; B = nao), write(S-H-B), nl.',
+        output: '1-1-sim',
+      },
+      {
+        name: 'Árvore equilibrada',
+        code: 'main :- T = node(3, node(1, null, null), node(7, node(5, null, null), node(9, null, null))), tree_size(T, S), tree_height(T, H), (tree_is_balanced(T) -> B = sim ; B = nao), write(S-H-B), nl.',
+        output: '5-3-sim',
+      },
+      {
+        name: 'Desequilibrada na raiz',
+        code: 'main :- T = node(3, node(1, null, null), node(7, node(5, null, node(6, null, null)), node(9, null, null))), tree_size(T, S), tree_height(T, H), (tree_is_balanced(T) -> B = sim ; B = nao), write(S-H-B), nl.',
+        output: '6-4-nao',
+      },
+      {
+        name: 'Desequilibrada numa subárvore',
+        code: 'main :- L = node(1, node(0, node(-1, null, null), null), null), R = node(5, node(4, null, null), node(6, null, node(7, null, null))), T = node(3, L, R), (tree_is_balanced(T) -> write(sim) ; write(nao)), nl.',
+        output: 'nao',
+      },
+    ],
+  }}
+>
+<div>
+Para árvores binárias representadas por `null` e `node(Val, Left, Right)`, implementa:
+
+- `tree_size(+Tree, -Size)`: número total de nós (`0` para `null`);
+- `tree_height(+Tree, -Height)`: altura da árvore (`0` para `null`);
+- `tree_is_balanced(+Tree)`: sucede se a árvore estiver equilibrada (ambas as subárvores equilibradas e diferença de alturas no máximo `1`).
+
+</div>
+  <div slot="hint">Em `tree_is_balanced/1`, verifica o equilíbrio recursivamente em `Left` e `Right`, além de `abs(HL - HR) =< 1` na raiz.</div>
+  <div slot="solution">
+
+```prolog
+tree_size(null, 0).
+tree_size(node(_, L, R), S) :-
+    tree_size(L, SL),
+    tree_size(R, SR),
+    S is 1 + SL + SR.
+
+tree_height(null, 0).
+tree_height(node(_, L, R), H) :-
+    tree_height(L, HL),
+    tree_height(R, HR),
+    H is 1 + max(HL, HR).
+
+tree_is_balanced(null).
+tree_is_balanced(node(_, L, R)) :-
+    tree_is_balanced(L),
+    tree_is_balanced(R),
+    tree_height(L, HL),
+    tree_height(R, HR),
+    abs(HL - HR) =< 1.
+```
+
+Uma árvore pode ter `HL = HR` na raiz e ainda assim ser desequilibrada numa subárvore interior; por isso as chamadas recursivas a `tree_is_balanced/1` são indispensáveis.
+
+  </div>
+  <div slot="mistakes">Testar `abs(HL - HR) =< 1` apenas na raiz aceita árvores com subárvores degeneradas de igual altura.</div>
+</Exercise>
+
+<Exercise
+  id="memoizacao-asserta"
+  revision={1}
+  title="Escolher asserta/1 e corte na memoização"
+  explanation="/cadeiras/pfl/solucoes-estruturas-prolog/#memoização"
+  answer={{
+    kind: 'choice',
+    options: [
+      {
+        text: 'Coloca o resultado guardado antes da cláusula recursiva e o corte impede recomputar o mesmo valor no retrocesso.',
+        correct: true,
+        explanation:
+          'Com asserta/1 o facto em cache é tentado primeiro; o corte evita que o retrocesso entre na cláusula geral.',
+      },
+      {
+        text: 'assertz/1 daria o mesmo ganho de tempo porque o Prolog indexa primeiro factos sem corpo.',
+        correct: false,
+        explanation:
+          'As cláusulas são tentadas pela ordem em que estão na base: com assertz/1 a cláusula recursiva geral continuaria a ser tentada primeiro.',
+      },
+      {
+        text: 'Sem o corte na cláusula guardada, a base dinâmica apaga o facto no retrocesso.',
+        correct: false,
+        explanation:
+          'Alterações à base dinâmica nunca são desfeitas no retrocesso; sem o corte, o motor apenas recomputaria a solução na cláusula geral.',
+      },
+    ],
+  }}
+>
+  <p>
+    Na versão memoizada de <code>{'fib/2'}</code>, por que se guarda cada
+    resultado com <code>{'asserta((fib(N, F) :- !))'}</code> em vez de{' '}
+    <code>{'assertz(fib(N, F))'}</code>?
+  </p>
+  <div slot="hint">
+    <p>Pensa na ordem em que o Prolog tenta as cláusulas de um predicado.</p>
+  </div>
+  <div slot="solution">
+    <div>
+      <code>{'asserta/1'}</code> insere a cláusula em cache antes da cláusula
+      recursiva geral, pelo que chamadas futuras com o mesmo <code>{'N'}</code>{' '}
+      encontram logo o valor guardado. O corte impede que o retrocesso volte a
+      entrar na regra recursiva.
+    </div>
+  </div>
+  <div slot="mistakes">
+    <div>
+      Com <code>{'assertz/1'}</code>, a cláusula geral continua antes dos
+      valores guardados e a recursão exponencial mantém-se.
     </div>
   </div>
 </Exercise>
@@ -185,7 +279,7 @@ Carla não tem inscrições. `findall(C,inscrito(carla,C),Cs)` sucede com `Cs=[]
   id="falha-efeitos"
   revision={1}
   title="Retroceder sem apagar o ecrã"
-  explanation="/cadeiras/pfl/solucoes-estruturas-prolog/#repetir-por-falha-e-ordenar-por-chave"
+  explanation="/cadeiras/pfl/solucoes-estruturas-prolog/#ciclos-dirigidos-pela-falha"
   answer={{
     kind: 'self',
     checklist: [
@@ -196,127 +290,29 @@ Carla não tem inscrições. `findall(C,inscrito(carla,C),Cs)` sucede com `Cs=[]
   }}
 >
   <div>
-    Há três factos item/1. O predicado mostrar tem uma cláusula
-    <code>{'item(X)'}</code>,<code>{'writeln(X)'}</code>,fail e outra cláusula
-    vazia. Quantas linhas imprime numa chamada, e por que termina com sucesso?
+    Há três factos <code>{'item/1'}</code>. O predicado{' '}
+    <code>{'mostrar/0'}</code> tem uma cláusula{' '}
+    <code>{'mostrar :- item(X), write(X), nl, fail.'}</code> e outra cláusula{' '}
+    <code>{'mostrar.'}</code>. Quantas linhas imprime numa chamada, e por que
+    termina com sucesso?
   </div>
   <div slot="hint">
     <p>
-      Os efeitos de <code>{'writeln'}</code> não são ligações de variáveis.
+      Os efeitos de <code>{'write/1'}</code> não são ligações de variáveis.
     </p>
   </div>
   <div slot="solution">
     <div>
-      Imprime três linhas. fail faz retroceder para item; quando já não há
-      factos, a segunda cláusula sucede. O texto impresso permanece.
+      Imprime três linhas. <code>{'fail'}</code> faz retroceder para{' '}
+      <code>{'item/1'}</code>; quando já não há factos, a segunda cláusula
+      sucede. O texto impresso permanece no ecrã porque operações de I/O não são
+      desfeitas no retrocesso.
     </div>
   </div>
   <div slot="mistakes">
     <div>
-      Sem a cláusula final, a enumeração ainda imprime, mas a chamada termina em
-      falha.
+      Sem a cláusula final <code>{'mostrar.'}</code>, o ciclo continua a
+      imprimir as três linhas, mas a chamada termina em falha.
     </div>
-  </div>
-</Exercise>
-
-<Exercise
-  id="indexacao-motor"
-  revision={1}
-  title="Separar respostas e eficiência"
-  explanation="/cadeiras/pfl/solucoes-estruturas-prolog/#indexação-depende-do-motor"
-  answer={{
-    kind: 'self',
-    checklist: [
-      'A indexação pode excluir cabeças incompatíveis.',
-      'As respostas não devem mudar.',
-      'Identifico versão, argumento conhecido e possíveis otimizações do corpo.',
-    ],
-  }}
->
-  <div>
-    Duas definições equivalentes têm <code>{'estado(ativo,X)'}</code> na cabeça
-    ou <code>{'estado(E,X)'}</code>
-    seguido de <code>{'E=ativo'}</code> no corpo. É correto afirmar que a
-    primeira é sempre mais rápida em qualquer Prolog?
-  </div>
-  <div slot="hint">
-    <p>Um modelo de indexação não é uma regra de todos os motores.</p>
-  </div>
-  <div slot="solution">
-    <div>
-      Não. No modelo clássico do primeiro argumento, a cabeça instanciada
-      oferece informação ao índice. Motores modernos podem transformar a segunda
-      forma. A comparação exige motor, versão, dados e modo da chamada; não se
-      deduz um tempo universal.
-    </div>
-  </div>
-  <div slot="mistakes">
-    <div>
-      Não confundas o functor que identifica o predicado com o índice que
-      seleciona as suas cláusulas.
-    </div>
-  </div>
-</Exercise>
-
-<Exercise
-  id="dcg"
-  revision={2}
-  title="Traduzir a gramática e seguir o consumo"
-  explanation="/cadeiras/pfl/solucoes-estruturas-prolog/#da-dcg-à-cláusula-traduzida"
-  answer={{ kind: 'self', checklist: ['Traduzo a regra recursiva e a alternativa vazia.', 'Aceito [a,a,b,b] com resto vazio.', 'Localizo a falha em [a,b,a,b].'] }}
->
-  <div>
-Traduz para predicados com entrada e resto a DCG:
-
-<CodeSnippet language="prolog" code={gramaticaAnbn} />
-
-Segue o consumo para `[a,a,b,b]` e `[a,b,a,b]`, exigindo resto vazio. Ter dois `a` e dois `b` é suficiente para aceitar?
-
-  </div>
-  <div slot="hint">Os dois argumentos adicionais conservam os restos entre componentes da regra.</div>
-  <div slot="solution">
-A tradução é:
-
-```prolog
-s([a|R1],S) :- s(R1,R2), R2 = [b|S].
-s(S,S).
-```
-
-Na primeira lista, retiramos dois `a`. A alternativa vazia deixa `[b,b]`; no regresso, retiramos um `b` em cada chamada, chegando ao resto `[]`.
-
-Na segunda, retirar o primeiro `a` deixa `[b,a,b]`. A recursão não pode retirar outro `a`; a alternativa vazia conserva esse resto. Retiramos o `b` final da regra exterior, mas ainda sobra `[a,b]`, que não unifica com `[]`. Falha o consumo completo. A gramática exige todos os `a` antes dos `b`, além de igual quantidade.
-
-  </div>
-  <div slot="mistakes">Contagens iguais não impõem a ordem dos tokens.</div>
-</Exercise>
-
-<Exercise
-  id="diferenca-cauda"
-  revision={1}
-  title="Unir duas caudas abertas"
-  explanation="/cadeiras/pfl/solucoes-estruturas-prolog/#listas-abertas-e-diferenças-de-listas"
-  answer={{
-    kind: 'self',
-    checklist: [
-      'Ligo T a [p,q|U].',
-      'Obtenho [m,n,p,q|U]-U.',
-      'Fecho a lista ligando U a [].',
-    ],
-  }}
->
-  <div>
-    Com `juntar_dl(A-B,B-C,A-C)`, junta `[m,n|T]-T` e `[p,q|U]-U`. Que variável
-    fecha a lista do resultado? As duas caudas começam livres e distintas.
-  </div>
-  <div slot="hint">
-    O segundo argumento exige a mesma cauda B usada no primeiro.
-  </div>
-  <div slot="solution">
-    O resultado é `[m,n,p,q|U]-U`. Ligar `U=[]` fecha-o como `[m,n,p,q]-[]`. O
-    prefixo da primeira lista não precisa de ser copiado.
-  </div>
-  <div slot="mistakes">
-    Ligar T a <code>{'[]'}</code> antes de juntar impede acrescentar o segundo
-    segmento. Não reutilizes U como a própria lista completa.
   </div>
 </Exercise>

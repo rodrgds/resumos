@@ -1,0 +1,439 @@
+---
+title: Praticar corte, negação e I/O
+description: Poda com corte, cortes verdes e vermelhos, negação por falha, quantificadores em bases de factos e leitura por stdin.
+section: exercicios
+editorial:
+  basedOn: 2026/27
+  sources:
+    - title: Programa PFL 2026/27
+      url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=587002
+    - title: Slides PL6 e ficha P04 de PFL 2026/27
+      url: https://moodle2627.up.pt/course/view.php?id=4363
+  coverage: Negação por falha com variáveis livres, classificação de cortes, unificação de saída após corte, quantificadores em bases de factos, máximo determinístico e leitura de inteiros via stdin.
+---
+
+import Exercise from '../../../components/Exercise.astro';
+
+<Exercise
+  id="negacao"
+  revision={1}
+  title="Negar sem gerar candidatos"
+  explanation="/cadeiras/pfl/corte-negacao-io/#negação-por-falha-e-condicionais"
+  answer={{
+    kind: 'choice',
+    options: [
+      {
+        text: 'Falha sem devolver uma lista de não pais.',
+        correct: true,
+        explanation: 'Encontrar uma prova positiva faz falhar a negação.',
+      },
+      {
+        text: 'Devolve todas as pessoas exceto `ana`.',
+        correct: false,
+        explanation: 'A negação por falha não enumera o domínio.',
+      },
+      {
+        text: 'Liga `X` a `ana` e tem sucesso.',
+        correct: false,
+        explanation:
+          'Essa prova positiva é precisamente o motivo da falha da negação.',
+      },
+    ],
+  }}
+>
+  <p>
+    Existe o facto <code>{'pai(ana, leo)'}</code>. Que sucede com a consulta{' '}
+    <code>{'\\+ pai(X, leo)'}</code>?
+  </p>
+  <div slot="hint">Tenta provar primeiro o objetivo interior.</div>
+  <div slot="solution">
+    <p>
+      A consulta falha. Para procurar não pais, gera primeiro cada candidato
+      (por exemplo com <code>pessoa(X)</code>) e só depois nega o objetivo com{' '}
+      <code>X</code> instanciado.
+    </p>
+  </div>
+  <div slot="mistakes">
+    Não leias negação por falha como complemento automático de um conjunto.
+  </div>
+</Exercise>
+
+<Exercise
+  id="corte-verde"
+  revision={1}
+  title="O corte é verde?"
+  explanation="/cadeiras/pfl/corte-negacao-io/#corte-verde-e-corte-vermelho"
+  answer={{
+    kind: 'choice',
+    options: [
+      {
+        text: 'Não; retirá-lo acrescenta respostas erradas.',
+        correct: true,
+        explanation:
+          'Para `(7, 5, M)`, sem corte a segunda cláusula também devolve `M = 5`.',
+      },
+      {
+        text: 'Sim; só torna o programa mais rápido.',
+        correct: false,
+        explanation:
+          'Altera o conjunto lógico de respostas quando o corte é removido.',
+      },
+      {
+        text: 'Sim, porque aparece depois de uma comparação.',
+        correct: false,
+        explanation:
+          'A posição depois de um teste não basta se a segunda cláusula não tiver guarda exclusiva.',
+      },
+    ],
+  }}
+>
+  <p>
+    Um máximo tem a primeira cláusula{' '}
+    <code>{'maximo(X, Y, X) :- X >= Y, !.'}</code> e uma segunda sem guarda{' '}
+    <code>{'maximo(_, Y, Y).'}</code>. O corte é verde em{' '}
+    <code>maximo(+, +, -)</code>?
+  </p>
+  <div slot="hint">
+    Remove o corte e consulta <code>maximo(7, 5, M)</code>.
+  </div>
+  <div slot="solution">
+    <p>
+      É vermelho nesse contrato: sem o corte, a segunda cláusula devolve também{' '}
+      <code>M = 5</code>. Para o corte ser verde, a segunda cláusula precisa da
+      guarda <code>{'X < Y'}</code> (e, para ser correto em{' '}
+      <code>(+, +, +)</code>, a saída da primeira cláusula deve unificar depois
+      do corte).
+    </p>
+  </div>
+  <div slot="mistakes">
+    Não classifiques um corte apenas pela sua posição textual sem comparar o
+    programa com e sem corte.
+  </div>
+</Exercise>
+
+<Exercise
+  id="comparar-cortes"
+  revision={3}
+  title="Corte e resultado já instanciado"
+  explanation="/cadeiras/pfl/corte-negacao-io/#corte-verde-e-corte-vermelho"
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Mostro que `maximo(7, 5, 5)` falha na unificação da primeira cabeça antes de atingir o corte.',
+      'Mostro que cai na segunda cláusula e sucede erradamente com `5`.',
+      'Reescrevo unificando `Z = X` depois do corte e com a guarda `X < Y` na segunda cláusula.',
+    ],
+  }}
+>
+  <div>
+
+Considera:
+
+```prolog
+maximo(X, Y, X) :- X >= Y, !.
+maximo(_, Y, Y).
+```
+
+Segue `maximo(7, 5, M)` e `maximo(7, 5, 5)`. Por que a primeira consulta parece correta e a segunda devolve uma resposta errada? Reescreve o predicado para ser correto em todos os modos `(+, +, ?)` e usar apenas corte verde.
+
+  </div>
+  <div slot="hint">A cabeça é unificada antes de o corpo (e o corte) executarem.</div>
+  <div slot="solution">
+
+Com saída livre (`maximo(7, 5, M)`), a primeira cabeça liga `M = 7`, o teste `7 >= 5` passa e o corte impede a segunda cláusula.
+
+Com saída já instanciada (`maximo(7, 5, 5)`), a primeira cabeça exige que o 1.º e o 3.º argumentos sejam iguais (`7 = 5`). Falha antes de chegar ao corte, entra em `maximo(_, Y, Y)` e aceita erradamente `5`.
+
+A versão correta com corte verde adia a unificação da saída para depois do corte e guarda a segunda cláusula:
+
+```prolog
+maximo(X, Y, Z) :-
+    X >= Y, !,
+    Z = X.
+maximo(X, Y, Y) :-
+    X < Y.
+```
+
+Agora `maximo(7, 5, 5)` entra na primeira cláusula, atravessa `7 >= 5, !`, falha em `5 = 7` e não tenta a segunda cláusula. Como a segunda cláusula exige `X < Y`, retirar o corte não acrescenta soluções.
+
+  </div>
+  <div slot="mistakes">Um corte nunca protege uma cláusula cuja cabeça nem sequer unificou.</div>
+</Exercise>
+
+<Exercise
+  id="negacao-progenitor-comum"
+  revision={1}
+  title="Colocar o progenitor dentro da negação"
+  explanation="/cadeiras/pfl/corte-negacao-io/#negar-e-quantificar-em-bases-de-factos"
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Mostro a resposta errada `ana` pela alternativa `ines`.',
+      'Obtenho `rui` uma só vez na versão corrigida.',
+      'Nego a existência de qualquer progenitor partilhado.',
+    ],
+  }}
+>
+  <div>
+
+A base da lição tem `crianca(ana)`, `crianca(bruno)` e `crianca(rui)`, um facto por criança. Tomás é progenitor de Ana e Bruno; Inês apenas de Ana; José e Maria apenas de Rui. Analisa `mau(P) :- progenitor(M, P), \+ (progenitor(M, O), O \= P).`. Calcula todas as respostas na ordem destes factos e corrige-o para enumerar cada criança sem irmãos no máximo uma vez. Os registos desta base finita são completos para estas três crianças.
+
+  </div>
+  <div slot="solution">
+
+A primeira tentativa de Ana por Tomás encontra Bruno e falha. A tentativa por Inês não encontra outra criança e aceita Ana erradamente. Rui passa por José e volta a passar por Maria. As respostas são `[ana, rui, rui]`.
+
+```prolog
+sem_irmaos(P) :-
+    crianca(P),
+    \+ (progenitor(M, P), progenitor(M, O), O \= P).
+```
+
+A correção enumera `[rui]`: Ana e Bruno têm um progenitor comum. `P` fica instanciado antes da negação, e `M` e `O` procuram uma testemunha interior. A pergunta é "não existe qualquer progenitor partilhado", em vez de "existe um progenitor sem outra criança".
+
+  </div>
+</Exercise>
+
+<Exercise
+  id="todos-ids-existem"
+  revision={1}
+  title="Não deixar desaparecer um id desconhecido"
+  explanation="/cadeiras/pfl/corte-negacao-io/#negar-e-quantificar-em-bases-de-factos"
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Recuso `99` mesmo quando não aparece em `video/2`.',
+      'Valido o utilizador e cada cabeça antes de recursar.',
+      'Aceito lista vazia apenas no âmbito de um utilizador registado.',
+    ],
+  }}
+>
+  <div>
+
+Na base da lição, Ana pode ver `10` e `11`, mas não `12`. Não existe vídeo `99`. O predicado `incompleto` procura uma violação apenas entre os vídeos existentes. Calcula as respostas para `[10, 11]`, `[12]`, `[99]` e `[]`. Define uma versão recursiva que exige utilizador registado e existência e permissão de todos os vídeos pedidos, sem `findall`, `bagof` ou `setof`.
+
+  </div>
+  <div slot="solution">
+
+O incompleto aceita `[10, 11]`, recusa `[12]`, aceita erradamente `[99]` e aceita `[]`. Com `99`, `video(99, D)` falha antes de testar acesso, logo não há violação que faça a negação exterior falhar.
+
+```prolog
+pode_ver(U, V) :- video(V, D), (D = U ; segue(U, D)).
+todos_visiveis(U, Vs) :- utilizador(U), todos(U, Vs).
+todos(_, []).
+todos(U, [V|Vs]) :- pode_ver(U, V), todos(U, Vs).
+```
+
+A versão completa aceita `[10, 11]`, recusa `[12]` e `[99]` e aceita `[]` apenas para utilizadores registados.
+
+  </div>
+</Exercise>
+
+<Exercise
+  id="cortes-p04-traco"
+  revision={1}
+  title="Prever soluções com corte na consulta e nas cláusulas"
+  explanation="/cadeiras/pfl/corte-negacao-io/#como-o-corte-poda-a-procura"
+  answer={{
+    kind: 'choice',
+    options: [
+      {
+        text: 'Duas soluções: `X = 1, Y = 1` e `X = 1, Y = 2`.',
+        correct: true,
+        explanation: 'O corte na consulta fixa `X = 1`, mas `s(Y)` à direita ainda gera `1` e `2` (o corte interno de `s(2)` poda `s(3)`).',
+      },
+      {
+        text: 'Uma solução: `X = 1, Y = 1`.',
+        correct: false,
+        explanation: 'O corte não poda objetivos à sua direita: `s(Y)` ainda retrocede para a segunda cláusula.',
+      },
+      {
+        text: 'Três soluções: `X = 1` com `Y = 1`, `Y = 2` e `Y = 3`.',
+        correct: false,
+        explanation: 'A cláusula `s(2) :- !.` descarta `s(3)` dentro da chamada `s(Y)`.',
+      },
+      {
+        text: 'Quatro soluções: `(1,1)`, `(1,2)`, `(2,1)` e `(2,2)`.',
+        correct: false,
+        explanation: 'O corte entre `s(X)` e `s(Y)` descarta as alternativas de `s(X)`, pelo que `X = 2` nunca é tentado.',
+      },
+    ],
+  }}
+>
+  <div>
+
+Considera o programa da ficha P04:
+
+```prolog
+s(1).
+s(2) :- !.
+s(3).
+```
+
+Quais são todas as soluções da consulta `?- s(X), !, s(Y).`?
+
+  </div>
+  <div slot="hint">Lembra-te do que `!` poda à esquerda e do que deixa livre à direita.</div>
+<div slot="solution">
+
+1. `s(X)` encontra `X = 1` e `!` poda as restantes cláusulas de `s(X)`.
+2. `s(Y)` está à direita do corte da consulta: devolve primeiro `Y = 1`, e no retrocesso entra em `s(2) :- !.`, devolvendo `Y = 2`.
+3. O corte dentro de `s(2)` impede `s(Y)` de tentar `s(3)`. Sem mais alternativas para `s(Y)`, o retrocesso encontra o `!` da consulta e termina.
+
+Resultado: `X = 1, Y = 1` e `X = 1, Y = 2`.
+
+</div>
+</Exercise>
+
+<Exercise
+  id="maximo-lista-verde"
+  revision={1}
+  title="Máximo determinístico com cortes verdes"
+  explanation="/cadeiras/pfl/corte-negacao-io/#corte-verde-e-corte-vermelho"
+  answer={{
+    kind: 'code',
+    language: 'prolog',
+    starter:
+      '% Define max_det(+A, +B, ?M) e maximum(+Lista, ?M)\n% determinísticos (uma única solução, sem respostas erradas).\n',
+    tests: [
+      {
+        name: 'max_det determinístico e falha em valor errado',
+        code: 'main :- findall(M, max_det(3, 1, M), L1), findall(M, max_det(1, 5, M), L2), (max_det(3, 1, 1) -> Bad = sim ; Bad = nao), write(L1), nl, write(L2), nl, write(Bad), nl.',
+        output: '[3]\n[5]\nnao',
+      },
+      {
+        name: 'Lista com negativos e repetidos',
+        code: 'main :- findall(M, maximum([-5, -2, -9, -2], M), L), write(L), nl.',
+        output: '[-2]',
+      },
+      {
+        name: 'Lista unitária',
+        code: 'main :- findall(M, maximum([7], M), L), write(L), nl.',
+        output: '[7]',
+      },
+      {
+        name: 'Valor errado e lista vazia falham',
+        code: 'main :- (maximum([1, 2, 1], 1) -> A = sim ; A = nao), (maximum([], _) -> B = sim ; B = nao), write(A), nl, write(B), nl.',
+        output: 'nao\nnao',
+      },
+    ],
+  }}
+>
+  <p>
+    Define <code>max_det(+A, +B, ?M)</code> e{' '}
+    <code>maximum(+Lista, ?M)</code> para listas não vazias de números (ficha
+    P04), garantindo que são determinísticos, falham em valores incorretos como{' '}
+    <code>max_det(3, 1, 1)</code> ou <code>maximum([1, 2, 1], 1)</code> e usam
+    apenas cortes verdes.
+  </p>
+  <div slot="hint">
+    Em <code>max_det/3</code>, unifica <code>M = A</code> apenas depois do corte
+    e mantém a guarda <code>{'A < B'}</code> na segunda cláusula.
+  </div>
+  <div slot="hint-more">
+    Em <code>maximum/2</code>, usa o caso base <code>maximum([X], X) :- !.</code>{' '}
+    e reduz a cauda na cláusula recursiva combinando com <code>max_det/3</code>.
+  </div>
+  <div slot="solution">
+
+```prolog
+max_det(A, B, M) :-
+    A >= B, !,
+    M = A.
+max_det(A, B, B) :-
+    A < B.
+
+maximum([X], X) :- !.
+maximum([H|T], M) :-
+    maximum(T, MT),
+    max_det(H, MT, M).
+```
+
+Se a lista tiver apenas negativos (`[-5, -2, -9, -2]`), o caso base `[X]` inicializa o máximo com um elemento real da lista (nunca com `0`). O corte em `maximum([X], X) :- !.` é verde porque a segunda cláusula falharia de qualquer forma ao tentar `maximum([], MT)`.
+
+  </div>
+  <div slot="mistakes">
+    Não inicializes um acumulador a <code>0</code>: falha em listas formadas
+    apenas por números negativos.
+  </div>
+</Exercise>
+
+<Exercise
+  id="ler-numero-stdin"
+  revision={1}
+  title="Ler um inteiro dígito a dígito da entrada padrão"
+  explanation="/cadeiras/pfl/corte-negacao-io/#entrada-e-saída"
+  answer={{
+    kind: 'code',
+    language: 'prolog',
+    starter:
+      '% Define read_number(-X) lendo dígito a dígito com peek_code/1 e get_code/1\n% até à quebra de linha (código 10), consumindo-a no fim.\n',
+    tests: [
+      {
+        name: 'Número de dois dígitos',
+        input: '42\n',
+        code: 'main :- read_number(X), write(X), nl.',
+        output: '42',
+      },
+      {
+        name: 'Zero',
+        input: '0\n',
+        code: 'main :- read_number(X), write(X), nl.',
+        output: '0',
+      },
+      {
+        name: 'Três dígitos',
+        input: '105\n',
+        code: 'main :- read_number(X), write(X), nl.',
+        output: '105',
+      },
+      {
+        name: 'Dois números em linhas seguidas',
+        input: '12\n308\n',
+        code: 'main :- read_number(A), read_number(B), S is A + B, write(S), nl.',
+        output: '320',
+      },
+    ],
+  }}
+>
+  <p>
+    Define <code>read_number(-X)</code> (ficha P04) sem usar <code>read/1</code>
+    : lê um inteiro não negativo dígito a dígito da entrada padrão usando{' '}
+    <code>peek_code/1</code> e <code>get_code/1</code> até ao fim da linha
+    (código ASCII <code>10</code>), consumindo a mudança de linha para que uma
+    leitura seguinte funcione na linha abaixo.
+  </p>
+  <div slot="hint">
+    Os códigos ASCII de <code>0</code> a <code>9</code> vão de <code>48</code> a{' '}
+    <code>57</code>; o dígito numérico é <code>C - 48</code>.
+  </div>
+  <div slot="hint-more">
+    Usa um acumulador <code>Acc</code> iniciado a <code>0</code> e atualiza-o em
+    cada dígito com <code>Acc1 is Acc * 10 + (C - 48)</code>.
+  </div>
+  <div slot="solution">
+
+```prolog
+read_number(X) :-
+    read_number_acc(0, X).
+
+read_number_acc(Acc, X) :-
+    peek_code(C),
+    C >= 48, C =< 57, !,
+    get_code(C),
+    Acc1 is Acc * 10 + (C - 48),
+    read_number_acc(Acc1, X).
+read_number_acc(X, X) :-
+    peek_code(C),
+    (C =:= 10 -> get_code(10) ; true).
+```
+
+O corte na primeira cláusula torna `read_number/1` determinístico: quando o próximo código não é um dígito (por exemplo, `10` de nova linha ou `-1` de fim de ficheiro), a segunda cláusula fecha o acumulador e consome o `10` para deixar a linha seguinte pronta a ser lida.
+
+  </div>
+  <div slot="mistakes">
+    Se usares apenas <code>peek_code/1</code> sem consumir o código{' '}
+    <code>10</code> no fim, a chamada seguinte de <code>read_number/1</code>{' '}
+    encontra logo a quebra de linha e devolve <code>0</code>.
+  </div>
+</Exercise>

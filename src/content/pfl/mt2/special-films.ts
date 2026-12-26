@@ -16,8 +16,8 @@ export const questions: PrologQuestion[] = [
       tests: [
         {
           name: 'Encontrar',
-          code: 'main :- findall(A-M, plays_twins(A,M), L), write_canonical(L), nl.',
-          output: '[-(lisaKudrow,friends),-(lisaKudrow,friends)]',
+          code: 'main :- findall(A-M, plays_twins(A,M), L), sort(L, S), write_canonical(S), nl.',
+          output: '[-(lisaKudrow,friends)]',
         },
         {
           name: 'Ausente',
@@ -29,8 +29,9 @@ export const questions: PrologQuestion[] = [
     solution:
       ':- dynamic by/3.\n% by(Character, Movie, Actor).\nby(jackRyan, theSumOfAllFears, benAffleck).\nby(cathyMuller, theSumOfAllFears, bridgetMoynahan).\nby(jackRyan, theHuntForRedOctober, alecBaldwin).\nby(jackRyan, patriotGames, harrisonFord).\nby(cathyMuller, patriotGames, anneArcher).\nby(jackRyan, clearAndPresentDanger, harrisonFord).\nby(cathyMuller, clearAndPresentDanger, anneArcher).\nby(president, airForceOne, harrisonFord).\nby(frasierCrane, cheers, kelseyGrammer).\nby(frasierCrane, frasier, kelseyGrammer).\nby(rachelGreen, friends, jenniferAniston).\nby(monicaGeller, friends, courteneyCox).\nby(phoebeBuffay, friends, lisaKudrow).\nby(ursulaBuffay, friends, lisaKudrow).\nby(joeyTribbiani, friends, mattLeBlanc).\nby(joeyTribbiani, joey, mattLeBlanc).\nby(alexGarrett, joey, andreaAnders).\nby(stephenColbert, dailyShow, stephenColbert).\nby(stephenColbert, theColbertReport, stephenColbert).\nby(addisonMontgomery, privatePractice, kateWalsh).\nby(addisonMontgomery, greysAnatomy, kateWalsh).\nby(mattMurdock, daredevil, benAffleck).\nby(elektraNatchios, daredevil, jenniferGarner).\nby(elektraNatchios, elektra, jenniferGarner).\nby(elektraNatchios, elektra, lauraWard).\nby(sydneyBristow, alias, jenniferGarner).\n\nplays_twins(A, M) :- by(C1, M, A), by(C2, M, A), C1 \\= C2.',
     reasoning:
-      'Relaciona os factos pelos campos pedidos, preservando as condições e os resultados distintos.',
-    explanation: '/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha',
+      'Procura dois factos `by/3` com o mesmo filme `M` e o mesmo ator `A` mas personagens distintas (`C1 \\= C2` ou `C1 @< C2`).',
+    explanation:
+      '/cadeiras/pfl/logica-unificacao-prolog/#factos-regras-e-queries',
   },
   {
     id: 'mt2-films-actor-movies',
@@ -60,8 +61,9 @@ export const questions: PrologQuestion[] = [
     solution:
       ':- dynamic by/3.\n% by(Character, Movie, Actor).\nby(jackRyan, theSumOfAllFears, benAffleck).\nby(cathyMuller, theSumOfAllFears, bridgetMoynahan).\nby(jackRyan, theHuntForRedOctober, alecBaldwin).\nby(jackRyan, patriotGames, harrisonFord).\nby(cathyMuller, patriotGames, anneArcher).\nby(jackRyan, clearAndPresentDanger, harrisonFord).\nby(cathyMuller, clearAndPresentDanger, anneArcher).\nby(president, airForceOne, harrisonFord).\nby(frasierCrane, cheers, kelseyGrammer).\nby(frasierCrane, frasier, kelseyGrammer).\nby(rachelGreen, friends, jenniferAniston).\nby(monicaGeller, friends, courteneyCox).\nby(phoebeBuffay, friends, lisaKudrow).\nby(ursulaBuffay, friends, lisaKudrow).\nby(joeyTribbiani, friends, mattLeBlanc).\nby(joeyTribbiani, joey, mattLeBlanc).\nby(alexGarrett, joey, andreaAnders).\nby(stephenColbert, dailyShow, stephenColbert).\nby(stephenColbert, theColbertReport, stephenColbert).\nby(addisonMontgomery, privatePractice, kateWalsh).\nby(addisonMontgomery, greysAnatomy, kateWalsh).\nby(mattMurdock, daredevil, benAffleck).\nby(elektraNatchios, daredevil, jenniferGarner).\nby(elektraNatchios, elektra, jenniferGarner).\nby(elektraNatchios, elektra, lauraWard).\nby(sydneyBristow, alias, jenniferGarner).\n\nactor_movies(A, L) :- actor_movies_acc(A, [], L).\nactor_movies_acc(A, Seen, L) :- by(_, M, A), \\+ member(M, Seen), !, actor_movies_acc(A, [M|Seen], L).\nactor_movies_acc(_, L, L).',
     reasoning:
-      'Relaciona os factos pelos campos pedidos, preservando as condições e os resultados distintos.',
-    explanation: '/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha',
+      'Sem `findall`/`setof`, acumula em `Seen` cada filme distinto do ator com `\\+ member(M, Seen)` e usa um corte para avançar até esgotar os filmes novos.',
+    explanation:
+      '/cadeiras/pfl/corte-negacao-io/#negar-e-quantificar-em-bases-de-factos',
   },
   {
     id: 'mt2-films-change-self',
@@ -91,8 +93,9 @@ export const questions: PrologQuestion[] = [
     solution:
       ':- dynamic by/3.\n% by(Character, Movie, Actor).\nby(jackRyan, theSumOfAllFears, benAffleck).\nby(cathyMuller, theSumOfAllFears, bridgetMoynahan).\nby(jackRyan, theHuntForRedOctober, alecBaldwin).\nby(jackRyan, patriotGames, harrisonFord).\nby(cathyMuller, patriotGames, anneArcher).\nby(jackRyan, clearAndPresentDanger, harrisonFord).\nby(cathyMuller, clearAndPresentDanger, anneArcher).\nby(president, airForceOne, harrisonFord).\nby(frasierCrane, cheers, kelseyGrammer).\nby(frasierCrane, frasier, kelseyGrammer).\nby(rachelGreen, friends, jenniferAniston).\nby(monicaGeller, friends, courteneyCox).\nby(phoebeBuffay, friends, lisaKudrow).\nby(ursulaBuffay, friends, lisaKudrow).\nby(joeyTribbiani, friends, mattLeBlanc).\nby(joeyTribbiani, joey, mattLeBlanc).\nby(alexGarrett, joey, andreaAnders).\nby(stephenColbert, dailyShow, stephenColbert).\nby(stephenColbert, theColbertReport, stephenColbert).\nby(addisonMontgomery, privatePractice, kateWalsh).\nby(addisonMontgomery, greysAnatomy, kateWalsh).\nby(mattMurdock, daredevil, benAffleck).\nby(elektraNatchios, daredevil, jenniferGarner).\nby(elektraNatchios, elektra, jenniferGarner).\nby(elektraNatchios, elektra, lauraWard).\nby(sydneyBristow, alias, jenniferGarner).\n\nchangeSelf :- retract(by(A, M, A)), assertz(by(self, M, A)), fail.\nchangeSelf.',
     reasoning:
-      'Relaciona os factos pelos campos pedidos, preservando as condições e os resultados distintos.',
-    explanation: '/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha',
+      'Retira da base dinâmica cada facto `by(A, M, A)` com `retract/1`, insere `by(self, M, A)` com `assertz/1` e usa `fail` para percorrer todos; a segunda cláusula garante sucesso final.',
+    explanation:
+      '/cadeiras/pfl/solucoes-estruturas-prolog/#base-de-conhecimento-dinâmica',
   },
   {
     id: 'mt2-films-played-by',
@@ -122,7 +125,7 @@ export const questions: PrologQuestion[] = [
     solution:
       ':- dynamic by/3.\n% by(Character, Movie, Actor).\nby(jackRyan, theSumOfAllFears, benAffleck).\nby(cathyMuller, theSumOfAllFears, bridgetMoynahan).\nby(jackRyan, theHuntForRedOctober, alecBaldwin).\nby(jackRyan, patriotGames, harrisonFord).\nby(cathyMuller, patriotGames, anneArcher).\nby(jackRyan, clearAndPresentDanger, harrisonFord).\nby(cathyMuller, clearAndPresentDanger, anneArcher).\nby(president, airForceOne, harrisonFord).\nby(frasierCrane, cheers, kelseyGrammer).\nby(frasierCrane, frasier, kelseyGrammer).\nby(rachelGreen, friends, jenniferAniston).\nby(monicaGeller, friends, courteneyCox).\nby(phoebeBuffay, friends, lisaKudrow).\nby(ursulaBuffay, friends, lisaKudrow).\nby(joeyTribbiani, friends, mattLeBlanc).\nby(joeyTribbiani, joey, mattLeBlanc).\nby(alexGarrett, joey, andreaAnders).\nby(stephenColbert, dailyShow, stephenColbert).\nby(stephenColbert, theColbertReport, stephenColbert).\nby(addisonMontgomery, privatePractice, kateWalsh).\nby(addisonMontgomery, greysAnatomy, kateWalsh).\nby(mattMurdock, daredevil, benAffleck).\nby(elektraNatchios, daredevil, jenniferGarner).\nby(elektraNatchios, elektra, jenniferGarner).\nby(elektraNatchios, elektra, lauraWard).\nby(sydneyBristow, alias, jenniferGarner).\n\nplayedBy(C, L) :- findall(A, by(C, _, A), As), sort(As, Actors), findall(A-Ms, (member(A, Actors), findall(M, by(C, M, A), Ms)), L).',
     reasoning:
-      'Relaciona os factos pelos campos pedidos, preservando as condições e os resultados distintos.',
+      'Recolhe os atores distintos da personagem `C` com `findall/3` e `sort/2`, e constrói os pares `Actor-Movies` agrupando os filmes de cada ator.',
     explanation: '/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha',
   },
   {
@@ -151,10 +154,11 @@ export const questions: PrologQuestion[] = [
       ],
     },
     solution:
-      ':- dynamic by/3.\n% by(Character, Movie, Actor).\nby(jackRyan, theSumOfAllFears, benAffleck).\nby(cathyMuller, theSumOfAllFears, bridgetMoynahan).\nby(jackRyan, theHuntForRedOctober, alecBaldwin).\nby(jackRyan, patriotGames, harrisonFord).\nby(cathyMuller, patriotGames, anneArcher).\nby(jackRyan, clearAndPresentDanger, harrisonFord).\nby(cathyMuller, clearAndPresentDanger, anneArcher).\nby(president, airForceOne, harrisonFord).\nby(frasierCrane, cheers, kelseyGrammer).\nby(frasierCrane, frasier, kelseyGrammer).\nby(rachelGreen, friends, jenniferAniston).\nby(monicaGeller, friends, courteneyCox).\nby(phoebeBuffay, friends, lisaKudrow).\nby(ursulaBuffay, friends, lisaKudrow).\nby(joeyTribbiani, friends, mattLeBlanc).\nby(joeyTribbiani, joey, mattLeBlanc).\nby(alexGarrett, joey, andreaAnders).\nby(stephenColbert, dailyShow, stephenColbert).\nby(stephenColbert, theColbertReport, stephenColbert).\nby(addisonMontgomery, privatePractice, kateWalsh).\nby(addisonMontgomery, greysAnatomy, kateWalsh).\nby(mattMurdock, daredevil, benAffleck).\nby(elektraNatchios, daredevil, jenniferGarner).\nby(elektraNatchios, elektra, jenniferGarner).\nby(elektraNatchios, elektra, lauraWard).\nby(sydneyBristow, alias, jenniferGarner).\n\nmost_popular(Exclude, List, N) :- setof(A, C^M^(by(C,M,A), \\+ member(A,Exclude)), Actors), findall(Count-A, (member(A,Actors), setof(M,C^by(C,M,A),Movies), length(Movies,Count)), Pairs), keysort(Pairs,Sorted), last(Sorted,N-_), findall(A,member(N-A,Sorted),List).',
+      ':- dynamic by/3.\n% by(Character, Movie, Actor).\nby(jackRyan, theSumOfAllFears, benAffleck).\nby(cathyMuller, theSumOfAllFears, bridgetMoynahan).\nby(jackRyan, theHuntForRedOctober, alecBaldwin).\nby(jackRyan, patriotGames, harrisonFord).\nby(cathyMuller, patriotGames, anneArcher).\nby(jackRyan, clearAndPresentDanger, harrisonFord).\nby(cathyMuller, clearAndPresentDanger, anneArcher).\nby(president, airForceOne, harrisonFord).\nby(frasierCrane, cheers, kelseyGrammer).\nby(frasierCrane, frasier, kelseyGrammer).\nby(rachelGreen, friends, jenniferAniston).\nby(monicaGeller, friends, courteneyCox).\nby(phoebeBuffay, friends, lisaKudrow).\nby(ursulaBuffay, friends, lisaKudrow).\nby(joeyTribbiani, friends, mattLeBlanc).\nby(joeyTribbiani, joey, mattLeBlanc).\nby(alexGarrett, joey, andreaAnders).\nby(stephenColbert, dailyShow, stephenColbert).\nby(stephenColbert, theColbertReport, stephenColbert).\nby(addisonMontgomery, privatePractice, kateWalsh).\nby(addisonMontgomery, greysAnatomy, kateWalsh).\nby(mattMurdock, daredevil, benAffleck).\nby(elektraNatchios, daredevil, jenniferGarner).\nby(elektraNatchios, elektra, jenniferGarner).\nby(elektraNatchios, elektra, lauraWard).\nby(sydneyBristow, alias, jenniferGarner).\n\nlast_elem([X], X).\nlast_elem([_|T], X) :- last_elem(T, X).\nmost_popular(Exclude, List, N) :- setof(A, C^M^(by(C,M,A), \\+ member(A,Exclude)), Actors), findall(Count-A, (member(A,Actors), setof(M,C^by(C,M,A),Movies), length(Movies,Count)), Pairs), keysort(Pairs,Sorted), last_elem(Sorted,N-_), findall(A,member(N-A,Sorted),List).',
     reasoning:
-      'Relaciona os factos pelos campos pedidos, preservando as condições e os resultados distintos.',
-    explanation: '/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha',
+      'Usa `setof/3` com quantificação existencial (`C^M^`) para listar os atores não excluídos e contar filmes distintos por ator, ordena os pares `Count-Actor` com `keysort/2` e recolhe todos os empatados no máximo.',
+    explanation:
+      '/cadeiras/pfl/solucoes-estruturas-prolog/#variáveis-livres-e-quantificador-existencial',
   },
   {
     id: 'mt2-films-connection',
@@ -175,6 +179,12 @@ export const questions: PrologQuestion[] = [
           output: '[jenniferAniston,friends,courteneyCox]',
         },
         {
+          name: 'Vários saltos',
+          code: 'main :- once(connection_link(lauraWard,bridgetMoynahan,L)), write_canonical(L), nl.',
+          output:
+            '[lauraWard,elektra,jenniferGarner,daredevil,benAffleck,theSumOfAllFears,bridgetMoynahan]',
+        },
+        {
           name: 'Sem ligação',
           code: 'main :- findall(L, connection_link(jenniferAniston,benAffleck,L), R), write_canonical(R), nl.',
           output: '[]',
@@ -184,8 +194,9 @@ export const questions: PrologQuestion[] = [
     solution:
       ':- dynamic by/3.\n% by(Character, Movie, Actor).\nby(jackRyan, theSumOfAllFears, benAffleck).\nby(cathyMuller, theSumOfAllFears, bridgetMoynahan).\nby(jackRyan, theHuntForRedOctober, alecBaldwin).\nby(jackRyan, patriotGames, harrisonFord).\nby(cathyMuller, patriotGames, anneArcher).\nby(jackRyan, clearAndPresentDanger, harrisonFord).\nby(cathyMuller, clearAndPresentDanger, anneArcher).\nby(president, airForceOne, harrisonFord).\nby(frasierCrane, cheers, kelseyGrammer).\nby(frasierCrane, frasier, kelseyGrammer).\nby(rachelGreen, friends, jenniferAniston).\nby(monicaGeller, friends, courteneyCox).\nby(phoebeBuffay, friends, lisaKudrow).\nby(ursulaBuffay, friends, lisaKudrow).\nby(joeyTribbiani, friends, mattLeBlanc).\nby(joeyTribbiani, joey, mattLeBlanc).\nby(alexGarrett, joey, andreaAnders).\nby(stephenColbert, dailyShow, stephenColbert).\nby(stephenColbert, theColbertReport, stephenColbert).\nby(addisonMontgomery, privatePractice, kateWalsh).\nby(addisonMontgomery, greysAnatomy, kateWalsh).\nby(mattMurdock, daredevil, benAffleck).\nby(elektraNatchios, daredevil, jenniferGarner).\nby(elektraNatchios, elektra, jenniferGarner).\nby(elektraNatchios, elektra, lauraWard).\nby(sydneyBristow, alias, jenniferGarner).\n\nconnection_link(A, B, L) :- connection_path(A, B, [A], L).\nconnection_path(A, B, Seen, [A,M,B]) :- by(_, M, A), by(_, M, B), A \\= B, \\+ member(B, Seen).\nconnection_path(A, B, Seen, [A,M|Rest]) :- by(_, M, A), by(_, M, Next), A \\= Next, Next \\= B, \\+ member(Next, Seen), connection_path(Next, B, [Next|Seen], Rest).',
     reasoning:
-      'Relaciona os factos pelos campos pedidos, preservando as condições e os resultados distintos.',
-    explanation: '/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha',
+      'Procura em profundidade no grafo implícito de colaborações, mantendo o acumulador `Seen` de atores já visitados para evitar ciclos entre filmes partilhados.',
+    explanation:
+      '/cadeiras/pfl/procura-grafos-jogos/#grafos-e-procura-em-profundidade',
   },
   {
     id: 'mt2-films-pretty-print',
@@ -215,7 +226,7 @@ export const questions: PrologQuestion[] = [
     solution:
       ":- dynamic by/3.\n% by(Character, Movie, Actor).\nby(jackRyan, theSumOfAllFears, benAffleck).\nby(cathyMuller, theSumOfAllFears, bridgetMoynahan).\nby(jackRyan, theHuntForRedOctober, alecBaldwin).\nby(jackRyan, patriotGames, harrisonFord).\nby(cathyMuller, patriotGames, anneArcher).\nby(jackRyan, clearAndPresentDanger, harrisonFord).\nby(cathyMuller, clearAndPresentDanger, anneArcher).\nby(president, airForceOne, harrisonFord).\nby(frasierCrane, cheers, kelseyGrammer).\nby(frasierCrane, frasier, kelseyGrammer).\nby(rachelGreen, friends, jenniferAniston).\nby(monicaGeller, friends, courteneyCox).\nby(phoebeBuffay, friends, lisaKudrow).\nby(ursulaBuffay, friends, lisaKudrow).\nby(joeyTribbiani, friends, mattLeBlanc).\nby(joeyTribbiani, joey, mattLeBlanc).\nby(alexGarrett, joey, andreaAnders).\nby(stephenColbert, dailyShow, stephenColbert).\nby(stephenColbert, theColbertReport, stephenColbert).\nby(addisonMontgomery, privatePractice, kateWalsh).\nby(addisonMontgomery, greysAnatomy, kateWalsh).\nby(mattMurdock, daredevil, benAffleck).\nby(elektraNatchios, daredevil, jenniferGarner).\nby(elektraNatchios, elektra, jenniferGarner).\nby(elektraNatchios, elektra, lauraWard).\nby(sydneyBristow, alias, jenniferGarner).\n\npretty_print([A,M,B|T]) :- write(A), write(' worked in '), write(M), write(' with '), write(B), pretty_rest(T).\npretty_rest([]) :- write('.'), nl.\npretty_rest([M,B|T]) :- write(','), nl, write(' who worked in '), write(M), write(' with '), write(B), pretty_rest(T).",
     reasoning:
-      'Relaciona os factos pelos campos pedidos, preservando as condições e os resultados distintos.',
-    explanation: '/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha',
+      'Imprime o primeiro trecho `[A,M,B]` com `write/1` e percorre recursivamente os pares `[M,B|T]` seguintes, fechando a frase com `.` e `nl` quando a cauda termina.',
+    explanation: '/cadeiras/pfl/corte-negacao-io/#entrada-e-saída',
   },
 ];

@@ -1,6 +1,5 @@
 import type { PrologQuestion } from './questions';
 
-const link = '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética';
 const dishes = `dish(pizza,2200,[cheese-300,tomato-350]).
 dish(ratatouille,2200,[tomato-70,eggplant-150,garlic-50]).
 dish(garlic_bread,1600,[cheese-50,garlic-200]).`;
@@ -14,6 +13,7 @@ const code = (
   solution: string,
   tests: { name: string; code: string; output: string }[],
   reasoning: string,
+  explanation: string,
 ): PrologQuestion => ({
   id,
   title,
@@ -21,7 +21,7 @@ const code = (
   answer: { kind: 'code', language: 'prolog', starter, tests },
   solution,
   reasoning,
-  explanation: link,
+  explanation,
 });
 const choice = (
   id: string,
@@ -30,6 +30,7 @@ const choice = (
   options: string[],
   correct: number,
   reasoning: string,
+  explanation: string,
 ): PrologQuestion => ({
   id,
   title,
@@ -47,7 +48,7 @@ const choice = (
   },
   solution: options[correct],
   reasoning,
-  explanation: link,
+  explanation,
 });
 export const questions: PrologQuestion[] = [
   choice(
@@ -57,6 +58,7 @@ export const questions: PrologQuestion[] = [
     ['Só A e E', 'Só C e E', 'Só B e D', 'A, B e D', 'Só A e C'],
     0,
     'A e E preservam ordem e repetidos sem agrupar pela terceira variável. Sem soluções, `findall` devolve `[]`, enquanto `bagof` falha, pelo que não são equivalentes nesse caso.',
+    '/cadeiras/pfl/solucoes-estruturas-prolog/#variáveis-livres-e-quantificador-existencial',
   ),
   code(
     'mt2-contar-pratos-ingrediente',
@@ -91,6 +93,7 @@ has_ingredient(I,[_|Rest]) :- has_ingredient(I,Rest).`,
       },
     ],
     'Percorre as cláusulas da base e acumula uma unidade por prato com o ingrediente.',
+    '/cadeiras/pfl/solucoes-estruturas-prolog/#base-de-conhecimento-dinâmica',
   ),
   {
     id: 'mt2-predx-efeito',
@@ -109,7 +112,8 @@ has_ingredient(I,[_|Rest]) :- has_ingredient(I,Rest).`,
       'Recebe os pares ingrediente-quantidade e o nome de um prato, devolvendo o stock após consumir os ingredientes. Falha se algum for insuficiente.',
     reasoning:
       '`predY/3` percorre os ingredientes do prato e passa o stock atualizado à chamada seguinte.',
-    explanation: link,
+    explanation:
+      '/cadeiras/pfl/recursao-aritmetica-listas/#recursão-de-cauda-e-acumuladores',
   },
   choice(
     'mt2-predy-corte',
@@ -118,6 +122,7 @@ has_ingredient(I,[_|Rest]) :- has_ingredient(I,Rest).`,
     ['Verdadeiro', 'Falso'],
     0,
     'As cabeças distinguem lista vazia de lista não vazia. Com uma lista própria de entrada, o corte não elimina soluções; apenas evita alternativas incompatíveis.',
+    '/cadeiras/pfl/corte-negacao-io/#corte-verde-e-corte-vermelho',
   ),
   {
     id: 'mt2-predz-aridade',
@@ -134,7 +139,8 @@ has_ingredient(I,[_|Rest]) :- has_ingredient(I,Rest).`,
       'Lê um termo e escreve a sua aridade, seguida de mudança de linha.',
     reasoning:
       '`=..` produz uma lista com o functor seguido dos argumentos; o comprimento da cauda é a aridade.',
-    explanation: link,
+    explanation:
+      '/cadeiras/pfl/metaprogramacao-operadores-prolog/#inspeção-de-termos-e-ordem-superior',
   },
   choice(
     'mt2-arvore-raiz',
@@ -143,6 +149,7 @@ has_ingredient(I,[_|Rest]) :- has_ingredient(I,Rest).`,
     ['3', '1', '5', '2', '0'],
     1,
     'Após o corte só sobrevive o ramo em que `X=a`. Antes de podar, o número de ramos depende da representação da árvore e da definição de `member/2`.',
+    '/cadeiras/pfl/corte-negacao-io/#como-o-corte-poda-a-procura',
   ),
   choice(
     'mt2-unificacoes-consulta',
@@ -151,6 +158,7 @@ has_ingredient(I,[_|Rest]) :- has_ingredient(I,Rest).`,
     ['1', '9', '4', '20', '5'],
     4,
     'O corte fixa `X=a`; depois `Y` unifica com os quatro elementos, num total de cinco unificações de valores.',
+    '/cadeiras/pfl/corte-negacao-io/#como-o-corte-poda-a-procura',
   ),
   code(
     'mt2-arestas-comuns',
@@ -164,21 +172,23 @@ common_edges(G,H,L) :- findall(A-B,(edge(G,X,Y),undirected(H,X,Y),sort([X,Y],[A,
     [
       {
         name: 'Interseção',
-        code: 'main :- common_edges(g1,g2,L), length(L,N), writeln(N).',
-        output: '6',
+        code: 'main :- common_edges(g1,g2,L), findall(X-Y,(member(A-B,L),sort([A,B],[X,Y])),N), msort(N,S), write_canonical(S), nl.',
+        output: '[-(br,ni),-(c,h),-(c,he),-(c,o),-(h,o),-(he,n)]',
       },
       {
         name: 'Mesmo grafo',
-        code: 'main :- common_edges(g1,g1,L), length(L,N), writeln(N).',
-        output: '9',
+        code: 'main :- common_edges(g1,g1,L), findall(X-Y,(member(A-B,L),sort([A,B],[X,Y])),N), msort(N,S), write_canonical(S), nl.',
+        output:
+          '[-(br,ni),-(br,o),-(c,h),-(c,he),-(c,o),-(h,n),-(h,o),-(he,n),-(ni,o)]',
       },
       {
         name: 'Sem arestas',
-        code: 'main :- common_edges(g1,inexistente,L), writeln(L).',
+        code: 'main :- common_edges(g1,inexistente,L), write_canonical(L), nl.',
         output: '[]',
       },
     ],
     'Normaliza cada par de extremos antes de eliminar duplicados. A consulta inversa reconhece arestas guardadas na orientação oposta.',
+    '/cadeiras/pfl/procura-grafos-jogos/#grafos-e-procura-em-profundidade',
   ),
   code(
     'mt2-subgrafos-comuns',
@@ -189,26 +199,30 @@ common_edges(G,H,L) :- findall(A-B,(edge(G,X,Y),undirected(H,X,Y),sort([X,Y],[A,
       `
 common_edge(G,H,A,B) :- edge(G,X,Y), (edge(H,X,Y);edge(H,Y,X)), (A=X,B=Y;A=Y,B=X).
 reach(G,H,X,Seen,Out) :- findall(Y,(member(Z,Seen),common_edge(G,H,Z,Y),\\+ memberchk(Y,Seen)),Ys), append(Seen,Ys,All), sort(All,Next), (Next=Seen -> Out=Seen ; reach(G,H,X,Next,Out)).
+remove_all([],_,[]).
+remove_all([X|Xs],Drop,Rest) :- memberchk(X,Drop), !, remove_all(Xs,Drop,Rest).
+remove_all([X|Xs],Drop,[X|Rest]) :- remove_all(Xs,Drop,Rest).
 components(_,_,[],[]).
-components(G,H,[X|Xs],[C|Cs]) :- reach(G,H,X,[X],C), subtract(Xs,C,Rest), components(G,H,Rest,Cs).
+components(G,H,[X|Xs],[C|Cs]) :- reach(G,H,X,[X],C), remove_all(Xs,C,Rest), components(G,H,Rest,Cs).
 common_subgraphs(G,H,Cs) :- findall(X,common_edge(G,H,X,_),Vs), sort(Vs,Sorted), components(G,H,Sorted,Cs).`,
     [
       {
         name: 'Componentes',
-        code: 'main :- common_subgraphs(g1,g2,C), writeln(C).',
+        code: 'main :- common_subgraphs(g1,g2,C), maplist(sort,C,C1), sort(C1,S), write_canonical(S), nl.',
         output: '[[br,ni],[c,h,he,n,o]]',
       },
       {
         name: 'Sem arestas comuns',
-        code: 'main :- common_subgraphs(g1,nenhum,C), writeln(C).',
+        code: 'main :- common_subgraphs(g1,nenhum,C), write_canonical(C), nl.',
         output: '[]',
       },
       {
         name: 'Mesmo grafo',
-        code: 'main :- common_subgraphs(g1,g1,C), writeln(C).',
+        code: 'main :- common_subgraphs(g1,g1,C), maplist(sort,C,C1), sort(C1,S), write_canonical(S), nl.',
         output: '[[br,c,h,he,n,ni,o]]',
       },
     ],
     'Forma o grafo das arestas comuns e percorre cada componente uma só vez.',
+    '/cadeiras/pfl/procura-grafos-jogos/#ciclos-componentes-e-pontes',
   ),
 ];

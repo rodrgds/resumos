@@ -1,0 +1,359 @@
+---
+title: Praticar metaprogramação, operadores e DCGs
+description: Associatividade de operadores, univ, predicados de ordem superior, DCGs e listas-diferença.
+section: exercicios
+editorial:
+  basedOn: 2026/27
+  sources:
+    - title: Programa PFL 2026/27
+      url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=587002
+    - title: Aula PL9 e Ficha P06 de PFL (2026/27)
+      url: https://moodle2627.up.pt/course/view.php?id=4363
+  coverage: Exercícios conceptuais e executáveis sobre operadores op/3, árvores sintáticas, univ, ordem superior, DCGs e listas-diferença.
+---
+
+import CodeSnippet from '../../../components/CodeSnippet.astro';
+import Exercise from '../../../components/Exercise.astro';
+import gramaticaAnbn from '../../pfl/examples/gramatica-anbn.pl?raw';
+
+<Exercise
+  id="operador-direita"
+  revision={1}
+  title="Ler a associatividade declarada"
+  explanation="/cadeiras/pfl/metaprogramacao-operadores-prolog/#operadores-precedência-e-associatividade"
+  answer={{
+    kind: 'choice',
+    options: [
+      {
+        text: '`une(p, une(q, r))`',
+        correct: true,
+        explanation:
+          'xfy permite um operador da mesma prioridade no argumento direito.',
+      },
+      {
+        text: '`une(une(p, q), r)`',
+        correct: false,
+        explanation: 'Esta associação à esquerda corresponde a yfx.',
+      },
+      {
+        text: 'A declaração executa une/2 três vezes.',
+        correct: false,
+        explanation:
+          'op/3 define apenas a leitura sintática do termo, não executa predicados.',
+      },
+    ],
+  }}
+>
+  <p>
+    Depois de <code>{'op(550, xfy, une)'}</code>, que estrutura tem{' '}
+    <code>{'p une q une r'}</code>?
+  </p>
+  <div slot="hint">
+    <p>
+      <code>{'x'}</code> exige prioridade estritamente menor; <code>{'y'}</code>{' '}
+      permite menor ou igual.
+    </p>
+  </div>
+  <div slot="solution">
+    <div>
+      A estrutura é <code>{'une(p, une(q, r))'}</code>. Com <code>{'xfx'}</code>
+      , a cadeia sem parênteses seria recusada por erro de sintaxe.
+    </div>
+  </div>
+  <div slot="mistakes">
+    <div>
+      A prioridade numérica decide a ligação entre operadores diferentes;{' '}
+      <code>{'x'}</code> e <code>{'y'}</code> decidem o encadeamento à mesma
+      prioridade.
+    </div>
+  </div>
+</Exercise>
+
+<Exercise
+  id="arvore-operadores-p06"
+  revision={1}
+  title="Associatividade mista e árvore de precedências"
+  explanation="/cadeiras/pfl/metaprogramacao-operadores-prolog/#operadores-precedência-e-associatividade"
+  answer={{
+    kind: 'choice',
+    options: [
+      {
+        text: '`a na b la c` é válida (`la(na(a, b), c)`), `a la b na c` é inválida, e a segunda expressão é `on(of(class(tp), pfl), at(mondays, :(10, 30)))`.',
+        correct: true,
+        explanation:
+          'la (yfx) aceita na (precedência 500) no ramo esquerdo, mas não no direito; na segunda expressão, on (570) é a raiz por ter o número maior.',
+      },
+      {
+        text: '`a la b na c` é válida (`la(a, na(b, c))`), `a na b la c` é inválida, e a segunda expressão é `at(on(of(class(tp), pfl), mondays), :(10, 30))`.',
+        correct: false,
+        explanation:
+          'yfx exige precedência estritamente menor à direita (x), pelo que rejeita na(b, c) nesse lado; além disso on (570) liga mais fraco do que at (560).',
+      },
+      {
+        text: 'Ambas as expressões com `na` e `la` são válidas porque `la` é associativo, e `class` é a raiz da segunda expressão.',
+        correct: false,
+        explanation:
+          'la associa apenas à esquerda (yfx); class (550) liga mais forte do que of (560) e on (570), ficando junto da folha tp.',
+      },
+    ],
+  }}
+>
+  <div>
+Considera os operadores com a mesma precedência:
+
+```prolog
+:- op(500, xfx, na).
+:- op(500, yfx, la).
+```
+
+e o segundo conjunto:
+
+```prolog
+:- op(550, xf, class).
+:- op(560, xfx, of).
+:- op(570, xfx, on).
+:- op(560, xfx, at).
+:- op(550, xfy, :).
+```
+
+Qual afirmação identifica corretamente a validade de `a na b la c` e `a la b na c`, e a forma canónica de `tp class of pfl on mondays at 10:30`?
+
+  </div>
+  <div slot="hint">O operador com maior número de precedência fica na raiz da árvore; com a mesma precedência, verifica onde está `y`.</div>
+  <div slot="solution">
+Em `a na b la c`, escolhendo `la` (`yfx`, `500`) como raiz, o operando esquerdo `na(a, b)` tem precedência `500 <= 500` (permitido por `y`) e o direito `c` tem `0 < 500`, dando `la(na(a, b), c)`. Em `a la b na c`, nem `na` (`xfx`) aceita `500` à esquerda nem `la` (`yfx`) aceita `500` à direita, logo é inválida.
+
+Na segunda expressão, `on` (`570`) é a raiz; à esquerda, `of` (`560`) agrupa `class(tp)` (`550`) e `pfl`; à direita, `at` (`560`) agrupa `mondays` e `:(10, 30)` (`550`), formando `on(of(class(tp), pfl), at(mondays, :(10, 30)))`.
+
+  </div>
+  <div slot="mistakes">Lembra-te de que precedência menor em valor numérico significa ligação mais forte (mais perto das folhas), nunca a raiz da árvore.</div>
+</Exercise>
+
+<Exercise
+  id="univ"
+  revision={1}
+  title="Construir não significa executar"
+  explanation="/cadeiras/pfl/metaprogramacao-operadores-prolog/#inspeção-de-termos-e-ordem-superior"
+  answer={{
+    kind: 'choice',
+    options: [
+      {
+        text: '`G = soma(4, 7, R)`, com `R` ainda livre.',
+        correct: true,
+        explanation: 'A lista define o funtor e os argumentos do termo.',
+      },
+      {
+        text: '`R = 11`, sem precisar de outra chamada.',
+        correct: false,
+        explanation: '=.. não chama nem executa o predicado soma/3.',
+      },
+      {
+        text: '`G` é sempre a lista `[soma, 4, 7, R]`.',
+        correct: false,
+        explanation: 'O lado esquerdo fica ligado a um termo composto.',
+      },
+    ],
+  }}
+>
+  <p>
+    O que resulta de <code>{'G =.. [soma, 4, 7, R]'}</code>, antes de qualquer{' '}
+    <code>{'call/1'}</code>?
+  </p>
+  <div slot="hint">
+    <p>Não há avaliação aritmética nem execução no operador univ.</p>
+  </div>
+  <div slot="solution">
+    <div>
+      <code>{'G = soma(4, 7, R)'}</code>. Para calcular uma soma teria de
+      existir uma definição adequada de <code>{'soma/3'}</code> e ser executado{' '}
+      <code>{'call(G)'}</code>.
+    </div>
+  </div>
+  <div slot="mistakes">
+    <p>Um termo pode representar um objetivo sem ter sido provado.</p>
+  </div>
+</Exercise>
+
+<Exercise
+  id="ordem-superior-separate"
+  revision={1}
+  title="Separar elementos com predicado de ordem superior"
+  explanation="/cadeiras/pfl/metaprogramacao-operadores-prolog/#executar-objetivos-e-programar-em-ordem-superior"
+  answer={{
+    kind: 'code',
+    language: 'prolog',
+    starter:
+      'even(X) :- 0 =:= X mod 2.\npositive(X) :- X > 0.\n\n% Define separate(+Lista, +Pred, -Sim, -Nao).\n',
+    tests: [
+      {
+        name: 'Pares e ímpares',
+        code: 'main :- once(separate([1,2,3,4,5], even, S, N)), write([S, N]), nl.',
+        output: '[[2,4],[1,3,5]]',
+      },
+      {
+        name: 'Lista vazia',
+        code: 'main :- once(separate([], even, S, N)), write([S, N]), nl.',
+        output: '[[],[]]',
+      },
+      {
+        name: 'Todos verdadeiros',
+        code: 'main :- once(separate([2,4,6], even, S, N)), write([S, N]), nl.',
+        output: '[[2,4,6],[]]',
+      },
+      {
+        name: 'Todos falsos com outro predicado',
+        code: 'main :- once(separate([-3,0,-1], positive, S, N)), write([S, N]), nl.',
+        output: '[[],[-3,0,-1]]',
+      },
+      {
+        name: 'Determinismo (uma única solução)',
+        code: 'main :- findall([S, N], separate([1,2,3], even, S, N), Sols), write(Sols), nl.',
+        output: '[[[2],[1,3]]]',
+      },
+    ],
+  }}
+>
+  <div>
+Implementa `separate(+Lista, +Pred, -Sim, -Nao)` usando `call/2` ou `=../2`. O predicado percorre `Lista` preservando a ordem original e coloca em `Sim` os elementos `X` para os quais `Pred(X)` sucede, e em `Nao` os elementos para os quais falha, de forma determinística (uma única solução).
+  </div>
+  <div slot="hint">Usa um corte `!` logo após `call(Pred, H)` na segunda cláusula para impedir que `H` passe também para `Nao` no retrocesso.</div>
+  <div slot="solution">
+
+```prolog
+separate([], _, [], []).
+separate([H|T], Pred, [H|Sim], Nao) :-
+    call(Pred, H), !,
+    separate(T, Pred, Sim, Nao).
+separate([H|T], Pred, Sim, [H|Nao]) :-
+    separate(T, Pred, Sim, Nao).
+```
+
+Também é equivalente construir `G =.. [Pred, H], call(G)`. O corte garante que cada elemento que satisfaz `Pred` entra apenas em `Sim`, evitando soluções espúrias no retrocesso.
+
+  </div>
+  <div slot="mistakes">Omitir o corte na segunda cláusula faz com que, ao pedir mais soluções, elementos que satisfizeram `Pred` sejam enviados também para `Nao`.</div>
+</Exercise>
+
+<Exercise
+  id="dcg"
+  revision={2}
+  title="Traduzir a gramática e seguir o consumo"
+  explanation="/cadeiras/pfl/metaprogramacao-operadores-prolog/#gramáticas-de-cláusulas-definidas-dcgs"
+  answer={{ kind: 'self', checklist: ['Traduzo a regra recursiva e a alternativa vazia.', 'Aceito [a,a,b,b] com resto vazio.', 'Localizo a falha em [a,b,a,b].'] }}
+>
+  <div>
+Traduz para predicados com entrada e resto a DCG:
+
+<CodeSnippet language="prolog" code={gramaticaAnbn} />
+
+Segue o consumo para `[a, a, b, b]` e `[a, b, a, b]`, exigindo resto vazio. Ter dois `a` e dois `b` é suficiente para aceitar?
+
+  </div>
+  <div slot="hint">Os dois argumentos adicionais conservam os restos entre componentes da regra.</div>
+  <div slot="solution">
+A tradução é:
+
+```prolog
+s([a|R1], S) :- s(R1, R2), R2 = [b|S].
+s(S, S).
+```
+
+Na primeira lista, retiramos dois `a`. A alternativa vazia deixa `[b, b]`; no regresso, retiramos um `b` em cada chamada, chegando ao resto `[]`.
+
+Na segunda, retirar o primeiro `a` deixa `[b, a, b]`. A recursão não pode retirar outro `a`; a alternativa vazia conserva esse resto. Retiramos o `b` da regra exterior, mas ainda sobra `[a, b]`, que não unifica com `[]`. Falha o consumo completo. A gramática exige todos os `a` antes dos `b`, além de igual quantidade.
+
+  </div>
+  <div slot="mistakes">Contagens iguais não impõem a ordem dos tokens.</div>
+</Exercise>
+
+<Exercise
+  id="dcg-palindromo-binario"
+  revision={1}
+  title="DCG para palíndromos binários"
+  explanation="/cadeiras/pfl/metaprogramacao-operadores-prolog/#objetivos-prolog-entre-chavetas-e-cálculo-durante-a-análise"
+  answer={{
+    kind: 'code',
+    language: 'prolog',
+    starter:
+      '% Define a DCG palb//0 que reconhece listas de bits (0 e 1) palíndromas.\n% Exemplos: phrase(palb, [0,1,0]) sucede; phrase(palb, [0,1]) falha.\n',
+    tests: [
+      {
+        name: 'Lista vazia e bit único',
+        code: 'main :- (phrase(palb, []), phrase(palb, [0]), phrase(palb, [1]) -> write(aceite) ; write(rejeitado)), nl.',
+        output: 'aceite',
+      },
+      {
+        name: 'Palíndromos par e ímpar',
+        code: 'main :- (phrase(palb, [0,1,0]), phrase(palb, [0,1,1,0]) -> write(aceite) ; write(rejeitado)), nl.',
+        output: 'aceite',
+      },
+      {
+        name: 'Rejeita não palíndromo',
+        code: 'main :- (phrase(palb, [0,1]) -> write(aceite) ; write(rejeitado)), nl.',
+        output: 'rejeitado',
+      },
+      {
+        name: 'Rejeita símbolo fora de 0 e 1',
+        code: 'main :- (phrase(palb, [0,1,2,1,0]) -> write(aceite) ; write(rejeitado)), nl.',
+        output: 'rejeitado',
+      },
+      {
+        name: 'Rejeita símbolo único inválido',
+        code: 'main :- (phrase(palb, [2]) -> write(aceite) ; write(rejeitado)), nl.',
+        output: 'rejeitado',
+      },
+    ],
+  }}
+>
+  <div>
+Implementa uma DCG `palb//0` que reconheça listas palíndromas compostas exclusivamente pelos inteiros `0` e `1` (incluindo `[]`, `[0]` e `[1]`), usando testes Prolog entre `{ ... }` para restringir os símbolos aceites.
+  </div>
+  <div slot="hint">Considera três regras: lista vazia, um único bit válido, e um bit válido a envolver `palb` dos dois lados.</div>
+  <div slot="solution">
+
+```prolog
+palb --> [].
+palb --> [S], { S = 0 ; S = 1 }.
+palb --> [S], { S = 0 ; S = 1 }, palb, [S].
+```
+
+Testar `{ S = 0 ; S = 1 }` nas duas regras que consomem símbolos rejeita qualquer elemento fora de `{0, 1}` (incluindo um único elemento `[2]` ou o símbolo central de `[0, 1, 2, 1, 0]`). Colocar o teste antes de `palb` falha imediatamente ao encontrar um símbolo inválido.
+
+  </div>
+  <div slot="mistakes">Esquecer a guarda `{ S = 0 ; S = 1 }` na regra de um único elemento `palb --> [S]` faz aceitar `[2]` e `[0, 2, 0]`.</div>
+</Exercise>
+
+<Exercise
+  id="diferenca-cauda"
+  revision={1}
+  title="Unir duas caudas abertas"
+  explanation="/cadeiras/pfl/metaprogramacao-operadores-prolog/#estruturas-incompletas-e-listas-diferença"
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Ligo T a [p,q|U].',
+      'Obtenho [m,n,p,q|U]-U.',
+      'Fecho a lista ligando U a [].',
+    ],
+  }}
+>
+  <div>
+    Com <code>{'juntar_dl(A-B, B-C, A-C)'}</code>, junta{' '}
+    <code>{'[m, n | T]-T'}</code> e <code>{'[p, q | U]-U'}</code>. Que variável
+    fecha a lista do resultado? As duas caudas começam livres e distintas.
+  </div>
+  <div slot="hint">
+    O segundo argumento exige a mesma cauda <code>{'B'}</code> usada no
+    primeiro.
+  </div>
+  <div slot="solution">
+    O resultado é <code>{'[m, n, p, q | U]-U'}</code>. Ligar{' '}
+    <code>{'U = []'}</code> fecha-o como <code>{'[m, n, p, q]-[]'}</code>. O
+    prefixo da primeira lista não precisa de ser copiado.
+  </div>
+  <div slot="mistakes">
+    Ligar <code>{'T'}</code> a <code>{'[]'}</code> antes de juntar impede
+    acrescentar o segundo segmento. Não reutilizes <code>{'U'}</code> como a
+    própria lista completa.
+  </div>
+</Exercise>

@@ -1,0 +1,286 @@
+---
+title: Corte, negação por falha e entrada/saída
+description: Poda de retrocesso com corte verde e vermelho, negação por falha, condicionais, streams de I/O, repeat, between e random.
+section: conteudo
+order: 10
+practices:
+  - pfl/praticar-corte-io
+editorial:
+  basedOn: 2026/27
+  sources:
+    - title: Programa de PFL 2026/27
+      url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=587002
+    - title: Slides PFL 2026/27 (PL6) e ficha P04 no Moodle
+      url: https://moodle2627.up.pt/course/view.php?id=4363
+  coverage: Corte (!), corte verde e vermelho, quatro versões de max/3, negação por falha e condicionais, quantificação sobre bases de factos, streams e predicados de I/O, repeat/0, between/3 e library(random).
+---
+
+import Dot from '../../../components/Dot.astro';
+import CodePlayground from '../../../components/CodePlayground.astro';
+import corteArvore from '../../pfl/corte-arvore.dot?raw';
+import quantificadores from '../../pfl/examples/quantificadores.pl?raw';
+import corteIo from '../../pfl/examples/corte-io.pl?raw';
+
+Quando o motor já sabe que nenhuma alternativa posterior pode produzir uma solução válida, manter pontos de escolha desperdiça tempo e memória. O **corte** (`!`) poda explicitamente o retrocesso e permite também implementar negação por falha e condicionais, enquanto os predicados de **entrada/saída** produzem efeitos que o retrocesso não desfaz.
+
+## Como o corte poda a procura
+
+O corte (`!`) é um objetivo que **sucede sempre** na primeira passagem e compromete o Prolog com todas as escolhas feitas desde a entrada no predicado onde aparece. Considera a forma geral:
+
+```prolog
+p(X) :- a(X), b(X), !, c(X), d(X).
+p(X) :- e(X).
+```
+
+Quando o controlo atravessa `!`:
+
+- **Cláusulas abaixo:** todas as cláusulas seguintes de `p/1` (aqui `p(X) :- e(X).`) são descartadas.
+- **Objetivos à esquerda:** todas as alternativas pendentes de `a(X)` e `b(X)` são descartadas.
+- **Objetivos à direita:** `c(X)` e `d(X)` **não** são podados e continuam a poder produzir várias soluções por retrocesso.
+
+Quando `c(X), d(X)` esgotam as suas respostas e o retrocesso tenta recuar até `!`, o objetivo pai `p(X)` falha imediatamente e o controlo recua para o último ponto de escolha **anterior** à chamada de `p(X)`.
+
+<Dot
+  source={corteArvore}
+  alt="Árvore de procura de p(X) com corte: após a primeira solução de a(X) e b(X), o corte poda outras soluções à esquerda e a segunda cláusula e(X), mas c(X) e d(X) à direita continuam a gerar respostas por retrocesso."
+/>
+
+Com os factos `a(1). a(2). b(1). b(2). c(1). c(X) :- X > 0. d(1). d(2). e(3).`:
+
+- **Sem corte:** `?- p(X).` devolve `X = 1`, `X = 1` (duas cláusulas de `c/1`), `X = 2` e `X = 3`.
+- **Com corte:** `?- p(X).` devolve `X = 1` e `X = 1`, e termina. As soluções `X = 2` (à esquerda do corte) e `X = 3` (cláusula abaixo) foram podadas, mas a segunda prova de `c(1)` (à direita do corte) manteve-se.
+
+Dois usos imediatos de `!` simplificam predicados vistos no capítulo anterior:
+
+```prolog
+% memberchk/2: compromete-se com a primeira ocorrência sem testar X \= Y
+memberchk(X, [X|_]) :- !.
+memberchk(X, [_|T]) :-
+    memberchk(X, T).
+
+% sum_n/3: remove o ponto de escolha no caso base
+sum_n(0, Sum, Sum) :- !.
+sum_n(N, Sum, Acc) :-
+    N > 0,
+    N1 is N - 1,
+    Acc1 is Acc + N,
+    sum_n(N1, Sum, Acc1).
+```
+
+Em `sum_n/3`, o corte impede o motor de tentar a segunda cláusula quando `N = 0`. A guarda `N > 0` continua necessária para entradas negativas: sem ela, `sum_n(-1, S, 0)` não casaria com `0` e desceria indefinidamente para `-2, -3, ...`.
+
+## Corte verde e corte vermelho
+
+Um corte classifica-se pelo efeito que tem no conjunto lógico de respostas quando é **removido**:
+
+- **Corte verde:** retirá-lo não altera as respostas do programa; serve apenas para evitar trabalho redundante e libertar pontos de escolha.
+- **Corte vermelho:** retirá-lo altera o conjunto de respostas (acrescentando ou mudando soluções). Deve ser evitado sempre que exista uma alternativa clara com guardas exclusivas.
+
+Compara dois exemplos:
+
+```prolog
+% Corte vermelho: sem ! devolve 5 soluções em vez de 2
+a(A, B) :- b(A), !, b(B).
+a(3, 4).
+b(2).
+b(3).
+
+% Cortes verdes: intervalos mutuamente exclusivos
+classify(BMI, underweight) :- BMI < 18.5, !.
+classify(BMI, normal)      :- BMI >= 18.5, BMI < 25, !.
+classify(BMI, overweight)  :- BMI >= 25, BMI < 30, !.
+classify(BMI, obese)       :- BMI >= 30.
+```
+
+Na consulta `classify(20, Class)`, sem cortes o motor encontra `Class = normal` e, ao pedir `;`, ainda testa `20 >= 25` e `20 >= 30` (ambos falham). Com cortes verdes, obtém a mesma resposta única sem executar os dois testes finais.
+
+### As quatro versões de `max/3`
+
+O predicado `max(+X, +Y, ?Z)` ilustra por que a posição da unificação da saída é decisiva quando se usam cortes:
+
+| Versão                          | Definição                                                      | Diagnóstico                                                                                                         |
+| ------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 1. Sem corte                    | `max(X, Y, X) :- X >= Y.` / `max(X, Y, Y) :- X < Y.`           | Correta, mas deixa um ponto de escolha desnecessário quando `X >= Y`.                                               |
+| 2. Saída na cabeça + sem guarda | `max(X, Y, X) :- X >= Y, !.` / `max(_, Y, Y).`                 | **Errada:** `max(3, 1, 1)` falha ao unificar a 1.ª cabeça, nunca chega ao `!` e sucede erradamente na 2.ª cláusula! |
+| 3. Saída após `!` + sem guarda  | `max(X, Y, Z) :- X >= Y, !, Z = X.` / `max(_, Y, Y).`          | Correta, mas **corte vermelho**: sem `!`, `max(3, 1, Z)` devolveria também `Z = 1`.                                 |
+| 4. Saída após `!` + guarda      | `max(X, Y, Z) :- X >= Y, !, Z = X.` / `max(X, Y, Y) :- X < Y.` | **Correta, determinística e corte verde.**                                                                          |
+
+Na versão 4, a cabeça aceita qualquer terceiro argumento `Z`, o teste `X >= Y` decide o ramo, `!` compromete a escolha e só depois `Z = X` unifica a saída:
+
+```prolog
+max(X, Y, Z) :-
+    X >= Y, !,
+    Z = X.
+max(X, Y, Y) :-
+    X < Y.
+```
+
+Assim, `max(3, 1, 1)` entra na primeira cláusula, passa `3 >= 1`, atravessa `!` e falha em `1 = 3`, sem cair na segunda cláusula. Como a segunda cláusula também testa `X < Y`, retirar o corte preserva todas as respostas para números instanciados.
+
+Como regra prática, coloca o corte exatamente no ponto em que a escolha fica decidida (nem antes nem depois), mantém o seu efeito local e define cada predicado determinístico de forma autónoma, sem depender dos chamadores para evitar retrocessos.
+
+## Negação por falha e condicionais
+
+A **negação por falha** (_negation as failure_) implementa-se diretamente com um corte vermelho e `fail/0`:
+
+```prolog
+not(X) :- X, !, fail.
+not(_).
+```
+
+Se `X` se prova, o corte descarta a segunda cláusula e `fail` faz `not(X)` falhar. Se `X` falha antes do corte, o Prolog tenta a segunda cláusula e `not(X)` sucede. O corte é **vermelho** (sem ele, `fail` retrocederia para `not(_)` e sucederia sempre) e a ordem das cláusulas não pode ser invertida (se `not(_)` viesse primeiro, sucederia imediatamente mesmo quando `X` é verdadeiro).
+
+No padrão ISO Prolog (portável entre SICStus e SWI-Prolog), a negação por falha escreve-se com o operador prefixo **`\+`**, como em `\+ member(c, [a, b])`.
+
+`\+ G` não prova que `G` é logicamente falso: confirma apenas que a tentativa de provar `G` **falhou finitamente** na base atual. Se `G` divergir, `\+ G` também não termina.
+
+:::warning[A negação exige argumentos ground]
+Considera `not_a_father(X) :- \+ parent(X, _), male(X).`. Para `not_a_father(bart)` funciona porque `X` chega instanciado, mas para `not_a_father(X)` com `X` livre responde `false`: `parent(X, _)` encontra um pai qualquer na base e a negação falha, sem enumerar quem não é pai. Gera e liga primeiro os candidatos:
+
+```prolog
+not_a_father(X) :-
+    male(X),
+    \+ parent(X, _).
+```
+
+:::
+
+De forma semelhante, um **condicional** pode escrever-se com um corte vermelho ou com negação explícita:
+
+```prolog
+% Com corte vermelho (sem !, Else também executa quando If sucede)
+if_then_else(If, Then, _) :- If, !, Then.
+if_then_else(_, _, Else) :- Else.
+
+% Sem corte, reavaliando a condição negada
+pred_ite(If, Then, _) :- If, Then.
+pred_ite(If, _, Else) :- \+ If, Else.
+```
+
+Em ISO Prolog existe ainda a sintaxe integrada `(If -> Then ; Else)`, onde a seta `->` aplica um corte local à condição `If`.
+
+## Negar e quantificar em bases de factos
+
+Colocar geradores dentro ou fora de `\+/1` muda o significado lógico da consulta. Dois casos frequentes mostram exatamente onde ocorrem erros subtis.
+
+### Negar a existência de um irmão
+
+Numa base finita com `crianca(ana)`, `crianca(bruno)` e `crianca(rui)`, Tomás é progenitor de Ana e Bruno, Inês é progenitora apenas de Ana, e José e Maria são os progenitores de Rui. Para encontrar crianças sem irmãos (nenhum progenitor partilhado com outra criança):
+
+```prolog
+sem_irmaos(P) :-
+    crianca(P),
+    \+ (progenitor(M, P), progenitor(M, O), O \= P).
+```
+
+Com `P = ana`, o objetivo interior encontra `M = tomas, O = bruno` e a negação falha. Com `P = rui`, nenhum dos progenitores tem outra criança registada e a negação sucede.
+
+Se movermos `progenitor(M, P)` para fora de `\+`, a regra passa a significar "existe um progenitor de `P` sem outra criança": Inês faria Ana passar erradamente (apesar de partilhar Tomás com Bruno), e Rui apareceria duplicado (uma vez por José e outra por Maria).
+
+### Exigir existência em cada elemento de uma lista
+
+Um utilizador pode ver um vídeo seu ou de alguém que segue. Verificar se pode ver **todos** os vídeos de uma lista de identificadores exige validar existência e permissão para cada elemento:
+
+```prolog
+pode_ver(U, V) :- video(V, D), (D = U ; segue(U, D)).
+todos_visiveis(U, Vs) :- utilizador(U), todos(U, Vs).
+todos(_, []).
+todos(U, [V|Vs]) :- pode_ver(U, V), todos(U, Vs).
+```
+
+Contrasta com uma dupla negação descuidada que só procura violações entre vídeos existentes:
+
+```prolog
+incompleto(U, Vs) :-
+    \+ (member(V, Vs), video(V, D), \+ (D = U ; segue(U, D))).
+```
+
+Se pedirmos o vídeo inexistente `[99]`, `video(99, D)` falha **antes** de testar a permissão; nenhuma violação é encontrada e `incompleto(ana, [99])` aceita erradamente o pedido. Numa dupla negação, o contraexemplo tem de falhar tanto por falta de permissão como por inexistência do registo.
+
+<CodePlayground
+  language="prolog"
+  title="Candidatos, negação e vídeos ausentes"
+  code={quantificadores}
+/>
+
+## Entrada e saída
+
+Em Prolog, a entrada e a saída operam sobre **streams** (em modo texto ou binário). Em cada instante existem um _stream_ de entrada atual e um de saída atual, por omissão o terminal (`user_input` e `user_output`). Todos os predicados de I/O aceitam um primeiro argumento opcional com o _stream_ explícito (`write(user_output, hello)`), e os correntes consultam-se ou mudam-se com `current_input/1`, `current_output/1`, `set_input/1` e `set_output/1`.
+
+### I/O não é desfeito no retrocesso
+
+Ao contrário das ligações de variáveis, os efeitos de I/O são irreversíveis:
+
+- `?- write(hello), fail.` escreve `hello` no ecrã antes de falhar; o texto não desaparece.
+- `?- read(X), X > 5.` com entrada `3.` liga `X = 3`, falha em `3 > 5` e desfaz `X = 3`, mas `3.` já foi consumido do _stream_ e `read/1` não volta a ler sozinho. Para repetir a leitura, usa recursão ou `repeat/0`.
+
+### Termos, caracteres, códigos e ficheiros
+
+- `write(X)` imprime o termo `X`; `nl` imprime uma mudança de linha. Em SICStus, `write("Hello")` imprime a lista de códigos ASCII `[72,101,108,108,111]`, enquanto `write('Hello')` imprime `Hello`.
+- `read(X)` lê um termo Prolog terminado por ponto final (`.`) e unifica-o com `X`. Se o argumento for um padrão composto como `read(Y/Z)` e o utilizador escrever `4/a.`, unifica `Y = 4` e `Z = a` diretamente.
+
+Para ler ou escrever ao nível do carácter, código ASCII ou byte:
+
+| Predicado                                      | Efeito                                               | Exemplo                              |
+| ---------------------------------------------- | ---------------------------------------------------- | ------------------------------------ |
+| `get_char(C)` / `get_code(C)`                  | Lê e consome 1 carácter / código ASCII               | Entrada `a` $\to$ `C = a` / `C = 97` |
+| `put_char(C)` / `put_code(C)`                  | Escreve 1 carácter a partir de átomo / código        | `put_code(97)` escreve `a`           |
+| `char_code(?Atom, ?Code)`                      | Converte entre carácter e código ASCII               | `char_code(a, 97)`                   |
+| `peek_char(C)` / `peek_code(C)`                | Observa o próximo carácter / código **sem consumir** | `peek_code(C), get_code(C)`          |
+| `get_byte(B)` / `put_byte(B)` / `peek_byte(B)` | Leitura e escrita em _streams_ binários              | Bytes `0..255`                       |
+| `format(Fmt, Args)`                            | Impressão formatada (`~w` termo, `~n` nova linha)    | `format('~w-~w~n', [a, b])`          |
+
+Depois de ler um único carácter com `get_code/1` ou `get_char/1`, o resto da linha (incluindo o código `10` de nova linha) permanece no _buffer_ de entrada. Em **SICStus Prolog**, o predicado built-in **`skip_line/0`** descarta tudo até ao fim da linha de forma independente do sistema operativo. Em SWI-Prolog (sem biblioteca de compatibilidade SICStus), consome-se até ao código `10` com `skip(10)` ou um pequeno ciclo de `get_code/1`.
+
+Para redirecionar a entrada ou a saída para ficheiros (estilo Edinburgh):
+
+- **`see(File)`** torna `File` a entrada atual; **`seen`** fecha o ficheiro e regressa ao teclado.
+- **`tell(File)`** torna `File` a saída atual; **`told`** fecha o ficheiro e regressa ao ecrã.
+
+## repeat, between e random
+
+Para organizar programas em vários ficheiros e bibliotecas, SICStus e ISO Prolog disponibilizam quatro diretivas principais:
+
+| Diretiva / Predicado        | Efeito                                                             |
+| --------------------------- | ------------------------------------------------------------------ |
+| `use_module(library(L))`    | Carrega uma biblioteca padrão (ex.: `lists`, `between`, `random`). |
+| `consult(File)` ou `[File]` | Carrega um ficheiro, substituindo definições anteriores.           |
+| `ensure_loaded(File)`       | Carrega apenas se ainda não tiver sido carregado.                  |
+| `include(File)`             | Insere o texto do ficheiro como se pertencesse ao ficheiro atual.  |
+
+### `repeat/0`
+
+`repeat/0` sucede sempre e, em retrocesso, volta a suceder indefinidamente. Permite construir ciclos de leitura até satisfazer uma condição, terminados por um **corte** que remove o ponto de escolha infinito de `repeat/0`:
+
+```prolog
+read_value(X) :-
+    repeat,
+    write('Escreve hello: '),
+    read(X),
+    X = hello, !.
+```
+
+### `between(+Low, +High, ?X)`
+
+Gera todos os inteiros no intervalo $[Low, High]$ em retrocesso ou testa se `X` pertence ao intervalo. `High` pode ser o átomo `inf` para gerar infinitamente (`between(1, inf, X)` produz `1, 2, 3, ...`). Em SICStus requer `:- use_module(library(between)).`; em SWI-Prolog é built-in.
+
+### `library(random)`
+
+Carregada em SICStus com `:- use_module(library(random)).`, fornece geração aleatória:
+
+| Predicado                  | Efeito                                                           |
+| -------------------------- | ---------------------------------------------------------------- |
+| `maybe` / `maybe(P)`       | Sucede com probabilidade $50\%$ ou $P \in [0, 1]$.               |
+| `random(L, U, X)`          | Inteiro aleatório `X` tal que $L \le X < U$.                     |
+| `random_member(X, L)`      | Seleciona um elemento aleatório `X` da lista `L`.                |
+| `random_select(X, L, R)`   | Remove um elemento aleatório `X` de `L`, ficando o resto em `R`. |
+| `random_permutation(L, P)` | Produz uma permutação aleatória `P` de `L`.                      |
+
+O exemplo seguinte combina o corte verde de `max/3`, a leitura de um inteiro dígito a dígito a partir da entrada padrão (`peek_code/1` e `get_code/1`) e a geração com `between/3`:
+
+<CodePlayground
+  language="prolog"
+  title="Corte verde em max/3, leitura de inteiro e between/3"
+  input={'42\n'}
+  code={corteIo}
+/>

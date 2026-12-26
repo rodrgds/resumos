@@ -1,0 +1,408 @@
+---
+title: Praticar recursão, aritmética e listas
+description: Avaliação aritmética, divisão negativa, recursão de cauda, produto interno, append e ordenação por inserção em Prolog.
+section: exercicios
+editorial:
+  basedOn: 2026/27
+  sources:
+    - title: Programa PFL 2026/27
+      url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=587002
+    - title: Slides PL4–PL5 e fichas P02–P03 de PFL 2026/27
+      url: https://moodle2627.up.pt/course/view.php?id=4363
+  coverage: Aritmética vs. unificação, divisão inteira com negativos, recursão com guarda e acumulador, produto interno, append e ordenação por inserção.
+---
+
+import Exercise from '../../../components/Exercise.astro';
+
+<Exercise
+  id="is-termo"
+  revision={2}
+  title="Termo, avaliação e igualdade"
+  explanation="/cadeiras/pfl/recursao-aritmetica-listas/#aritmética-e-identidade"
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Distingo `X = 3+4` (termo `+(3,4)`) de `X is 3+4` (número `7`).',
+      'Distingo `3+4 =:= 7` (sucesso) de `3+4 == 7` (falha).',
+      'Explico por que `X is Y + 1` com `Y` livre dá erro de instanciação.',
+    ],
+  }}
+>
+  <p>
+    Compara os resultados de <code>{'X = 3 + 4'}</code>,{' '}
+    <code>{'X is 3 + 4'}</code>, <code>{'3 + 4 =:= 7'}</code>,{' '}
+    <code>{'3 + 4 == 7'}</code> e <code>{'X is Y + 1'}</code> (com{' '}
+    <code>Y</code> livre).
+  </p>
+  <div slot="hint">
+    Separa operadores que trabalham sobre a estrutura do termo dos operadores
+    que avaliam expressões aritméticas.
+  </div>
+  <div slot="solution">
+    <ul>
+      <li>
+        <code>{'X = 3 + 4'}</code> unifica <code>X</code> com o termo composto{' '}
+        <code>{'+(3, 4)'}</code> sem calcular a soma.
+      </li>
+      <li>
+        <code>{'X is 3 + 4'}</code> avalia o lado direito para <code>7</code> e
+        unifica <code>{'X = 7'}</code>.
+      </li>
+      <li>
+        <code>{'3 + 4 =:= 7'}</code> avalia ambos os lados e sucede porque{' '}
+        <code>7</code> é numericamente igual a <code>7</code>.
+      </li>
+      <li>
+        <code>{'3 + 4 == 7'}</code> falha porque os termos{' '}
+        <code>{'+(3, 4)'}</code> e <code>7</code> não são literalmente
+        idênticos.
+      </li>
+      <li>
+        <code>{'X is Y + 1'}</code> lança erro de instanciação porque o lado
+        direito de <code>is/2</code> exige todas as variáveis instanciadas com
+        números.
+      </li>
+    </ul>
+  </div>
+  <div slot="mistakes">
+    Não interpretes <code>=</code> como atribuição nem esperes que{' '}
+    <code>is</code> resolva equações para variáveis livres no lado direito.
+  </div>
+</Exercise>
+
+<Exercise
+  id="append-modos"
+  revision={1}
+  title="Decompor uma lista com append"
+  explanation="/cadeiras/pfl/recursao-aritmetica-listas/#predicados-fundamentais-e-append"
+  answer={{ kind: 'number', value: 4, tolerance: 0 }}
+>
+  <p>
+    Quantas soluções tem a consulta <code>{'append(X, Y, [a, b, c])'}</code>?
+  </p>
+  <div slot="hint">
+    Cada posição de corte entre elementos, incluindo antes do primeiro e depois
+    do último, produz uma divisão.
+  </div>
+  <div slot="solution">
+
+Há **4** soluções: `[]` e `[a, b, c]`; `[a]` e `[b, c]`; `[a, b]` e `[c]`; `[a, b, c]` e `[]`. Em geral, uma lista de comprimento $n$ tem $n + 1$ divisões.
+
+  </div>
+  <div slot="mistakes">
+    Não excluas as divisões em que um dos lados é a lista vazia <code>[]</code>.
+  </div>
+</Exercise>
+
+<Exercise
+  id="div-mod-negativos"
+  revision={1}
+  title="Divisão inteira e resto com negativos"
+  explanation="/cadeiras/pfl/recursao-aritmetica-listas/#aritmética-e-identidade"
+  answer={{
+    kind: 'choice',
+    options: [
+      {
+        text: '`Q1 = -2`, `Q2 = -3`, `R1 = -1`, `R2 = 1`.',
+        correct: true,
+        explanation: '`//` trunca para 0 (`-2`, resto `rem` `-1`); `div` arredonda para baixo (`-3`, resto `mod` `1`).',
+      },
+      {
+        text: '`Q1 = -2`, `Q2 = -2`, `R1 = -1`, `R2 = -1`.',
+        correct: false,
+        explanation: '`div` e `mod` não coincidem com `//` e `rem` quando o dividendo é negativo e o resto não é zero.',
+      },
+      {
+        text: '`Q1 = -3`, `Q2 = -2`, `R1 = 1`, `R2 = -1`.',
+        correct: false,
+        explanation: 'Troca o papel dos dois pares: `//` trunca para 0 e `div` arredonda para baixo.',
+      },
+    ],
+  }}
+>
+  <p>
+    Que valores resultam de <code>{'Q1 is (-5) // 2'}</code>,{' '}
+    <code>{'Q2 is (-5) div 2'}</code>, <code>{'R1 is (-5) rem 2'}</code> e{' '}
+    <code>{'R2 is (-5) mod 2'}</code>?
+  </p>
+  <div slot="hint">
+    Lembra-te das identidades <code>{'X = Y*(X // Y) + (X rem Y)'}</code> e{' '}
+    <code>{'X = Y*(X div Y) + (X mod Y)'}</code>.
+  </div>
+  <div slot="solution">
+
+`//` trunca $-2{,}5$ em direção a zero, dando `-2`, pelo que `rem` é $-5 - 2 \times (-2) = -1$. Já `div` arredonda $-2{,}5$ para baixo ($-\infty$), dando `-3`, pelo que `mod` é $-5 - 2 \times (-3) = 1$.
+
+  </div>
+</Exercise>
+
+<Exercise
+  id="collatz-cauda"
+  revision={1}
+  title="Contar passos da sequência de Collatz"
+  explanation="/cadeiras/pfl/recursao-aritmetica-listas/#recursão-de-cauda-e-acumuladores"
+  answer={{
+    kind: 'code',
+    language: 'prolog',
+    starter: '% Define collatz(+N, -Passos) para inteiros positivos N >= 1.\n',
+    tests: [
+      {
+        name: 'Caso base N = 1',
+        code: 'main :- findall(S, collatz(1, S), L), write(L), nl.',
+        output: '[0]',
+      },
+      {
+        name: 'N = 3 (7 passos)',
+        code: 'main :- findall(S, collatz(3, S), L), write(L), nl.',
+        output: '[7]',
+      },
+      {
+        name: 'N = 7 (16 passos)',
+        code: 'main :- findall(S, collatz(7, S), L), write(L), nl.',
+        output: '[16]',
+      },
+      {
+        name: 'Entrada fora do domínio (N = 0)',
+        code: 'main :- findall(S, collatz(0, S), L), write(L), nl.',
+        output: '[]',
+      },
+    ],
+  }}
+>
+  <p>
+    Define <code>collatz(+N, -Passos)</code> para um inteiro positivo{' '}
+    <code>N</code> (ficha P02): se <code>N</code> é par, o termo seguinte é{' '}
+    <code>N // 2</code>; se é ímpar, é <code>3 * N + 1</code>. Devolve o número
+    de passos até chegar a <code>1</code>, garantindo que falha para{' '}
+    <code>N =&lt; 0</code> e não entra em ciclo infinito no retrocesso.
+  </p>
+  <div slot="hint">
+    Usa a guarda <code>{'N > 1'}</code> nas cláusulas recursivas e testa a
+    paridade com <code>{'N mod 2 =:= 0'}</code> e{' '}
+    <code>{'N mod 2 =:= 1'}</code>.
+  </div>
+  <div slot="hint-more">
+    Para recursão de cauda, usa um predicado auxiliar{' '}
+    <code>collatz_acc(N, Acc, Passos)</code> iniciado com <code>Acc = 0</code>.
+  </div>
+  <div slot="solution">
+
+```prolog
+collatz(N, Passos) :-
+    N >= 1,
+    collatz_acc(N, 0, Passos).
+
+collatz_acc(1, Acc, Acc).
+collatz_acc(N, Acc, Passos) :-
+    N > 1,
+    N mod 2 =:= 0,
+    N1 is N // 2,
+    Acc1 is Acc + 1,
+    collatz_acc(N1, Acc1, Passos).
+collatz_acc(N, Acc, Passos) :-
+    N > 1,
+    N mod 2 =:= 1,
+    N1 is 3 * N + 1,
+    Acc1 is Acc + 1,
+    collatz_acc(N1, Acc1, Passos).
+```
+
+A guarda `N > 1` impede que, ao pedir mais respostas após atingir `1`, o ramo ímpar aplique $3 \cdot 1 + 1 = 4 \to 2 \to 1$ num ciclo infinito.
+
+  </div>
+  <div slot="mistakes">
+    Usar <code>/</code> em vez de <code>//</code> produz floats e faz{' '}
+    <code>mod</code> falhar na iteração seguinte.
+  </div>
+</Exercise>
+
+<Exercise
+  id="produto-interno"
+  revision={1}
+  title="Calcular o produto interno de duas listas"
+  explanation="/cadeiras/pfl/recursao-aritmetica-listas/#listas-e-representação-interna"
+  answer={{
+    kind: 'code',
+    language: 'prolog',
+    starter: '% Define inner_product(+L1, +L2, -Res).\n',
+    tests: [
+      {
+        name: 'Vetores de 3 elementos',
+        code: 'main :- inner_product([1, 2, 3], [4, 5, 6], R), write(R), nl.',
+        output: '32',
+      },
+      {
+        name: 'Listas vazias',
+        code: 'main :- inner_product([], [], R), write(R), nl.',
+        output: '0',
+      },
+      {
+        name: 'Com negativos',
+        code: 'main :- inner_product([-2, 3, -1], [5, -4, 2], R), write(R), nl.',
+        output: '-24',
+      },
+      {
+        name: 'Comprimentos diferentes falha',
+        code: 'main :- (inner_product([1, 2], [3], _) -> write(sucesso) ; write(falha)), nl.',
+        output: 'falha',
+      },
+    ],
+  }}
+>
+  <p>
+    Define <code>inner_product(+L1, +L2, -Res)</code> (ficha P03): calcula a
+    soma dos produtos elemento a elemento de duas listas numéricas do mesmo
+    comprimento, devolvendo <code>0</code> para listas vazias e falhando se os
+    comprimentos diferirem.
+  </p>
+  <div slot="hint">
+    Percorre ambas as listas em paralelo com os padrões <code>{'[X|Xs]'}</code>{' '}
+    e <code>{'[Y|Ys]'}</code>.
+  </div>
+  <div slot="solution">
+
+```prolog
+inner_product(L1, L2, Res) :-
+    inner_product_acc(L1, L2, 0, Res).
+
+inner_product_acc([], [], Acc, Acc).
+inner_product_acc([X|Xs], [Y|Ys], Acc, Res) :-
+    Acc1 is Acc + X * Y,
+    inner_product_acc(Xs, Ys, Acc1, Res).
+```
+
+Como o caso base exige ambas as listas vazias em simultâneo (`[]`, `[]`), listas de comprimentos diferentes falham naturalmente sem testes extra de tamanho.
+
+  </div>
+</Exercise>
+
+<Exercise
+  id="del-dups-e-append"
+  revision={1}
+  title="Rodar uma lista à esquerda com append e length"
+  explanation="/cadeiras/pfl/recursao-aritmetica-listas/#predicados-fundamentais-e-append"
+  answer={{
+    kind: 'code',
+    language: 'prolog',
+    starter: '% Define list_shift_rotate(+L1, +N, ?L2) usando append/3 e length/2.\n',
+    tests: [
+      {
+        name: 'Rotação de 2 posições',
+        code: 'main :- list_shift_rotate([a, b, c, d, e, f], 2, R), write(R), nl.',
+        output: '[c,d,e,f,a,b]',
+      },
+      {
+        name: 'Rotação de 0 posições',
+        code: 'main :- list_shift_rotate([a, b, c], 0, R), write(R), nl.',
+        output: '[a,b,c]',
+      },
+      {
+        name: 'Lista unitária',
+        code: 'main :- list_shift_rotate([x], 1, R), write(R), nl.',
+        output: '[x]',
+      },
+      {
+        name: 'N igual ao comprimento',
+        code: 'main :- list_shift_rotate([1, 2, 3], 3, R), write(R), nl.',
+        output: '[1,2,3]',
+      },
+    ],
+  }}
+>
+  <div>
+
+Define `list_shift_rotate(+L1, +N, ?L2)` (ficha P03): roda `L1` para a esquerda por `N` elementos ($0 \le N \le n$, sendo $n$ o comprimento de `L1`), usando apenas `length/2` e `append/3`.
+
+  </div>
+  <div slot="hint">
+    Usa <code>length(Front, N)</code> para fixar o tamanho do prefixo antes de
+    dividir <code>L1</code> com <code>append/3</code>.
+  </div>
+  <div slot="solution">
+
+```prolog
+list_shift_rotate(L1, N, L2) :-
+    length(Front, N),
+    append(Front, Back, L1),
+    append(Back, Front, L2).
+```
+
+`length(Front, N)` cria um esqueleto de `N` variáveis; o primeiro `append/3` preenche `Front` com os primeiros `N` elementos e `Back` com os restantes; o segundo `append/3` junta `Back` seguido de `Front`.
+
+  </div>
+  <div slot="mistakes">
+    Chamar <code>append(Front, Back, L1)</code> antes de <code>length(Front, N)</code>{' '}
+    funciona, mas gera divisões desnecessárias até encontrar a de comprimento{' '}
+    <code>N</code>.
+  </div>
+</Exercise>
+
+<Exercise
+  id="insert-sort-prolog"
+  revision={1}
+  title="Ordenação por inserção em listas"
+  explanation="/cadeiras/pfl/recursao-aritmetica-listas/#predicados-fundamentais-e-append"
+  answer={{
+    kind: 'code',
+    language: 'prolog',
+    starter: '% Define insert_ordered(+V, +L1, ?L2) e insert_sort(+L, ?Ord).\n',
+    tests: [
+      {
+        name: 'Lista desordenada com repetidos',
+        code: 'main :- insert_sort([4, 1, 3, 1, 2], R), write(R), nl.',
+        output: '[1,1,2,3,4]',
+      },
+      {
+        name: 'Lista vazia',
+        code: 'main :- insert_sort([], R), write(R), nl.',
+        output: '[]',
+      },
+      {
+        name: 'Negativos e lista já ordenada',
+        code: 'main :- insert_sort([-5, -2, 0, 7], R), write(R), nl.',
+        output: '[-5,-2,0,7]',
+      },
+      {
+        name: 'insert_ordered no meio e no fim',
+        code: 'main :- insert_ordered(3, [1, 2, 5], A), insert_ordered(8, [1, 2, 5], B), write(A), nl, write(B), nl.',
+        output: '[1,2,3,5]\n[1,2,5,8]',
+      },
+    ],
+  }}
+>
+  <p>
+    Define <code>insert_ordered(+V, +L1, ?L2)</code>, que insere o número{' '}
+    <code>V</code> na lista crescente <code>L1</code> mantendo a ordenação (e
+    conservando repetidos), e <code>insert_sort(+L, ?Ord)</code>, que ordena{' '}
+    <code>L</code> por inserção (ficha P03).
+  </p>
+  <div slot="hint">
+    Em <code>insert_ordered/3</code>, distingue três casos: lista vazia,{' '}
+    <code>{'V =< H'}</code> (insere à frente) e <code>{'V > H'}</code> (mantém{' '}
+    <code>H</code> e continua na cauda).
+  </div>
+  <div slot="solution">
+
+```prolog
+insert_ordered(V, [], [V]).
+insert_ordered(V, [H|T], [V, H|T]) :-
+    V =< H.
+insert_ordered(V, [H|T], [H|R]) :-
+    V > H,
+    insert_ordered(V, T, R).
+
+insert_sort([], []).
+insert_sort([H|T], Ord) :-
+    insert_sort(T, TOrd),
+    insert_ordered(H, TOrd, Ord).
+```
+
+As guardas `V =< H` e `V > H` são mutuamente exclusivas e preservam elementos repetidos, ao contrário de `sort/2`, que elimina duplicados.
+
+  </div>
+  <div slot="mistakes">
+    Não uses <code>&lt;=</code> em vez de <code>=&lt;</code>, nem omitas o caso
+    de igualdade (se testasses apenas <code>&lt;</code> e <code>&gt;</code>,
+    valores repetidos fariam o predicado falhar).
+  </div>
+</Exercise>

@@ -1,0 +1,234 @@
+---
+title: Grafos, procura, puzzles e ciclos de jogo
+description: Representar grafos como factos, comparar DFS e BFS, detetar ciclos, componentes e pontes, resolver puzzles e estruturar um ciclo de jogo.
+order: 12
+practices:
+  - pfl/praticar-procura
+editorial:
+  basedOn: 2026/27
+  sources:
+    - title: Programa PFL 2026/27
+      url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=587002
+    - title: Aulas PL7 e PL8 e Fichas P05 e P06 de PFL (2026/27)
+      url: https://moodle2627.up.pt/course/view.php?id=4363
+    - title: SICStus Prolog, manual
+      url: https://sicstus.sics.se/sicstus/docs/latest/html/sicstus.html
+  coverage: Grafos como factos, procura em profundidade com visitados, procura em largura com fila de caminhos, ciclos, componentes fortemente ligadas e pontes, solver genérico de puzzles, jarros de água, aprofundamento iterativo e ciclo genérico de jogo para dois jogadores.
+---
+
+import CodePlayground from '../../../components/CodePlayground.astro';
+import Dot from '../../../components/Dot.astro';
+import grafoProcura from '../../pfl/dfs-bfs.dot?raw';
+import jarros from '../../pfl/examples/jarros-procura.pl?raw';
+import procura from '../../pfl/procura.pl?raw';
+
+## Grafos e procura em profundidade
+
+Em Prolog, um grafo dirigido representa-se naturalmente como factos para as arestas: `ligado(a, b).` ou, com atributos adicionais, `flight(Origin, Dest, Company, Code, Hour, Duration)`.
+
+No grafo seguinte, com arestas `a -> b`, `a -> c`, `b -> d`, `d -> e`, `c -> e` e o retorno `d -> a`, existem dois caminhos simples de `a` até `e`. A procura em profundidade (DFS) segue a ordem dos factos e encontra `[a, b, d, e]`; a procura em largura (BFS) encontra `[a, c, e]`, com menos arestas.
+
+<Dot
+  source={grafoProcura}
+  alt="a liga a b e c; b liga a d; d liga a e e regressa a a; c liga diretamente a e. DFS encontra o caminho de três arestas e BFS o de duas."
+/>
+
+Uma primeira tentativa recursiva aproveita a procura em profundidade nativa do Prolog:
+
+```prolog
+liga_ingenuo(S, F) :- ligado(S, F).
+liga_ingenuo(S, F) :- ligado(S, N), liga_ingenuo(N, F).
+```
+
+Esta versão entra em ciclo infinito sempre que existe um circuito alcançável antes do destino (por exemplo `a -> b -> d -> a`, ou ligações bidirecionais entre cidades como `lisbon <-> madrid`).
+
+Para evitar ciclos, passamos um acumulador `V` com os **nós já visitados no caminho atual**. Antes de avançar para um vizinho `Y`, confirmamos `\+ memberchk(Y, V)`:
+
+```prolog
+caminho(X, X, _, [X]).
+caminho(X, Z, V, [X|R]) :-
+    ligado(X, Y),
+    \+ memberchk(Y, V),
+    caminho(Y, Z, [Y|V], R).
+```
+
+A lista `V` protege apenas o ramo atual, não proíbe `Y` em caminhos alternativos: ao retroceder, `V` volta ao estado anterior e outro caminho pode passar por `Y`. Num grafo finito, impedir repetições no caminho limita o comprimento de qualquer ramo ao número de vértices e garante terminação.
+
+Em alternativa a construir `[X|R]` na subida da recursão, podes devolver o próprio acumulador `V` no caso base (ficando o caminho invertido) e aplicar `reverse/2` no predicado envolvente.
+
+## Procura em largura e fila
+
+A **procura em largura (BFS)** explora todos os caminhos de uma aresta antes dos de duas, todos os de duas antes dos de três, e assim sucessivamente. Para impor esta ordem em Prolog (que é nativamente DFS), mantemos uma **fila** explícita: retiramos o elemento mais antigo da cabeça, recolhemos as extensões com `findall/3` e juntamo-las ao fim com `append/3`.
+
+Um pormenor essencial distingue verificar alcançabilidade de reconstruir o caminho mais curto:
+
+- Se a fila guardar **apenas nós isolados** (`[S|R]`) e um acumulador `V` guardar todos os nós expandidos até encontrar `F`, a lista `[F|V]` devolve a **ordem pela qual os vértices foram visitados**, misturando nós de ramos sem saída explorados em níveis anteriores. Isso **não** é o caminho de arestas mais curto entre `S` e `F`.
+- Para reconstruir o caminho mínimo real, a fila guarda **caminhos parciais invertidos**, começando em `[[S]]`. Cada elemento `[Atual|Resto]` permite verificar se `Atual` é o destino, testar ciclos nesse caminho com `\+ memberchk(Y, [Atual|Resto])`, acrescentar o vizinho `Y` à cabeça em tempo constante (`[Y, Atual|Resto]`) e aplicar `reverse/2` apenas uma vez ao aceitar a solução.
+
+### A fila BFS passo a passo
+
+No grafo da figura, partindo de `a` para `e`, a fila evolui assim:
+
+| Fila antes          | Retirado  | Novos caminhos   | Fila depois           |
+| ------------------- | --------- | ---------------- | --------------------- |
+| `[[a]]`             | `[a]`     | `[b,a]`, `[c,a]` | `[[b,a],[c,a]]`       |
+| `[[b,a],[c,a]]`     | `[b,a]`   | `[d,b,a]`        | `[[c,a],[d,b,a]]`     |
+| `[[c,a],[d,b,a]]`   | `[c,a]`   | `[e,c,a]`        | `[[d,b,a],[e,c,a]]`   |
+| `[[d,b,a],[e,c,a]]` | `[d,b,a]` | `[e,d,b,a]`      | `[[e,c,a],[e,d,b,a]]` |
+
+Na terceira expansão o candidato `[e, c, a]` já entra na fila, mas a cláusula base só o aceita quando chega à frente. Na quarta expansão, o retorno `d -> a` é excluído porque `a` já pertence a `[d, b, a]`. Na iteração seguinte retiramos `[e, c, a]` e `reverse/2` devolve `[a, c, e]`.
+
+<CodePlayground
+  language="prolog"
+  code={procura}
+  title="DFS e BFS sobre o mesmo grafo"
+/>
+
+Quando todas as arestas têm o mesmo custo e cada expansão é finita, o primeiro caminho aceite pela BFS tem o número mínimo de arestas e menor custo. Com pesos distintos (por exemplo uma aresta direta de custo `10` face a duas arestas de custo `1`), menor número de arestas já não garante menor custo total, sendo necessário ordenar a fronteira pelo custo acumulado. Além disso, a fila da BFS pode crescer exponencialmente com a profundidade, consumindo bastante mais memória do que a DFS.
+
+## Ciclos, componentes e pontes
+
+Sobre grafos reais, como uma base de voos `flight(Origem, Destino, Companhia, Codigo, Hora, Duracao)`, os algoritmos de DFS e BFS combinam-se com recolha de soluções para responder a perguntas estruturais:
+
+- **Todos os vértices e tradução para códigos:** `setof(No, D^C^Cod^H^Dur^(flight(No, D, C, Cod, H, Dur) ; flight(D, No, C, Cod, H, Dur)), Nos)` recolhe todos os aeroportos sem repetições. Para devolver códigos de voo em vez de cidades, basta guardar o par `Visitados-Codigos` em cada passo da DFS ou da BFS.
+- **Caminhos mais curtos e paragens obrigatórias:** para obter **todos** os caminhos com menor número de voos, recolhe `setof(Tam-Caminho, (find_flights_dfs(O, D, Caminho), length(Caminho, Tam)), [Min-_|_])` e seleciona todos os pares com chave `Min` (ou interrompe a BFS no primeiro nível que atinge o destino). Para exigir passagem por um conjunto `Paragens`, verifica `forall(member(P, Paragens), member(P, Cidades))` ou o equivalente por dupla negação.
+- **Ciclos com tamanho limitado (`find_circular_trip(+Max, +Origem, -Ciclo)`):** como a DFS habitual bloqueia o regresso à `Origem`, dá primeiro um passo `Origem -> Prox` e procura depois um caminho simples de `Prox` até `Origem` com comprimento total no máximo `Max`.
+- **Subgrafo fortemente ligado (`strongly_connected(+Nos)`):** um conjunto de vértices `Nos` é fortemente ligado se, para todo o par ordenado distinto `U, V` em `Nos`, existe um caminho dirigido de `U` para `V`. Com dupla negação:
+
+```prolog
+strongly_connected(Nos) :-
+    \+ (member(U, Nos), member(V, Nos), U \= V, \+ caminho(U, V, [U], _)).
+```
+
+Uma **componente fortemente ligada (SCC)** é um subconjunto fortemente ligado **maximal**: nenhum vértice exterior pode ser acrescentado mantendo a conetividade forte.
+
+- **Pontes dirigidas (`bridges(-Pontes)`):** na rede de voos, uma aresta dirigida `Origem -> Destino` (código `Cod`) é uma ponte quando não pertence a nenhum ciclo, isto é, quando não existe qualquer caminho de volta de `Destino` para `Origem`:
+
+```prolog
+bridge(Cod) :-
+    flight(Origem, Destino, _, Cod, _, _),
+    \+ caminho(Destino, Origem, [Destino], _).
+```
+
+No grafo de voos da ficha prática, uma ligação para um aeroporto sem voos de saída (como `porto -> frankfurt`) não tem caminho de regresso e é imediatamente classificada como ponte.
+
+## Resolver puzzles como procura
+
+Um puzzle de um jogador reduz-se a uma procura num grafo implícito onde os estados são vértices e as jogadas válidas são arestas geradas à medida que a procura avança, sem listar todos os estados em extensão.
+
+### Solver genérico e jarros de água
+
+Separando a descrição do problema (`initial/1`, `final/1`, `move/2`) do algoritmo de procura, o mesmo solver resolve qualquer puzzle:
+
+```prolog
+play(Atual, Caminho, Caminho) :- final(Atual), !.
+play(Atual, Caminho, Estados) :-
+    move(Atual, Seguinte),
+    \+ memberchk(Seguinte, Caminho),
+    play(Seguinte, [Seguinte|Caminho], Estados).
+```
+
+No problema dos **jarros de água**, queremos obter exatamente 4 galões no jarro de 5 galões usando um jarro de 5 galões e outro de 3 galões. Representando o estado como `J5-J3`:
+
+```prolog
+initial(0-0).
+final(4-_).
+
+move(_-S, 5-S).                                                 % encher 5L
+move(F-_, F-3).                                                 % encher 3L
+move(_-S, 0-S).                                                 % esvaziar 5L
+move(F-_, F-0).                                                 % esvaziar 3L
+move(F-S, NF-NS) :- NF is max(0, F + S - 3), NS is min(3, F + S). % 5L -> 3L
+move(F-S, NF-NS) :- NF is min(5, F + S), NS is max(0, F + S - 5). % 3L -> 5L
+```
+
+A versão DFS simples para com o corte no primeiro estado final, o que pode produzir uma sequência longa. Para obter a solução mais curta, uma hipótese é recolher todos os caminhos com `setof(Tam-Caminho, (play(Init, [Init], Caminho), length(Caminho, Tam)), [_-Estados|_])`, mas a DFS desperdiça tempo a explorar soluções longas antes de encontrar a curta.
+
+### Transições nomeadas e aprofundamento iterativo
+
+Em alternativa, damos um nome a cada ação com `transition(Acao, EstadoAntigo, EstadoNovo)` e separamos a lista de ações `Regras` do acumulador `Visitados`:
+
+```prolog
+solve(S, [], _) :- goal(S).
+solve(S, [R|Rs], Visitados) :-
+    \+ goal(S),
+    \+ memberchk(S, Visitados),
+    transition(R, S, S1),
+    solve(S1, Rs, [S|Visitados]).
+```
+
+Chamar `puzzle(Regras)` diretamente faz DFS e devolve a primeira solução encontrada (8 ações nos jarros de água). Mas se gerarmos primeiro o comprimento da lista de ações:
+
+```prolog
+?- length(Regras, N), puzzle(Regras).
+```
+
+`length/2` instancia `Regras` sucessivamente como listas abertas de tamanho `N = 0`, `1`, `2`, …, `6`. Como `solve/3` consome um elemento de `Regras` por transição, cada tentativa limita a profundidade da DFS a exatamente `N` jogadas (**aprofundamento iterativo**). A primeira solução devolvida tem obrigatoriamente o menor número de ações (`N = 6`), mantendo o baixo consumo de memória da DFS.
+
+| Aspeto             | Solver genérico (`play/3`)               | Transições nomeadas (`solve/3`)                   |
+| ------------------ | ---------------------------------------- | ------------------------------------------------- |
+| Estado             | `J5-J3` (jarro de 5L primeiro)           | `st(Peq, Grd)` (jarro de 3L primeiro)             |
+| Transições         | `move(Antigo, Novo)`                     | `transition(Acao, Antigo, Novo)`                  |
+| Resposta           | Lista de estados (invertida no fim)      | Lista de nomes de ações (sem `reverse/2`)         |
+| Paragem            | Corte `!` no primeiro estado final       | Guarda `\+ goal(S)` sem corte (gera alternativas) |
+| Solução mais curta | `setof/3` sobre todos os caminhos ou BFS | `length(Regras, N), puzzle(Regras)`               |
+
+<CodePlayground
+  language="prolog"
+  code={jarros}
+  title="Jarros de água: DFS e aprofundamento iterativo"
+/>
+
+## Ciclo genérico de jogo
+
+Um jogo de tabuleiro para dois jogadores segue um ciclo recursivo que separa o motor do jogo das regras específicas de cada tabuleiro (`initial_state/1`, `display_game/1`, `game_over/2`, `move/3`, `next_player/2` e `evaluate_board/2`):
+
+```prolog
+play_game :-
+    initial_state(Estado-Jogador),
+    display_game(Estado-Jogador),
+    game_cycle(Estado-Jogador).
+
+game_cycle(Estado-_Jogador) :-
+    game_over(Estado, Vencedor), !,
+    congratulate(Vencedor).
+game_cycle(Estado-Jogador) :-
+    choose_move(Estado, Jogador, Jogada),
+    move(Estado, Jogada, NovoEstado),
+    next_player(Jogador, ProxJogador),
+    display_game(NovoEstado-ProxJogador), !,
+    game_cycle(NovoEstado-ProxJogador).
+```
+
+Na primeira cláusula de `game_cycle/1`, o corte impede tentar uma nova jogada quando o jogo já terminou. Na segunda, o corte antes da chamada recursiva elimina pontos de escolha do turno concluído, permitindo otimização de recursão de cauda.
+
+O predicado `choose_move/3` separa jogadores humanos (leitura e validação por entrada/saída) de jogadores computador com diferentes níveis:
+
+```prolog
+valid_moves(Estado, Jogadas) :-
+    findall(Jogada, move(Estado, Jogada, _), Jogadas).
+
+choose_move(Estado, computer-Nivel, Jogada) :-
+    valid_moves(Estado, JogadasValidas),
+    choose_move(Nivel, Estado, JogadasValidas, Jogada).
+
+% Nível 1: jogada válida aleatória (library(random))
+choose_move(1, _, Jogadas, Jogada) :-
+    random_select(Jogada, Jogadas, _).
+
+% Nível 2: escolha gulosa de 1 jogada (menor valor é melhor)
+choose_move(2, Estado, Jogadas, Jogada) :-
+    setof(
+        Valor-Jog,
+        NovoEstado^(
+            member(Jog, Jogadas),
+            move(Estado, Jog, NovoEstado),
+            evaluate_board(NovoEstado, Valor)
+        ),
+        [_MelhorValor-Jogada | _]
+    ).
+```
+
+Repara no quantificador existencial `NovoEstado^` no nível 2: como `NovoEstado` não aparece no template `Valor-Jog`, omiti-lo faria `setof/3` criar grupos separados por estado seguinte em vez de ordenar todas as jogadas numa só lista para extrair a cabeça `_MelhorValor-Jogada`.
+
+Nem todos os jogos precisam de avaliar estados por procura. Em jogos imparciais com estrutura matemática conhecida, como o **jogo de Nim** (várias pilhas de fósforos onde cada jogador retira um ou mais fósforos de uma única pilha), uma invariante algébrica determina diretamente a jogada vencedora: basta escolher uma jogada que deixe o `xor` bit a bit dos tamanhos das pilhas igual a `0`.

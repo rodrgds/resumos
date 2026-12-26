@@ -54,7 +54,7 @@ test('PHP evaluates the authored scope example', async ({ page }) => {
 
 test('Prolog executes the authored program once', async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto('/cadeiras/pfl/solucoes-estruturas-prolog/');
+  await page.goto('/cadeiras/pfl/metaprogramacao-operadores-prolog/');
   const playground = page.getByRole('region', {
     name: 'Termos, recolha ordenada e impressão por retrocesso',
     exact: true,

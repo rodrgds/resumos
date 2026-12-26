@@ -1,66 +1,153 @@
 ---
 title: Lógica, unificação e execução em Prolog
-description: Cláusulas de Horn, unificação passo a passo, resolução SLD e negação por falha.
+description: Factos, regras, termos, unificação com pilha, occurs check, resolução SLD, modelo de caixa de Byrd e ordem de objetivos.
 section: conteudo
 order: 8
 practices:
   - pfl/praticar-unificacao
 editorial:
   basedOn: 2026/27
-  review:
-    edition: 2026/27
-    reviewer: Rodrigo
-    date: '2026-10-17'
   sources:
     - title: Programa de PFL 2026/27
       url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=587002
-    - title: Moodle PFL 2026/27
+    - title: Slides PFL 2026/27 (PL1–PL3) e fichas P00–P02 no Moodle
       url: https://moodle2627.up.pt/course/view.php?id=4363
-  coverage: Termos de Herbrand, unificação, renomeação, resolução SLD e negação por falha.
-  gaps:
-    - Slides atuais da parte lógica ainda não estavam publicados no material recolhido.
+  coverage: Programação declarativa, cláusulas de Horn, CWA, modos, álgebra relacional, termos, unificação com pilha e MGU, occurs check, resolução SLD, modelo de caixa de Byrd, recursão à esquerda e ordem de objetivos.
 ---
 
 import Typst from '../../../components/Typst.astro';
 import Dot from '../../../components/Dot.astro';
 import CodePlayground from '../../../components/CodePlayground.astro';
+import Bracket from '../../../components/Bracket.astro';
+import Tabs from '../../../components/Tabs.astro';
 import emparelha from '../../pfl/p7unifica.typ?raw';
 import arvoreSLD from '../../pfl/p7sld.dot?raw';
 import retrocesso from '../../pfl/sld-retrocesso.dot?raw';
-import Bracket from '../../../components/Bracket.astro';
+import byrdBox from '../../pfl/byrd-box.dot?raw';
+import familiaUnificacao from '../../pfl/examples/familia-unificacao.pl?raw';
 
-Com os factos `pai(tomas,ana)` e `pai(ana,leo)`, podemos concluir que Tomás é avô de Leo. Prolog representa os casos conhecidos como **factos** e a passagem de pai a avô como uma **regra**. Uma consulta pede os valores para os quais a relação se prova.
+Com os factos `pai(tomas, ana).` e `pai(ana, leo).`, Prolog conclui que Tomás é avô de Leo sem que escrevas ciclos nem instruções passo a passo. A base de conhecimento descreve **o que é verdadeiro**; o motor de resolução trata de procurar provas para as consultas.
 
 ## Factos, regras e queries
 
+Na programação imperativa indicamos _como_ calcular o resultado. Na programação declarativa, como em SQL, Haskell ou Prolog, descrevemos _que resultado_ satisfaz o problema. Robert Kowalski resumiu esta separação em 1979 na fórmula:
+
+$$
+\text{Algoritmo} = \text{Lógica} + \text{Controlo}.
+$$
+
+A **lógica** declara factos e relações; o **controlo** é a estratégia com que o motor explora alternativas. Prolog não é puramente declarativo porque o controlo (ordem das cláusulas e dos objetivos) influencia o desempenho e até a terminação.
+
 ```prolog
+% Factos: relações conhecidas (terminam sempre com ponto)
 pai(tomas, ana).
 pai(ana, leo).
 pai(leo, rui).
-avo(X, Z) :- pai(X, Y), pai(Y, Z).
+
+/* Regra: deduz novo conhecimento a partir de factos e outras regras */
+avo(X, Z) :-
+    pai(X, Y),
+    pai(Y, Z).
 ```
 
-A última é uma regra, lida "X é avô de Z **se** X é pai de Y **e** Y é pai de Z". As maiúsculas são **variáveis** (por preencher); as minúsculas são **átomos** (valores concretos).
+Um **facto** enuncia uma relação verdadeira; a sua interpretação (por exemplo, `pai(A, B)` significa "A é progenitor de B", não "o progenitor de A é B") é escolhida pelo programador e deve ficar clara nos nomes e comentários.
 
-### De regra a cláusula de Horn
+Uma **regra** tem a forma `Cabeça :- Corpo.`, onde `:-` se lê "se" e a vírgula `,` se lê "e". Também existe a disjunção `;` ("ou"), usada com moderação e sempre entre parênteses quando combinada com `,`, porque a vírgula liga mais fortemente do que `;`: `a, b ; c` significa `(a, b) ; c`.
 
-A regra `avo(X, Z) :- pai(X, Y), pai(Y, Z).` corresponde à cláusula `avo(X,Z) v -pai(X,Y) v -pai(Y,Z)`: a cabeça é verdadeira ou alguma condição é falsa.
+Uma mesma regra admite duas leituras:
 
-Antes de cada resolução, renomeia as variáveis da cláusula copiada, por exemplo `avo(X1, Z1) :- pai(X1, Y1), pai(Y1, Z1)`. Sem renomeação, duas utilizações da mesma regra partilhariam variáveis que deviam ser independentes.
+- **Leitura declarativa:** `X` é avô de `Z` se existir um `Y` tal que `X` é progenitor de `Y` e `Y` é progenitor de `Z`.
+- **Leitura procedimental:** para provar `avo(X, Z)`, prova primeiro `pai(X, Y)` e depois `pai(Y, Z)`.
 
-O símbolo `_` é uma variável anónima nova em cada ocorrência. `par(_,_)` aceita `par(a,b)`; `par(X,X)` exige o mesmo termo nas duas posições e recusa `par(a,b)`.
+### Cláusulas de Horn, consultas e mundo fechado
+
+Um programa Prolog é um conjunto finito de **cláusulas de Horn** (cláusulas com no máximo um literal positivo, na [lógica proposicional e de predicados](/cadeiras/md/logica-proposicional/)):
+
+- **Regras:** `H :- B1, ..., Bk.` equivale logicamente a $B_1 \land \dots \land B_k \to H$, ou seja, $H \lor \neg B_1 \lor \dots \lor \neg B_k$.
+- **Factos:** cláusulas de corpo sempre verdadeiro (`pai(ana, leo).` equivale a `pai(ana, leo) :- true.`).
+- **Consultas (queries):** cláusulas sem cabeça (`?- avo(ana, X).`), cujas variáveis são quantificadas existencialmente.
+
+Uma consulta responde `yes` (ou `true` em SWI-Prolog), acompanhada das ligações de variáveis que a provam, ou `no` (`false`) se não for consequência lógica do programa. Pedir mais soluções com `;` faz o motor procurar novas provas; carregar em `Enter` termina a consulta.
+
+Prolog adota a **hipótese do mundo fechado** (_Closed World Assumption_, CWA): tudo o que é verdadeiro pode ser deduzido das cláusulas do programa, pelo que tudo o que não se consegue deduzir é assumido como falso. Se `pai(tomas, pedro)` não estiver na base, a consulta `?- pai(tomas, pedro).` responde `no`. Um programa diz-se **correto** se não permite deduzir factos indesejados e **completo** se permite deduzir todos os pretendidos.
+
+### Variáveis partilhadas e produto cartesiano
+
+Numa consulta composta, variáveis com o mesmo nome ligam os objetivos entre si. Se os objetivos não partilharem variáveis, o motor calcula o produto cartesiano das suas soluções:
+
+- `?- homem(X), pai(X, ana).` exige que o mesmo `X` satisfaça ambos os objetivos.
+- `?- homem(_X), pai(Y, ana).` não relaciona `_X` com `Y`: se houver dois homens e dois progenitores de Ana, produz $2 \times 2 = 4$ respostas, repetindo cada valor de `Y` uma vez por cada homem.
+
+### Modos de chamada e álgebra relacional
+
+As relações em Prolog generalizam funções e funcionam em várias direções. Documentamos o comportamento esperado de cada argumento com **declarações de modo**:
+
+- `+` (**entrada**): argumento já instanciado na chamada.
+- `-` (**saída**): argumento livre na chamada.
+- `?` (**entrada ou saída**): funciona instanciado ou livre.
+
+Para `pai(?Progenitor, ?Filho)`, um único predicado responde a quatro perguntas: confirmar `pai(ana, leo)` em `(+,+)`, obter filhos `pai(ana, F)` em `(+,-)`, obter progenitores `pai(P, leo)` em `(-,+)` ou enumerar todos os pares `pai(P, F)` em `(-,-)`.
+
+Esta estrutura permite ver factos como tabelas relacionais e regras como vistas que exprimem as operações da álgebra relacional:
+
+| Operação                          | Expressão em Prolog                               |
+| --------------------------------- | ------------------------------------------------- |
+| União ($r \cup s$)                | Duas cláusulas: `u(X) :- r(X).` e `u(X) :- s(X).` |
+| Produto cartesiano ($r \times s$) | `prod(X, Y) :- r(X), s(Y).`                       |
+| Projeção ($\pi_{1,3}$)            | `proj(X1, X3) :- r(X1, _, X3).`                   |
+| Seleção ($\sigma_{X_2 > X_3}$)    | `sel(X1, X2, X3) :- r(X1, X2, X3), X2 > X3.`      |
+| Interseção ($r \cap s$)           | `inter(X) :- r(X), s(X).`                         |
+| Junção ($r \bowtie s$)            | `juncao(X, Y, Z) :- r(X, Y), s(Y, Z).`            |
+
+A diferença ($r - s$) exige negação por falha (`\+`), tratada no capítulo sobre [corte e negação](/cadeiras/pfl/corte-negacao-io/#negação-por-falha-e-condicionais).
+
+Na modelação de dados, factos **normalizados** ligam entidades por identificadores (`autor(a37, ...)`, `livro(b521, ...)`, `escreveu(a37, b521)`), facilitando reutilização e consultas gerais, enquanto **termos compostos aninhados** (`tem(joao, livro('...', autor(...), 1993))`) concentram tudo num só facto para exemplos pequenos.
+
+## Termos e variáveis de cada cláusula
+
+Tudo em Prolog é um **termo**, classificado em três categorias:
+
+1. **Constantes:**
+   - _Inteiros_, incluindo outras bases (`4`, `-8`, `8'755` em octal, igual a `493`).
+   - _Números de vírgula flutuante_ (`1.5`, `-1.6`, `23.4E-2`).
+   - _Átomos_, iniciados por letra minúscula (`tomas`, `joao_silva42`) ou delimitados por plicas (`'João Silva'`, que continua a ser um átomo, não uma lista de caracteres).
+2. **Variáveis:** espaços reservados para termos arbitrários.
+   - Começam por maiúscula (`X`, `Neto`).
+   - Começam por `_` seguido de nome (`_Var`): variáveis ignoradas deliberadamente, sem aviso de variável única (_singleton_) e sem aparecerem no resultado da consulta.
+   - Sublinhado isolado (`_`): **variável anónima**; cada ocorrência representa uma variável independente. `par(_, _)` casa com `par(a, b)`, mas `par(X, X)` exige o mesmo termo nas duas posições e recusa `par(a, b)`.
+3. **Termos compostos:** um **funtor** (átomo) seguido de argumentos entre parênteses, como `ponto(4, 2)` ou `ponto(a, ponto(3, b))`.
+
+Um predicado identifica-se sempre por **`nome/aridade`**. `pai/1` (com um argumento) e `pai/2` (com dois argumentos) são predicados distintos, e `pessoa(ana)` nunca unifica com `pessoa(ana, 20)`. Também existem predicados de aridade zero (`main/0`), úteis como pontos de entrada.
+
+Um termo sem variáveis diz-se **ground** (totalmente instanciado), como `pai(ana, leo)`; um termo com variáveis diz-se **unground**, como `pai(X, leo)`. O **universo de Herbrand** reúne todos os termos ground construíveis com os símbolos do programa.
+
+### Quantificação, renomeação e estilo
+
+Numa cláusula de programa, todas as variáveis que ocorrem na cabeça são quantificadas universalmente. Um erro frequente é escrever `humano(Homer).` com maiúscula: `Homer` é uma variável, pelo que o facto afirma "tudo é humano". Variáveis que só ocorrem no corpo de uma regra, como `Y` em `avo(X, Z) :- pai(X, Y), pai(Y, Z).`, comportam-se como quantificadas existencialmente ("para todos `X` e `Z`, se existir um `Y`...").
+
+Antes de cada passo de resolução, o motor **renomeia** todas as variáveis da cláusula copiada para nomes frescos (`X1`, `Y1`, `Z1`). Sem esta renomeação, duas chamadas à mesma regra partilhariam variáveis locais que devem permanecer independentes.
+
+Para eficiência e clareza em Prolog:
+
+- Usa **unificação implícita na cabeça** em vez de testes explícitos no corpo: escreve `trocar_jogador(1, 2).` em vez de `trocar_jogador(X, Y) :- X = 1, Y = 2.`.
+- Coloca **argumentos de entrada antes dos de saída**, porque o SICStus indexa cláusulas pelo primeiro argumento.
 
 ## Unificação
 
-Antes de procurar, o motor precisa de casar termos. **Unificar** dois termos é encontrar uma substituição que os torna iguais, ou seja procuramos a mais geral, que não fixe valores desnecessários:
+Antes de aplicar uma regra, o motor casa o objetivo atual com a cabeça de uma cláusula através de **unificação**.
 
-- `pai(ana, X)` com `pai(ana, leo)` unifica com `{X/leo}`.
-- `pai(X, leo)` com `pai(ana, leo)` unifica com `{X/ana}`.
-- `pai(X, leo)` com `pai(tomas, ana)` falha: `leo` nunca iguala `ana`, e nenhuma substituição muda átomos.
+Uma **substituição** $\theta = \{X_1 = t_1, \dots, X_k = t_k\}$ associa variáveis distintas $X_i$ a termos $t_i$, sem que nenhum $X_i$ ocorra em qualquer $t_j$. Aplicar $\theta$ a um termo $T$, escrito $T\theta$, substitui simultaneamente cada $X_i$ por $t_i$ em $T$.
+
+- $A$ é uma **instância** de $B$ se existir $\theta$ tal que $A = B\theta$.
+- $T$ é uma **instância comum** de $T_1$ e $T_2$ se $T = T_1\theta_1 = T_2\theta_2$.
+- $G$ é **mais geral** do que $T$ se $T$ for instância de $G$, mas $G$ não for instância de $T$.
+- $V$ é uma **variante** de $T$ se diferirem apenas por uma renomeação de variáveis (por exemplo, `pai(X, leo)` e `pai(Y, leo)`).
+
+Um **unificador** de $T_1$ e $T_2$ é uma substituição $\theta$ tal que $T_1\theta = T_2\theta$. Prolog calcula sempre o **unificador mais geral (MGU)**, que impõe apenas as ligações indispensáveis. Para `pai(X, leo)` e `pai(Y, Z)`, o MGU é $\{Y = X, Z = \text{leo}\}$, e não $\{X = \text{ana}, Y = \text{ana}, Z = \text{leo}\}$, que fixa valores sem necessidade.
 
 <Bracket label="Ideia-chave">
 
-A substituição propaga-se a todas as ocorrências da variável nos objetivos restantes. Se ligamos `Y=leo` no primeiro objetivo, o segundo passa de `pai(Y,X)` a `pai(leo,X)`. Não escolhemos um novo valor independente para cada ocorrência.
+As ligações propagam-se imediatamente a todas as ocorrências da mesma variável nos termos e nos objetivos restantes. Em `par(X, f(X))` com `par(a, Y)`, a primeira posição fixa `X = a` e a segunda resulta em `Y = f(a)`. Em `par(X, X)` com `par(a, b)`, a primeira fixa `X = a` e a segunda exige `a = b`, pelo que a unificação falha.
 
 </Bracket>
 
@@ -70,83 +157,171 @@ A substituição propaga-se a todas as ocorrências da variável nos objetivos r
   alt="Unificação de pai(ana, X) com pai(ana, leo) pela substituição X igual a leo; pai(X, leo) com pai(tomas, ana) falha."
 />
 
+### Algoritmo de unificação com pilha
+
+Para unificar $T_1$ e $T_2$, inicializamos $\theta = \{\}$ e colocamos a equação $T_1 = T_2$ numa pilha. Enquanto a pilha não estiver vazia, retiramos o topo $X = Y$:
+
+1. Se $X$ é variável e **não ocorre em $Y$**: substituímos $X$ por $Y$ na pilha e em $\theta$, e juntamos $X = Y$ a $\theta$.
+2. Se $Y$ é variável e **não ocorre em $X$**: substituímos $Y$ por $X$ na pilha e em $\theta$, e juntamos $Y = X$ a $\theta$.
+3. Se $X$ e $Y$ são constantes ou variáveis idênticas: continuamos.
+4. Se $X = f(X_1, \dots, X_n)$ e $Y = f(Y_1, \dots, Y_n)$ têm o mesmo funtor e aridade: empilhamos $X_1 = Y_1, \dots, X_n = Y_n$.
+5. Caso contrário: falhamos.
+
+Segue o algoritmo sobre `f(X, a)` e `f(b, Y)`:
+
+| Passo | Pilha (topo primeiro) | $\theta$         | Ação                                    |
+| :---: | --------------------- | ---------------- | --------------------------------------- |
+|   1   | `f(X, a) = f(b, Y)`   | `{}`             | Empilha o par inicial.                  |
+|   2   | `a = Y`, `X = b`      | `{}`             | Mesmo funtor `f/2`; empilha argumentos. |
+|   3   | `X = b`               | `{Y = a}`        | Retira `a = Y`; `Y` não ocorre em `a`.  |
+|   4   | _(vazia)_             | `{Y = a, X = b}` | Retira `X = b`; `X` não ocorre em `b`.  |
+
+Em código Prolog, `=/2` tenta unificar os dois termos e `\=/2` sucede exatamente quando os dois termos **não** são unificáveis no momento da chamada.
+
+## Ocorre a variável dentro do termo
+
+Nos passos 1 e 2 do algoritmo de unificação, o teste "a variável não ocorre no outro termo" chama-se **occurs check**. Em termos finitos de Herbrand, `X = f(X)` tem de falhar porque qualquer substituição finita voltaria a conter `X` dentro de `f(...)`.
+
+Por razões de desempenho, o operador `=/2` na maioria das implementações de Prolog (incluindo SICStus e SWI-Prolog) omite o _occurs check_ por omissão, criando termos cíclicos (_rational trees_). Quando precisas da verificação rigorosa de termos finitos, usa o predicado padrão `unify_with_occurs_check/2`:
+
+```prolog
+?- unify_with_occurs_check(X, f(X)).
+false.
+```
+
+Num exercício teórico de unificação sobre termos finitos, aplica sempre o _occurs check_ e não uses o comportamento de `=/2` como prova de que o ciclo unifica.
+
+<CodePlayground
+  language="prolog"
+  title="Família, partilha de variáveis e occurs check"
+  code={familiaUnificacao}
+/>
+
 ## Resolução SLD passo a passo
 
-Para responder `?- avo(ana, X).`, o motor constrói uma **árvore de procura**. Segue o ramo de sucesso:
+O modelo de execução do Prolog baseia-se na **resolução SLD** (_Selective Linear Definite clause resolution_). Um **resolvente** é a conjunção de objetivos ainda por provar. Em cada passo de **redução**, o intérprete abstrato:
 
-1. A query unifica com a cabeça da regra `avo(X', Z')`, com `{X'/ana, Z'/X}`. Restam os subobjetivos `pai(ana, Y), pai(Y, X)`.
-2. `pai(ana, Y)` unifica com o facto `pai(ana, leo)`: `{Y/leo}`. Resta `pai(leo, X)`.
-3. `pai(leo, X)` unifica com `pai(leo, rui)`: `{X/rui}`. Não resta nada: sucesso, e a resposta compõe as substituições, `X = rui`.
+1. Escolhe um objetivo $A$ do resolvente.
+2. Escolhe uma cláusula renomeada $B \text{ :- } B_1, \dots, B_n$ cuja cabeça unifica com $A$ pelo MGU $\theta$.
+3. Substitui $A$ no resolvente por $B_1, \dots, B_n$ e aplica $\theta$ ao novo resolvente e à consulta original.
 
-Se pedires mais soluções (`;`), o motor faz **retrocesso**: volta ao último ponto com alternativas por explorar. Quando o programa diz `false` onde esperavas resposta, desenha a árvore: ela mostra o ramo que morreu e a cláusula em falta.
+Quando o resolvente fica vazio, a computação termina com **sucesso** e devolve as ligações das variáveis da consulta.
+
+Qualquer implementação concreta precisa de fixar três escolhas: qual objetivo selecionar, por que ordem tentar cláusulas e onde inserir os novos subobjetivos. O Prolog fixa:
+
+- **Seleção de objetivo:** sempre o mais à esquerda.
+- **Ordem das cláusulas:** de cima para baixo, guardando pontos de escolha para retrocesso.
+- **Inserção dos novos subobjetivos:** no início do resolvente, tratando-o como uma **pilha**, o que produz uma **procura em profundidade (DFS)**. Inserir no fim daria procura em largura (BFS).
+
+Para `?- avo(ana, X).` sobre `pai(tomas, ana).`, `pai(ana, leo).` e `pai(leo, rui).`:
+
+1. `avo(ana, X)` unifica com `avo(A, B) :- pai(A, Y), pai(Y, B)` com `{A = ana, B = X}`. O resolvente passa a `pai(ana, Y), pai(Y, X)`.
+2. O objetivo mais à esquerda, `pai(ana, Y)`, unifica com `pai(ana, leo)` dando `{Y = leo}`. Resta `pai(leo, X)`.
+3. `pai(leo, X)` unifica com `pai(leo, rui)` dando `{X = rui}`. O resolvente fica vazio e a resposta é `X = rui`.
 
 <Dot
   source={arvoreSLD}
   alt="Árvore SLD de avo(ana, X): a query unifica com a regra, pai(ana, Y) casa com o facto dando Y igual a leo, pai(leo, X) casa dando X igual a rui; o retrocesso não encontra alternativas."
 />
 
-<CodePlayground
-  language="prolog"
-  title="Quem é neto da Ana?"
-  code={
-    'pai(tomas, ana).\npai(ana, leo).\npai(leo, rui).\navo(X, Z) :- pai(X, Y), pai(Y, Z).\n\nmain :- avo(ana, X), writeln(X).'
-  }
-/>
+## Árvore SLD com falha e alternativa
 
-### Árvore SLD com falha e alternativa
+Uma **árvore de procura SLD** representa todos os percursos possíveis de uma consulta: a raiz é a consulta inicial, cada nó é um resolvente com o objetivo selecionado, cada aresta corresponde a uma cláusula cuja cabeça unifica (etiquetada com o MGU) e cada folha é um **sucesso** (resolvente vazio) ou uma **falha** (nenhuma cláusula unifica).
 
-Acrescenta à família um filho sem descendentes, antes de Ana:
+Acrescenta `pai(tomas, ines).` antes de `pai(tomas, ana).` e segue `?- avo(tomas, N).`:
 
 ```prolog
 pai(tomas, ines).
 pai(tomas, ana).
 pai(ana, leo).
 pai(leo, rui).
-avo(X,Z) :- pai(X,Y), pai(Y,Z).
+avo(X, Z) :- pai(X, Y), pai(Y, Z).
 ```
 
-Na consulta `avo(tomas,N)`, a regra renomeada dá o resolvente `pai(tomas,Y1), pai(Y1,N)`. O primeiro facto liga `Y1=ines`, mas o objetivo restante `pai(ines,N)` falha. O motor desfaz essa ligação e tenta o facto seguinte, que liga `Y1=ana`. Agora `pai(ana,N)` dá `N=leo`.
+A regra renomeada produz o resolvente `pai(tomas, Y1), pai(Y1, N)`. O primeiro facto liga `Y1 = ines`, deixando `pai(ines, N)`. Nenhuma cláusula unifica com este objetivo, pelo que o ramo falha. O motor **retrocede** ao último ponto de escolha (`pai(tomas, Y1)`), **desfaz** a ligação `Y1 = ines`, tenta o facto seguinte (`Y1 = ana`) e resolve `pai(ana, N)` com `N = leo`.
 
 <Dot
   source={retrocesso}
-  alt="Na consulta avo(tomas,N), a primeira alternativa liga Y1 a ines e falha sem pai(ines,N). A segunda liga Y1 a ana e obtém N igual a leo. As alternativas partem do mesmo resolvente, sem conservar a ligação do ramo falhado."
+  alt="Na consulta avo(tomas, N), a primeira alternativa liga Y1 a ines e falha sem pai(ines, N). A segunda liga Y1 a ana e obtém N igual a leo. As alternativas partem do mesmo resolvente, sem conservar a ligação do ramo falhado."
 />
 
-O ramo falhado não muda os factos nem fixa `Y1` para a tentativa seguinte; um traço completo regista este ponto de retrocesso com a alternativa escolhida.
+### Modelo de caixa de Byrd e `trace`
 
-## Negação por falha
+Para depurar uma execução real, Prolog modela cada invocação de objetivo como uma caixa com quatro portas principais (mais `Exception` para erros em execução):
 
-`\+ Objetivo` sucede quando o objetivo **não se prova**:
+- **Call:** primeira tentativa de provar o objetivo.
+- **Exit:** uma prova foi encontrada; se ficarem alternativas abertas, o objetivo pode ser revisitado.
+- **Redo:** o retrocesso regressa ao objetivo para pedir outra solução.
+- **Fail:** esgotaram-se todas as alternativas sem sucesso.
+
+<Dot
+  source={byrdBox}
+  alt="Modelo de caixa de Byrd: o controlo entra por Call na primeira tentativa ou por Redo em retrocesso, e sai por Exit quando há sucesso, por Fail quando não há mais soluções, ou por Exception em caso de erro."
+/>
+
+No interpretador, ativa o traço passo a passo com `?- trace.` e desativa-o com `?- notrace.` (ou coloca `trace` e `notrace` no corpo de uma regra em torno do subobjetivo que queres observar). Cada linha do traço em SICStus indica o identificador único da invocação (`InvID`), a profundidade da chamada (`Depth`), a porta (`Call`, `Exit`, `Redo`, `Fail`, `Exception`) e o objetivo atual.
+
+## Terminação e ordem dos objetivos
+
+Uma computação em Prolog tem três desfechos possíveis: **termina com sucesso** (uma ou mais soluções), **termina com falha finita**, ou **não termina**.
+
+A forma da árvore SLD depende da ordem dos objetivos, mas não depende da ordem das cláusulas (que apenas altera a ordem pela qual os ramos são visitados). Além disso, todas as árvores SLD de um mesmo programa e consulta têm o **mesmo número de folhas de sucesso**. Ainda assim, como Prolog percorre a árvore em **profundidade (DFS)**, a estratégia é **incompleta**: se um ramo infinito aparecer à esquerda de uma solução, o motor nunca regressa para a encontrar (ao contrário de BFS, que é completa).
+
+Dois padrões provocam não terminação imediata em Prolog:
+
+1. **Recursão à esquerda:** colocar a chamada recursiva antes do caso que avança o problema faz o motor repetir a mesma pergunta indefinidamente.
 
 ```prolog
-?- \+ pai(rui, _).
-true.
+% Diverge: chama-se antes de reduzir o problema
+ancestral_mau(X, Y) :- pai(X, Y).
+ancestral_mau(X, Y) :- ancestral_mau(X, Z), pai(Z, Y).
+
+% Corrige: resolve um passo concreto antes de recursar
+ancestral(X, Y) :- pai(X, Y).
+ancestral(X, Y) :- pai(X, Z), ancestral(Z, Y).
 ```
 
-Não há facto com `rui` como pai e não há regras que permitam provar esse objetivo. A tentativa falha finitamente e a negação sucede. Se acrescentarmos `pai(rui,sofia)`, a mesma negação passa a falhar: o resultado depende da base de conhecimento disponível.
+2. **Regras simétricas diretas:** definir `casado(X, Y) :- casado(Y, X).` sobre factos `casado(homer, marge).` faz uma consulta falsa como `casado(homer, bart)` trocar os argumentos para sempre. A correção separa os factos orientados de um novo predicado simétrico:
 
-:::warning[Variáveis livres na negação]
-`?- \+ pai(X, leo).` responde `false`, e não "ninguém". Como `pai(ana, leo)` prova-se com `X = ana`, a negação falha, e o `X` fica por ligar. Regra prática: só nega objetivos sem variáveis por preencher, ou liga-as antes. A ordem entre gerar candidatos e negar a relação muda o resultado.
-:::
+```prolog
+conjuge(X, Y) :- casado(X, Y).
+conjuge(X, Y) :- casado(Y, X).
+```
 
-## Termos e variáveis de cada cláusula
+### Falhar o mais cedo possível
 
-Um termo pode ser uma variável, uma constante ou uma estrutura `f(t1,...,tn)`. O nome `f` e o número de argumentos identificam o functor; `pessoa(ana)` não unifica com `pessoa(ana,20)`. Um termo sem variáveis é ground. O universo de Herbrand reúne termos ground que podemos construir com os símbolos do programa; não é uma lista de valores da memória.
+Mesmo quando ambas as ordens terminam, a ordem dos objetivos altera drasticamente o tamanho da árvore de procura. Compara duas versões de `avo/2`:
 
-Em `p(X) :- q(X,Y).`, o `Y` é local àquela utilização da cláusula, pelo que cada utilização renomeia todas as variáveis para variáveis frescas.
+- `avo(X, Y) :- pai(X, Z), pai(Z, Y).` é eficiente para `avo(tomas, Y)` porque `X` está instanciado e restringe logo `Z`.
+- `avo(X, Y) :- pai(Z, Y), pai(X, Z).` é mais eficiente para `avo(X, leo)` porque `Y` está instanciado e restringe primeiro `Z`.
 
-Para unificar `par(X,f(X))` com `par(a,Y)`, a primeira posição dá `X=a`; propagamos essa ligação e a segunda dá `Y=f(a)`. Para unificar `par(X,X)` com `par(a,b)`, a primeira posição dá `X=a` e a segunda exige `a=b`; falha, porque não podemos escolher uma ligação diferente para cada ocorrência do mesmo `X`.
+A regra prática é **falhar o mais cedo possível** (_fail as fast as possible_), podando ramos inúteis perto da raiz:
 
-## Ocorre a variável dentro do termo?
+1. Coloca **testes e guardas primeiro**, logo que as variáveis que usam estejam instanciadas.
+2. Coloca primeiro os **objetivos com menos soluções** na base de factos.
+3. Coloca primeiro os **objetivos com mais argumentos ground** no modo de chamada esperado.
 
-Na unificação de termos finitos, `X=f(X)` deve falhar: substituir `X` pelo termo faria a variável ocorrer dentro de si própria. Esta verificação é o occurs check. O `=/2` de SWI-Prolog aceita em geral estruturas cíclicas, chamadas rational trees. `unify_with_occurs_check(X,f(X))` rejeita a criação desse ciclo. Num exercício teórico que pede a unificação de Herbrand, usa a regra dos termos finitos; não concluas que o resultado do `=` de uma implementação resolve automaticamente esse exercício.
+## SICStus e SWI-Prolog
 
-## O que a estratégia de procura decide
+A cadeira utiliza **SICStus Prolog** (conforme ao padrão ISO, com o IDE opcional SPIDER); os blocos executáveis destas páginas correm **SWI-Prolog** em WebAssembly no navegador. A sintaxe das cláusulas e da resolução SLD é comum, mas os comandos de consola e algumas bibliotecas diferem:
 
-SLD resolve um objetivo positivo escolhendo uma cláusula cuja cabeça unifica e substituindo o objetivo pelo corpo dessa cláusula. Prolog costuma escolher o objetivo mais à esquerda e explorar cláusulas de cima para baixo, em profundidade. Uma prova pode existir num ramo posterior e nunca ser encontrada porque um ramo anterior é infinito.
+<Tabs id="sicstus-swi-intro" labels={['SICStus (aula)', 'SWI-Prolog e navegador']}>
+<div slot="panel-0">
 
-`p :- p.` antes de `p.` mostra o problema: a primeira tentativa volta a chamar `p` indefinidamente. Trocar as cláusulas permite encontrar uma primeira resposta, mas pedir todas volta a entrar no ramo infinito, ou seja não basta haver um caso base algures; a estratégia tem de conseguir chegar a ele.
+Inicia o interpretador com `sicstus` (prompt `| ?-`). Os comandos essenciais da consola são:
 
-Uma cláusula de Horn tem no máximo um literal positivo. Uma cláusula definida tem exatamente um, representado pela cabeça. Esta restrição permite organizar a resolução orientada a objetivos a partir da [lógica estudada em MD](/cadeiras/md/logica-proposicional/), mas não garante que a procura termine.
+- `['ficheiro.pl'].` ou `consult('ficheiro.pl').` para carregar um programa (`reconsult/1` para recarregar após edições).
+- `listing.` para ver todas as cláusulas carregadas.
+- `trace.` e `notrace.` para ligar e desligar o depurador do modelo de caixa.
+- `;` (ou `n`) para pedir a solução seguinte, `Enter` para parar e `halt.` para sair.
+- As respostas terminam em `yes` ou `no`.
 
-A negação por falha também precisa de uma falha finita, pelo que se `g` divergir, `\+ g` não confirma a negação.
+</div>
+  <div slot="panel-1">
+
+No SWI-Prolog local ou no navegador (SWI-Prolog WASM), as respostas usam `true` e `false`, e várias bibliotecas (como `lists`) carregam automaticamente.
+
+Nos blocos executáveis deste site, o motor carrega o código e executa o predicado de entrada **`main/0`**. Para código portátil entre SICStus e SWI, usa `write/1` e `nl/0` em vez de `writeln/1`.
+
+  </div>
+</Tabs>

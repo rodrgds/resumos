@@ -32,7 +32,8 @@ export const questions: PrologQuestion[] = [
     solution:
       "author(1,'John Grisham',1955,'USA').\nauthor(2,'Wilbur Smith',1933,'Zambia').\nauthor(3,'Stephen King',1947,'USA').\nauthor(4,'Michael Crichton',1942,'USA').\nbook('The Firm',1,1991,432,['Legal thriller']).\nbook('The Client',1,1993,422,['Legal thriller']).\nbook('The Runaway Jury',1,1996,414,['Legal thriller']).\nbook('The Exchange',1,2023,338,['Legal thriller']).\nbook('Carrie',3,1974,199,['Horror']).\nbook('The Shining',3,1977,447,['Gothic novel','Horror','Psychological horror']).\nbook('Under the Dome',3,2009,1074,['Science fiction','Political']).\nbook('Doctor Sleep',3,2013,531,['Horror','Gothic','Dark fantasy']).\nbook('Jurassic Park',4,1990,399,['Science fiction']).\nbook('Prey',4,2002,502,['Science fiction','Techno-thriller','Horror','Nanopunk']).\nbook('Next',4,2006,528,['Science fiction','Techno-thriller','Satire']).\n\nbook_author(Title, Author) :- book(Title, ID, _, _, _), author(ID, Author, _, _).",
     reasoning: 'O identificador comum liga o livro ao facto do autor.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation:
+      '/cadeiras/pfl/logica-unificacao-prolog/#factos-regras-e-queries',
   },
   {
     id: 'mt2-database-generos-multiplos',
@@ -61,7 +62,8 @@ export const questions: PrologQuestion[] = [
     solution:
       "author(1,'John Grisham',1955,'USA').\nauthor(2,'Wilbur Smith',1933,'Zambia').\nauthor(3,'Stephen King',1947,'USA').\nauthor(4,'Michael Crichton',1942,'USA').\nbook('The Firm',1,1991,432,['Legal thriller']).\nbook('The Client',1,1993,422,['Legal thriller']).\nbook('The Runaway Jury',1,1996,414,['Legal thriller']).\nbook('The Exchange',1,2023,338,['Legal thriller']).\nbook('Carrie',3,1974,199,['Horror']).\nbook('The Shining',3,1977,447,['Gothic novel','Horror','Psychological horror']).\nbook('Under the Dome',3,2009,1074,['Science fiction','Political']).\nbook('Doctor Sleep',3,2013,531,['Horror','Gothic','Dark fantasy']).\nbook('Jurassic Park',4,1990,399,['Science fiction']).\nbook('Prey',4,2002,502,['Science fiction','Techno-thriller','Horror','Nanopunk']).\nbook('Next',4,2006,528,['Science fiction','Techno-thriller','Satire']).\n\nmulti_genre_book(Title) :- book(Title, _, _, _, [_,_|_]).",
     reasoning: 'Uma lista com pelo menos dois elementos unifica com `[_,_|_]`.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation:
+      '/cadeiras/pfl/recursao-aritmetica-listas/#listas-e-representação-interna',
   },
   {
     id: 'mt2-database-generos-comuns',
@@ -95,7 +97,7 @@ export const questions: PrologQuestion[] = [
       "author(1,'John Grisham',1955,'USA').\nauthor(2,'Wilbur Smith',1933,'Zambia').\nauthor(3,'Stephen King',1947,'USA').\nauthor(4,'Michael Crichton',1942,'USA').\nbook('The Firm',1,1991,432,['Legal thriller']).\nbook('The Client',1,1993,422,['Legal thriller']).\nbook('The Runaway Jury',1,1996,414,['Legal thriller']).\nbook('The Exchange',1,2023,338,['Legal thriller']).\nbook('Carrie',3,1974,199,['Horror']).\nbook('The Shining',3,1977,447,['Gothic novel','Horror','Psychological horror']).\nbook('Under the Dome',3,2009,1074,['Science fiction','Political']).\nbook('Doctor Sleep',3,2013,531,['Horror','Gothic','Dark fantasy']).\nbook('Jurassic Park',4,1990,399,['Science fiction']).\nbook('Prey',4,2002,502,['Science fiction','Techno-thriller','Horror','Nanopunk']).\nbook('Next',4,2006,528,['Science fiction','Techno-thriller','Satire']).\n\nshared_genres(T1,T2,Common) :-\n    book(T1,_,_,_,G1), book(T2,_,_,_,G2),\n    findall(G, (member(G,G1), memberchk(G,G2)), Common).",
     reasoning:
       'Percorre os géneros do primeiro livro e conserva os que também pertencem ao segundo.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation: '/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha',
   },
   {
     id: 'mt2-database-similaridade',
@@ -129,7 +131,8 @@ export const questions: PrologQuestion[] = [
       "author(1,'John Grisham',1955,'USA').\nauthor(2,'Wilbur Smith',1933,'Zambia').\nauthor(3,'Stephen King',1947,'USA').\nauthor(4,'Michael Crichton',1942,'USA').\nbook('The Firm',1,1991,432,['Legal thriller']).\nbook('The Client',1,1993,422,['Legal thriller']).\nbook('The Runaway Jury',1,1996,414,['Legal thriller']).\nbook('The Exchange',1,2023,338,['Legal thriller']).\nbook('Carrie',3,1974,199,['Horror']).\nbook('The Shining',3,1977,447,['Gothic novel','Horror','Psychological horror']).\nbook('Under the Dome',3,2009,1074,['Science fiction','Political']).\nbook('Doctor Sleep',3,2013,531,['Horror','Gothic','Dark fantasy']).\nbook('Jurassic Park',4,1990,399,['Science fiction']).\nbook('Prey',4,2002,502,['Science fiction','Techno-thriller','Horror','Nanopunk']).\nbook('Next',4,2006,528,['Science fiction','Techno-thriller','Satire']).\n\nsimilarity(T1,T2,S) :-\n    book(T1,_,_,_,G1), book(T2,_,_,_,G2),\n    sort(G1,A), sort(G2,B), append(A,B,All), sort(All,Union),\n    findall(G, (member(G,A), memberchk(G,B)), Common),\n    length(Common,I), length(Union,U), U > 0, S is 1.0*I/U.",
     reasoning:
       'Ordenar e eliminar duplicados dá a união de conjuntos; o quociente usa os tamanhos da interseção e da união.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation:
+      '/cadeiras/pfl/recursao-aritmetica-listas/#predicados-fundamentais-e-append',
   },
   {
     id: 'mt2-database-ingredientes-contagem',
@@ -164,7 +167,8 @@ export const questions: PrologQuestion[] = [
       'dish(pizza,2200,[cheese-300,tomato-350]).\ndish(ratatouille,2200,[tomato-70,eggplant-150,garlic-50]).\ndish(garlic_bread,1600,[cheese-50,garlic-200]).\n:- dynamic ingredient/2.\ningredient(cheese,4).\ningredient(tomato,2).\ningredient(eggplant,7).\ningredient(garlic,6).\n\ncount_ingredients(Dish, N) :- dish(Dish, _, Ingredients), length(Ingredients, N).',
     reasoning:
       'O comprimento da lista dá a contagem, pois não há ingredientes repetidos.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation:
+      '/cadeiras/pfl/recursao-aritmetica-listas/#predicados-fundamentais-e-append',
   },
   {
     id: 'mt2-database-custo-ingrediente',
@@ -199,7 +203,8 @@ export const questions: PrologQuestion[] = [
     solution:
       'dish(pizza,2200,[cheese-300,tomato-350]).\ndish(ratatouille,2200,[tomato-70,eggplant-150,garlic-50]).\ndish(garlic_bread,1600,[cheese-50,garlic-200]).\n:- dynamic ingredient/2.\ningredient(cheese,4).\ningredient(tomato,2).\ningredient(eggplant,7).\ningredient(garlic,6).\n\ningredient_amount_cost(I, G, Cost) :- ingredient(I, Unit), Cost is Unit * G.',
     reasoning: 'Multiplica o custo por grama pela quantidade.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation:
+      '/cadeiras/pfl/recursao-aritmetica-listas/#aritmética-e-identidade',
   },
   {
     id: 'mt2-database-lucro',
@@ -235,7 +240,7 @@ export const questions: PrologQuestion[] = [
       'dish(pizza,2200,[cheese-300,tomato-350]).\ndish(ratatouille,2200,[tomato-70,eggplant-150,garlic-50]).\ndish(garlic_bread,1600,[cheese-50,garlic-200]).\n:- dynamic ingredient/2.\ningredient(cheese,4).\ningredient(tomato,2).\ningredient(eggplant,7).\ningredient(garlic,6).\n\ningredients_cost([], 0).\ningredients_cost([I-G|Rest], Cost) :- ingredient(I, Unit), ingredients_cost(Rest, Tail), Cost is G*Unit+Tail.\ndish_profit(Dish, Profit) :- dish(Dish, Price, Ingredients), ingredients_cost(Ingredients, Cost), Profit is Price-Cost.',
     reasoning:
       'Calcula recursivamente o custo de cada ingrediente e subtrai a soma ao preço.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation: '/cadeiras/pfl/recursao-aritmetica-listas/#recursão-e-guardas',
   },
   {
     id: 'mt2-database-atualizar-custo',
@@ -265,7 +270,8 @@ export const questions: PrologQuestion[] = [
     solution:
       'dish(pizza,2200,[cheese-300,tomato-350]).\ndish(ratatouille,2200,[tomato-70,eggplant-150,garlic-50]).\ndish(garlic_bread,1600,[cheese-50,garlic-200]).\n:- dynamic ingredient/2.\ningredient(cheese,4).\ningredient(tomato,2).\ningredient(eggplant,7).\ningredient(garlic,6).\n\nupdate_unit_cost(I, C) :- retractall(ingredient(I,_)), assertz(ingredient(I,C)).',
     reasoning: 'Remove os factos anteriores e insere o custo pedido.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation:
+      '/cadeiras/pfl/solucoes-estruturas-prolog/#base-de-conhecimento-dinâmica',
   },
   {
     id: 'mt2-database-prato-caro',
@@ -295,7 +301,8 @@ export const questions: PrologQuestion[] = [
     solution:
       'dish(pizza,2200,[cheese-300,tomato-350]).\ndish(ratatouille,2200,[tomato-70,eggplant-150,garlic-50]).\ndish(garlic_bread,1600,[cheese-50,garlic-200]).\n:- dynamic ingredient/2.\ningredient(cheese,4).\ningredient(tomato,2).\ningredient(eggplant,7).\ningredient(garlic,6).\n\nmost_expensive_dish(Dish,Price) :- dish(Dish,Price,_), \\+ (dish(_,Other,_), Other > Price).',
     reasoning: 'Um prato é máximo se não existir outro de preço superior.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation:
+      '/cadeiras/pfl/corte-negacao-io/#negar-e-quantificar-em-bases-de-factos',
   },
   {
     id: 'mt2-database-consumir',
@@ -331,7 +338,8 @@ export const questions: PrologQuestion[] = [
       'dish(pizza,2200,[cheese-300,tomato-350]).\ndish(ratatouille,2200,[tomato-70,eggplant-150,garlic-50]).\ndish(garlic_bread,1600,[cheese-50,garlic-200]).\n:- dynamic ingredient/2.\ningredient(cheese,4).\ningredient(tomato,2).\ningredient(eggplant,7).\ningredient(garlic,6).\n\nconsume_ingredient(Stocks,I,G,New) :-\n    append(Before,[I-Amount|After],Stocks), Amount >= G,\n    Remaining is Amount-G, append(Before,[I-Remaining|After],New).',
     reasoning:
       'Divide a lista em prefixo, par escolhido e sufixo; recompõe-a após verificar a quantidade.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation:
+      '/cadeiras/pfl/recursao-aritmetica-listas/#predicados-fundamentais-e-append',
   },
   {
     id: 'mt2-database-listar-pratos',
@@ -362,7 +370,7 @@ export const questions: PrologQuestion[] = [
       'dish(pizza,2200,[cheese-300,tomato-350]).\ndish(ratatouille,2200,[tomato-70,eggplant-150,garlic-50]).\ndish(garlic_bread,1600,[cheese-50,garlic-200]).\n:- dynamic ingredient/2.\ningredient(cheese,4).\ningredient(tomato,2).\ningredient(eggplant,7).\ningredient(garlic,6).\n\ningredient_names([],[]).\ningredient_names([I-_|Rest],[I|Names]) :- ingredient_names(Rest,Names).\nlist_dishes(List) :- findall(D-Names,(dish(D,_,Ingredients),ingredient_names(Ingredients,Names)),List).',
     reasoning:
       'Transforma cada lista de pares em nomes e recolhe os resultados na ordem dos factos.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation: '/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha',
   },
   {
     id: 'mt2-database-lucro-ordenado',
@@ -389,9 +397,10 @@ export const questions: PrologQuestion[] = [
       ],
     },
     solution:
-      'dish(pizza,2200,[cheese-300,tomato-350]).\ndish(ratatouille,2200,[tomato-70,eggplant-150,garlic-50]).\ndish(garlic_bread,1600,[cheese-50,garlic-200]).\n:- dynamic ingredient/2.\ningredient(cheese,4).\ningredient(tomato,2).\ningredient(eggplant,7).\ningredient(garlic,6).\n\ningredients_cost([],0).\ningredients_cost([I-G|Rest],Cost) :- ingredient(I,U), ingredients_cost(Rest,T), Cost is G*U+T.\nmost_lucrative_dishes(Dishes) :- findall(Key-D,(dish(D,P,Is),ingredients_cost(Is,C),Key is C-P),Pairs), keysort(Pairs,Sorted), pairs_values(Sorted,Dishes).',
+      'dish(pizza,2200,[cheese-300,tomato-350]).\ndish(ratatouille,2200,[tomato-70,eggplant-150,garlic-50]).\ndish(garlic_bread,1600,[cheese-50,garlic-200]).\n:- dynamic ingredient/2.\ningredient(cheese,4).\ningredient(tomato,2).\ningredient(eggplant,7).\ningredient(garlic,6).\n\ningredients_cost([],0).\ningredients_cost([I-G|Rest],Cost) :- ingredient(I,U), ingredients_cost(Rest,T), Cost is G*U+T.\nstrip_keys([],[]).\nstrip_keys([_-D|Rest],[D|Dishes]) :- strip_keys(Rest,Dishes).\nmost_lucrative_dishes(Dishes) :- findall(Key-D,(dish(D,P,Is),ingredients_cost(Is,C),Key is C-P),Pairs), keysort(Pairs,Sorted), strip_keys(Sorted,Dishes).',
     reasoning:
-      'Ordena pelo simétrico do lucro, conservando todos os pratos mesmo quando há empate.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+      'Ordena pelo simétrico do lucro com `keysort/2`, conservando todos os pratos mesmo em caso de empate, e retira as chaves com `strip_keys/2`.',
+    explanation:
+      '/cadeiras/pfl/recursao-aritmetica-listas/#predicados-fundamentais-e-append',
   },
 ];

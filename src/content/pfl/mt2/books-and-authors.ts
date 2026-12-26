@@ -22,7 +22,6 @@ read_book(clarice,'Carrie').
 read_book(deirdre,'The Firm').
 read_book(deirdre,'Next').`;
 const age = `author_wrote_book_at_age(A,T,Age) :- author(I,A,B,_), book(T,I,Y,_,_), Age is Y-B.`;
-const link = '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética';
 type Test = { name: string; code: string; output: string };
 function exercise(
   id: string,
@@ -31,6 +30,7 @@ function exercise(
   given: string,
   solution: string,
   reasoning: string,
+  explanation: string,
   tests: Test[],
   restriction?: string,
 ): PrologQuestion {
@@ -50,7 +50,7 @@ function exercise(
     },
     solution: `${given}\n\n${solution}`,
     reasoning,
-    explanation: link,
+    explanation,
   };
 }
 const noSets =
@@ -63,6 +63,7 @@ function choice(
   options: string[],
   correct: number,
   reasoning: string,
+  explanation: string,
 ): PrologQuestion {
   return {
     id: `mt2-books-${id}`,
@@ -82,13 +83,18 @@ function choice(
     },
     solution: options[correct],
     reasoning,
-    explanation: link,
+    explanation,
   };
 }
-const rotator = `rotate(C,I,R,N) :- nth1(I,C,D,Rest), length(D,L), L>0, K is R mod L, length(A,K), append(A,B,D), append(B,A,E), nth1(I,N,E,Rest).`;
+const rotator = `rotate([D|Ds],1,R,[E|Ds]) :- !, length(D,L), L>0, K is R mod L, length(A,K), append(A,B,D), append(B,A,E).
+rotate([D|Ds],I,R,[D|Ns]) :- I>1, I1 is I-1, rotate(Ds,I1,R,Ns).`;
 const matcher = `matches([],[]).
 matches([[H|_]|Ds],[H|Ks]) :- matches(Ds,Ks).`;
-const mover = `move(C,N) :- nth1(I,C,D), length(D,L), Max is L-1, between(1,Max,R), rotate(C,I,R,N).`;
+const mover = `move(C,N) :- move_disk(C,1,C,N).
+move_disk([D|_],I,C,N) :- length(D,L), Max is L-1, gen_rot(1,Max,R), rotate(C,I,R,N).
+move_disk([_|Ds],I,C,N) :- I1 is I+1, move_disk(Ds,I1,C,N).
+gen_rot(A,B,A) :- A =< B.
+gen_rot(A,B,R) :- A < B, A1 is A+1, gen_rot(A1,B,R).`;
 const noLibraries =
   'Não utilizes nenhuma biblioteca do Prolog, excepto a CLPFD.';
 export const questions: PrologQuestion[] = [
@@ -100,6 +106,7 @@ export const questions: PrologQuestion[] = [
     facts,
     `book_genre(T,G) :- book(T,_,_,_,Gs), member(G,Gs).`,
     'A pesquisa de `member` percorre os géneros por retrocesso.',
+    '/cadeiras/pfl/recursao-aritmetica-listas/#predicados-fundamentais-e-append',
     [
       {
         name: 'Vários géneros',
@@ -121,6 +128,7 @@ export const questions: PrologQuestion[] = [
     facts,
     age,
     'O identificador liga o autor ao livro; a subtração usa os dois anos.',
+    '/cadeiras/pfl/recursao-aritmetica-listas/#aritmética-e-identidade',
     [
       {
         name: 'Idade',
@@ -142,6 +150,7 @@ export const questions: PrologQuestion[] = [
     `${facts}\n${age}`,
     String.raw`youngest_author(A) :- author_wrote_book_at_age(A,_,N), \+ (author_wrote_book_at_age(_,_,M), M < N).`,
     'Escolhe uma idade para a qual não existe publicação mais precoce.',
+    '/cadeiras/pfl/corte-negacao-io/#negar-e-quantificar-em-bases-de-factos',
     [
       {
         name: 'Autores',
@@ -163,6 +172,7 @@ export const questions: PrologQuestion[] = [
     facts,
     `genres(T) :- book(T,_,_,_,Gs), member(G,Gs), write(G), nl, fail.\ngenres(_).`,
     'A falha força o próximo género; a segunda cláusula termina com sucesso.',
+    '/cadeiras/pfl/solucoes-estruturas-prolog/#ciclos-dirigidos-pela-falha',
     [
       {
         name: 'Ordem',
@@ -184,6 +194,7 @@ export const questions: PrologQuestion[] = [
     '',
     `filterArgs(T,Is,R) :- T =.. [F|_], args_at(Is,T,As), R =.. [F|As].\nargs_at([],_,[]).\nargs_at([I|Is],T,[A|As]) :- arg(I,T,A), args_at(Is,T,As).`,
     'Desmonta o termo, recolhe os argumentos por posição e reconstrói-o.',
+    '/cadeiras/pfl/metaprogramacao-operadores-prolog/#inspeção-de-termos-e-ordem-superior',
     [
       {
         name: 'Seleção',
@@ -209,6 +220,7 @@ export const questions: PrologQuestion[] = [
     facts,
     String.raw`diverse_books(Bs) :- findall(T,(book(T,_,_,_,Gs),length(Gs,N),\+ (book(_,_,_,_,Hs),length(Hs,M),M>N)),Bs).`,
     'Recolhe os livros para os quais não há outro com mais géneros.',
+    '/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha',
     [
       {
         name: 'Máximo',
@@ -229,6 +241,7 @@ export const questions: PrologQuestion[] = [
     facts,
     `country_authors(C,As) :- bagof(A,I^Y^author(I,A,Y,C),As).`,
     '`bagof` agrupa por país e as variáveis existenciais não criam grupos separados.',
+    '/cadeiras/pfl/solucoes-estruturas-prolog/#variáveis-livres-e-quantificador-existencial',
     [
       {
         name: 'Países',
@@ -250,6 +263,7 @@ export const questions: PrologQuestion[] = [
     `${facts}\n${reads}`,
     `popular(T) :- setof(P,B^read_book(P,B),All), length(All,N), setof(P,read_book(P,T),Readers), length(Readers,K), 4*K >= 3*N.`,
     'Conta pessoas distintas no clube e para cada título, comparando a proporção sem arredondar.',
+    '/cadeiras/pfl/solucoes-estruturas-prolog/#variáveis-livres-e-quantificador-existencial',
     [
       {
         name: 'Todos',
@@ -278,6 +292,7 @@ predX(R, [A|B], [C|D], [E|F]) :- S =.. [R,A,C,E], S, predX(R,B,D,F).`,
     ],
     3,
     'A cada passo chama R com os elementos correspondentes das três listas.',
+    '/cadeiras/pfl/metaprogramacao-operadores-prolog/#inspeção-de-termos-e-ordem-superior',
   ),
   choice(
     'red-cut',
@@ -294,6 +309,7 @@ most_similar(Book,C1,C2,C2) :- similarity(Book,C1,S1), similarity(Book,C2,S2), S
     ],
     3,
     'Num empate, sem corte ambas as cláusulas podem produzir resultados distintos.',
+    '/cadeiras/pfl/corte-negacao-io/#corte-verde-e-corte-vermelho',
   ),
   choice(
     'retract',
@@ -309,6 +325,7 @@ most_similar(Book,C1,C2,C2) :- similarity(Book,C1,S1), similarity(Book,C2,S2), S
     ],
     3,
     'Retira temporariamente a primeira cláusula, chama o predicado e volta a inseri-la após sucesso. Se a chamada falhar, a reinserção não é executada.',
+    '/cadeiras/pfl/solucoes-estruturas-prolog/#base-de-conhecimento-dinâmica',
   ),
   exercise(
     'operators',
@@ -319,6 +336,7 @@ most_similar(Book,C1,C2,C2) :- similarity(Book,C1,S1), similarity(Book,C2,S2), S
 :- op(720,xfx,at).
 A wrote T at N :- author_wrote_book_at_age(A,T,N).`,
     'A precedência numérica maior coloca wrote na raiz; at agrupa o livro e a idade.',
+    '/cadeiras/pfl/metaprogramacao-operadores-prolog/#operadores-precedência-e-associatividade',
     [
       {
         name: 'Livro',
@@ -338,7 +356,8 @@ A wrote T at N :- author_wrote_book_at_age(A,T,N).`,
     'Um cadeado é uma lista de discos, cada um representado por uma lista de igual comprimento. Por exemplo, cinco discos alfabéticos podem começar respetivamente em a, p, p, l e e; cada lista segue o alfabeto circular até ao elemento anterior ao inicial. Define `rotate(+List,+Position,+Rotations,?NewList)`: roda o disco na posição (a contar de 1) para a esquerda por Rotations posições. Aceita rotações negativas ou superiores ao comprimento; falha para posição inválida. Para `[[3,6,8],[5,0,7],[2,1,4]]`, rodar a posição 2 uma vez dá `[[3,6,8],[0,7,5],[2,1,4]]`, a posição 3 duas vezes dá `[[3,6,8],[5,0,7],[4,2,1]]`, a posição 1 por -1 dá `[[8,3,6],[5,0,7],[2,1,4]]` e por 4 dá `[[6,8,3],[5,0,7],[2,1,4]]`.',
     '',
     rotator,
-    'O resto da divisão normaliza a rotação; divide o disco e troca as duas partes.',
+    'Avança recursivamente até ao disco na posição pedida, normaliza a rotação com `mod` e troca o prefixo com o sufixo sem usar bibliotecas.',
+    '/cadeiras/pfl/recursao-aritmetica-listas/#predicados-fundamentais-e-append',
     [
       {
         name: 'Negativa',
@@ -365,6 +384,7 @@ A wrote T at N :- author_wrote_book_at_age(A,T,N).`,
     '',
     matcher,
     'Percorre as duas listas em paralelo, exigindo que terminem juntas.',
+    '/cadeiras/pfl/recursao-aritmetica-listas/#listas-e-representação-interna',
     [
       {
         name: 'Alinhado',
@@ -389,8 +409,9 @@ A wrote T at N :- author_wrote_book_at_age(A,T,N).`,
     'Movimentos do cadeado',
     'Define `move(+Initial,-Final)` para gerar por retrocesso todas as rotações não nulas de um único disco. Os discos têm o mesmo comprimento, que pode diferir do número de discos. Para `[[3,6,8],[5,0,7],[2,1,4]]` obtêm-se `[[6,8,3],[5,0,7],[2,1,4]]`, `[[8,3,6],[5,0,7],[2,1,4]]`, `[[3,6,8],[0,7,5],[2,1,4]]`, `[[3,6,8],[7,5,0],[2,1,4]]`, `[[3,6,8],[5,0,7],[1,4,2]]` e `[[3,6,8],[5,0,7],[4,2,1]]`.',
     rotator,
-    `move(C,N) :- nth1(I,C,D), length(D,L), Max is L-1, between(1,Max,R), rotate(C,I,R,N).`,
-    'Para cada disco, gera rotações de 1 até ao comprimento menos um.',
+    mover,
+    'Percorre cada disco por índice e gera recursivamente as rotações de 1 até ao comprimento menos um, sem depender de `nth1/3` nem `between/3`.',
+    '/cadeiras/pfl/recursao-aritmetica-listas/#recursão-e-guardas',
     [
       {
         name: 'Todos os movimentos',
@@ -412,9 +433,14 @@ A wrote T at N :- author_wrote_book_at_age(A,T,N).`,
     'Define `solve(+Code,+Key,-States)`, com o estado inicial, estados intermédios e final, sem repetições. Key contém o primeiro elemento pretendido de cada disco. Privilegia caminhos curtos. Para `[6,0,4]`, um caminho é `[[[3,6,8],[5,0,7],[2,1,4]],[[6,8,3],[5,0,7],[2,1,4]],[[6,8,3],[0,7,5],[2,1,4]],[[6,8,3],[0,7,5],[4,2,1]]]`. Por exemplo, para `[[3,6,8],[5,0,7],[2,1,4]]` e `[6,5,1]`, um caminho passa por `[[6,8,3],[5,0,7],[2,1,4]]` antes de chegar a `[[6,8,3],[5,0,7],[1,4,2]]`.',
     `${rotator}\n${matcher}\n${mover}`,
     String.raw`solve(C,K,States) :- bfs([[C]],K,States).
-bfs([[C|Path]|_],K,States) :- matches(C,K), !, reverse([C|Path],States).
-bfs([[C|Path]|Queue],K,States) :- findall([N,C|Path],(move(C,N), \+ member(N,[C|Path])),Next), append(Queue,Next,Q), bfs(Q,K,States).`,
-    'A pesquisa em largura explora primeiro caminhos mais curtos e impede ciclos em cada caminho.',
+bfs([[C|Path]|_],K,States) :- matches(C,K), !, rev([C|Path],[],States).
+bfs([[C|Path]|Queue],K,States) :- findall([N,C|Path],(move(C,N), \+ in_list(N,[C|Path])),Next), append(Queue,Next,Q), bfs(Q,K,States).
+in_list(X,[X|_]).
+in_list(X,[_|T]) :- in_list(X,T).
+rev([],Acc,Acc).
+rev([H|T],Acc,R) :- rev(T,[H|Acc],R).`,
+    'A pesquisa em largura explora primeiro caminhos mais curtos, impede ciclos com `in_list/2` e inverte o caminho encontrado com acumulador (`rev/3`) sem usar bibliotecas.',
+    '/cadeiras/pfl/procura-grafos-jogos/#procura-em-largura-e-fila',
     [
       {
         name: 'Já alinhado',

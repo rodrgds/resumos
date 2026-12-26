@@ -1,5 +1,8 @@
 import type { PrologQuestion } from './questions';
 
+const clpfdLink =
+  '/cadeiras/pfl/metaprogramacao-operadores-prolog/#açúcar-sintático-estatísticas-e-bibliotecas';
+
 export const questions: PrologQuestion[] = [
   {
     id: 'mt2-constraints-generate-test',
@@ -16,7 +19,7 @@ export const questions: PrologQuestion[] = [
     solution: '',
     reasoning:
       '`gen/2` enumera permutações da lista. `test/1` exige que cada triplo consecutivo tenha o elemento do meio estritamente maior ou estritamente menor do que os vizinhos. Para N elementos distintos podem ser geradas N! permutações, com verificação linear de cada uma. A abordagem gera muitas candidatas que só depois rejeita.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation: clpfdLink,
     definitions:
       'p1(L1,L2) :- gen(L1,L2), test(L2).\ngen([],[]).\ngen(L1,[X|L2]) :- select(X,L1,L3), gen(L3,L2).\ntest([_,_]).\ntest([X1,X2,X3|Xs]) :-\n    (X1 < X2, X2 > X3 ; X1 > X2, X2 < X3),\n    test([X2,X3|Xs]).',
   },
@@ -29,47 +32,41 @@ export const questions: PrologQuestion[] = [
       kind: 'choice',
       options: [
         {
-          text: 'a. As variáveis de domínio estão a ser instanciadas antes da fase de pesquisa.',
+          text: 'As variáveis de domínio estão a ser instanciadas antes da fase de pesquisa.',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. nth1/3 enumera posições concretas antes de `labeling/2`. Além disso, `test/1` usa comparações aritméticas depois da pesquisa, em vez de publicar restrições antecipadamente. Não faltam domínios a índices que já ficaram instanciados.',
+            'É apenas parte do problema: além de `nth1/3` instanciar `Is` antes de `labeling/2`, `test/1` só verifica a alternância depois da pesquisa.',
         },
         {
-          text: 'b. [Não Responder]',
+          text: 'Nem todas as restrições foram colocadas antes da fase da pesquisa.',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. nth1/3 enumera posições concretas antes de `labeling/2`. Além disso, `test/1` usa comparações aritméticas depois da pesquisa, em vez de publicar restrições antecipadamente. Não faltam domínios a índices que já ficaram instanciados.',
+            'É apenas parte do problema: além de `test/1` correr depois de `labeling/2`, `nth1/3` já instancia as posições `Is` antes da pesquisa.',
         },
         {
-          text: 'c. Nem todas as restrições foram colocadas antes da fase da pesquisa.',
+          text: 'Não é possível etiquetar `Is`, pois estas variáveis não têm domínio definido, e nem todas as restrições foram colocadas antes da fase da pesquisa.',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. nth1/3 enumera posições concretas antes de `labeling/2`. Além disso, `test/1` usa comparações aritméticas depois da pesquisa, em vez de publicar restrições antecipadamente. Não faltam domínios a índices que já ficaram instanciados.',
+            'Como `nth1/3` já instancia cada posição de `Is` a um inteiro concreto, o erro não é falta de domínio na etiquetagem, mas sim a instanciação prematura somada às restrições tardias.',
         },
         {
-          text: 'd. Não é possível etiquetar `Is`, pois estas variáveis não têm domínio definido, e nem todas as restrições foram colocadas antes da fase da pesquisa.',
-          correct: false,
-          explanation:
-            'Esta opção não corresponde ao modelo pedido. nth1/3 enumera posições concretas antes de `labeling/2`. Além disso, `test/1` usa comparações aritméticas depois da pesquisa, em vez de publicar restrições antecipadamente. Não faltam domínios a índices que já ficaram instanciados.',
-        },
-        {
-          text: 'e. As variáveis de domínio estão a ser instanciadas antes da fase da pesquisa e nem todas as restrições foram colocadas antes da fase da pesquisa.',
+          text: 'As variáveis de domínio estão a ser instanciadas antes da fase de pesquisa e nem todas as restrições foram colocadas antes da fase da pesquisa.',
           correct: true,
           explanation:
-            'nth1/3 enumera posições concretas antes de `labeling/2`. Além disso, `test/1` usa comparações aritméticas depois da pesquisa, em vez de publicar restrições antecipadamente. Não faltam domínios a índices que já ficaram instanciados.',
+            '`nth1/3` enumera posições concretas antes de `labeling/2`, e `test/1` aplica comparações aritméticas depois da pesquisa em vez de publicar restrições antecipadamente.',
         },
         {
-          text: 'f. Não é possível etiquetar `Is`, pois estas variáveis não têm domínio definido.',
+          text: 'Não é possível etiquetar `Is`, pois estas variáveis não têm domínio definido.',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. nth1/3 enumera posições concretas antes de `labeling/2`. Além disso, `test/1` usa comparações aritméticas depois da pesquisa, em vez de publicar restrições antecipadamente. Não faltam domínios a índices que já ficaram instanciados.',
+            'As variáveis em `Is` já chegam instanciadas a `labeling/2` por ação de `nth1/3`, e esta opção ignora ainda que `test/1` é aplicado após a pesquisa.',
         },
       ],
     },
     solution: '',
     reasoning:
       'É preciso representar a escolha das posições por variáveis de domínio e publicar a alternância antes de `labeling/2`.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation: clpfdLink,
     definitions:
       ':- use_module(library(clpfd)).\np2(L1,L2) :-\n    length(L1,N), length(L2,N),\n    pos(L1,L2,Is), all_distinct(Is),\n    labeling([],Is), test(L2).\npos([],_,[]).\npos([X|Xs],L2,[I|Is]) :- nth1(I,L2,X), pos(Xs,L2,Is).\ntest([_,_]).\ntest([X1,X2,X3|Xs]) :-\n    (X1 < X2, X2 > X3 ; X1 > X2, X2 < X3),\n    test([X2,X3|Xs]).',
   },
@@ -104,8 +101,8 @@ export const questions: PrologQuestion[] = [
     solution:
       ':- use_module(library(clpfd)).\np2(L1,L2) :-\n    length(L1,N), N >= 2, length(L2,N),\n    length(Is,N), Is ins 1..N, all_distinct(Is),\n    positions(Is,L1,L2), zigzag_fd(L2), labeling([],Is).\npositions([],_,[]).\npositions([I|Is],Source,[X|Xs]) :-\n    element(I,Source,X), positions(Is,Source,Xs).\nzigzag_fd([_,_]).\nzigzag_fd([A,B,C|Rest]) :-\n    ((A #< B) #/\\ (B #> C)) #\\/ ((A #> B) #/\\ (B #< C)),\n    zigzag_fd([B,C|Rest]).',
     reasoning:
-      'As posições são distintas, mas os valores não precisam de o ser. `element/3` liga as posições aos valores; as comparações reificadas impõem a alternância antes de etiquetar.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+      'As posições são distintas, mas os valores não precisam de o ser. `element/3` liga as posições aos valores; as comparações reificadas impõem a alternância antes de etiquetar (dialeto SWI-Prolog de `library(clpfd)`: `ins`).',
+    explanation: clpfdLink,
     definitions:
       ':- use_module(library(clpfd)).\np2(L1,L2) :-\n    length(L1,N), length(L2,N),\n    pos(L1,L2,Is), all_distinct(Is),\n    labeling([],Is), test(L2).\npos([],_,[]).\npos([X|Xs],L2,[I|Is]) :- nth1(I,L2,X), pos(Xs,L2,Is).\ntest([_,_]).\ntest([X1,X2,X3|Xs]) :-\n    (X1 < X2, X2 > X3 ; X1 > X2, X2 < X3),\n    test([X2,X3|Xs]).',
   },
@@ -139,8 +136,8 @@ export const questions: PrologQuestion[] = [
     solution:
       ':- use_module(library(clpfd)).\nreceitas(NOvos,TempoMax,Ovos,Tempos,Usados,Receitas) :-\n    same_length(Ovos,Tempos), length(Ovos,N), N >= 4,\n    length(Receitas,4), Receitas ins 1..N, chain(Receitas,#<),\n    elements(Receitas,Ovos,Escolhidos), elements(Receitas,Tempos,Duracoes),\n    sum(Escolhidos,#=,Usados), Usados #=< NOvos,\n    sum(Duracoes,#=<,TempoMax), once(labeling([max(Usados)],Receitas)).\nelements([],_,[]).\nelements([I|Is],Xs,[X|Rest]) :- element(I,Xs,X), elements(Is,Xs,Rest).',
     reasoning:
-      'Os quatro índices crescentes eliminam permutações da mesma escolha. `element/3` obtém os recursos, `sum/3` impõe os limites e a pesquisa maximiza os ovos usados.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+      'Os quatro índices crescentes eliminam permutações da mesma escolha. `element/3` obtém os recursos, `sum/3` impõe os limites e a pesquisa maximiza os ovos usados (dialeto SWI-Prolog de `library(clpfd)`: `ins`, `chain/2`, `max/1`).',
+    explanation: clpfdLink,
   },
   {
     id: 'mt2-constraints-cutting',
@@ -172,7 +169,7 @@ export const questions: PrologQuestion[] = [
     solution:
       ':- use_module(library(clpfd)).\ncorta(Pranchas,Prateleiras,Selecionadas) :-\n    length(Pranchas,N), same_length(Prateleiras,Selecionadas),\n    Selecionadas ins 1..N,\n    board_limits(Pranchas,1,Prateleiras,Selecionadas),\n    labeling([],Selecionadas).\nboard_limits([],_,_,_).\nboard_limits([Cap|Caps],I,Sizes,Vars) :-\n    maplist(on_board(I),Vars,Bits), scalar_product(Sizes,Bits,#=<,Cap),\n    J is I+1, board_limits(Caps,J,Sizes,Vars).\non_board(I,V,B) :- B #<==> (V #= I).',
     reasoning:
-      'Uma variável por prateleira escolhe a prancha. Para cada prancha, materializam-se as igualdades entre índices e usa-se um produto escalar para somar os comprimentos atribuídos.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+      'Uma variável por prateleira escolhe a prancha. Para cada prancha, materializam-se as igualdades entre índices e usa-se um produto escalar para somar os comprimentos atribuídos (dialeto SWI-Prolog de `library(clpfd)`: `ins`).',
+    explanation: clpfdLink,
   },
 ];

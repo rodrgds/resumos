@@ -1,0 +1,335 @@
+---
+title: Metaprogramação, operadores, DCGs e bibliotecas
+description: Testes de tipo, functor, arg, univ, ordem superior, operadores op/3, modelos computacionais, DCGs, estruturas incompletas, ciclos do, estatísticas e bibliotecas.
+order: 13
+practices:
+  - pfl/praticar-metaprogramacao
+editorial:
+  basedOn: 2026/27
+  sources:
+    - title: Programa PFL 2026/27
+      url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=587002
+    - title: Aula PL9 e Ficha P06 de PFL (2026/27)
+      url: https://moodle2627.up.pt/course/view.php?id=4363
+    - title: SICStus Prolog, manual
+      url: https://sicstus.sics.se/sicstus/docs/latest/html/sicstus.html
+    - title: SWI-Prolog, operadores, metaprogramação e CLP(FD)
+      url: https://www.swi-prolog.org/pldoc/man?section=clpfd
+  coverage: Testes metalógicos de tipo e instanciação, functor/3, arg/3, univ, call/N, ordem superior, operadores op/3, modelos computacionais e DCGs, estruturas incompletas e listas-diferença, ciclos do, statistics/2, aggregate e introdução a clpfd.
+---
+
+import CodePlayground from '../../../components/CodePlayground.astro';
+import CodeSnippet from '../../../components/CodeSnippet.astro';
+import Dot from '../../../components/Dot.astro';
+import gramaticaAnbn from '../../pfl/examples/gramatica-anbn.pl?raw';
+import juntarListasDiferenca from '../../pfl/examples/listas-diferenca.pl?raw';
+import metaDcgClpfd from '../../pfl/examples/meta-dcg-clpfd.pl?raw';
+import listasDiferenca from '../../pfl/listas-diferenca.dot?raw';
+import operadoresArvore from '../../pfl/operadores-arvore.dot?raw';
+import sintaxe from '../../pfl/sintaxe-meta.pl?raw';
+
+export const sicstusDoSnippet = `% Iteradores síncronos e variáveis partilhadas com param/1 (SICStus Prolog)
+% foreach(Elem, Lista), for(I, Min, Max), count(I, Min, Max), fromto(Init, In, Out, Fim)
+
+% Multiplicar todos os elementos de uma lista
+?- foreach(Elem, [2, 4, 6, 8]), foreach(Res, Lista) do
+Res is Elem \* 3.
+% Lista = [6, 12, 18, 24]
+
+% Ciclos aninhados: sem param(X), X é uma variável nova no ciclo interior
+?- foreach(X, [1, 2]) do
+foreach(Y, [1, 2]) do
+param(X),
+write(X-Y), nl.`;
+
+## Testes de tipo e instanciação
+
+Em Prolog, programas e dados têm a mesma representação sintática: **termos**. Os predicados metalógicos inspecionam o tipo ou o estado de instanciação de um termo no instante da chamada, sem o unificar:
+
+| Predicado     | Quando sucede                                                   |
+| ------------- | --------------------------------------------------------------- |
+| `integer(A)`  | `A` está instanciado com um número inteiro.                     |
+| `float(A)`    | `A` está instanciado com um número de vírgula flutuante.        |
+| `number(A)`   | `A` é inteiro ou `float`.                                       |
+| `atom(A)`     | `A` é um átomo (como `porto` ou `[]`).                          |
+| `atomic(A)`   | `A` é um átomo ou um número.                                    |
+| `compound(A)` | `A` é um termo composto com aridade pelo menos 1 (como `f(X)`). |
+| `var(A)`      | `A` é uma variável livre (ainda não instanciada).               |
+| `nonvar(A)`   | `A` está instanciado (não é uma variável livre).                |
+| `ground(A)`   | `A` é `nonvar` e todos os seus subtermos também são `nonvar`.   |
+
+Repara na diferença entre `nonvar/1` e `ground/1`: para `f(X)`, `nonvar(f(X))` e `compound(f(X))` sucedem, mas `ground(f(X))` falha enquanto `X` continuar livre.
+
+Estes testes têm duas utilizações frequentes:
+
+1. **Falhar de forma controlada:** em vez de deixar `Y is X * X` terminar com um _type error_ quando `X = a`, verifica `number(X)` antes de calcular:
+
+```prolog
+square(X, Y) :-
+    number(X), !,
+    Y is X * X.
+square(_, _) :-
+    write('O primeiro argumento deve ser um numero'), nl,
+    fail.
+```
+
+2. **Escolher a direção de procura conforme a instanciação:** se o neto `Y` já é conhecido, subir na árvore genealógica evita percorrer todos os avós; e `sum(A, B, S)` torna-se reversível testando quais os dois argumentos já numéricos:
+
+```prolog
+grandparent(X, Y) :-
+    nonvar(Y), !,
+    parent(Z, Y),
+    parent(X, Z).
+grandparent(X, Y) :-
+    parent(X, Z),
+    parent(Z, Y).
+
+sum(A, B, S) :- number(A), number(B), !, S is A + B.
+sum(A, B, S) :- number(A), number(S), !, B is S - A.
+sum(A, B, S) :- number(B), number(S), !, A is S - B.
+```
+
+## Inspeção de termos e ordem superior
+
+Três predicados padrão permitem desmontar e construir termos compostos em tempo de execução:
+
+- **`functor(?Term, ?Name, ?Arity)`:** dado um termo, extrai o nome do funtor e a aridade; dados nome e aridade, constrói um termo com variáveis frescas. Serve, por exemplo, para despachar por construtor num pequeno interpretador:
+
+```prolog
+?- functor(parent(homer, bart), Nome, Aridade).
+Nome = parent, Aridade = 2.
+
+?- functor(Termo, parent, 2).
+Termo = parent(_A, _B).
+
+process_term(Term, Result) :-
+    functor(Term, F, _),
+    dispatch(F, Term, Result).
+```
+
+- **`arg(+Index, +Term, ?Arg)`:** acede ao argumento na posição `Index` (começando em `1`): `arg(2, parent(homer, bart), Arg)` devolve `Arg = bart`.
+- **Univ (`=../2`):** relaciona um termo com a lista `[Nome | Argumentos]`. Permite construir ou decompor termos (e pode ser definido usando `functor/3` e `arg/3`, ou vice-versa):
+
+```prolog
+?- parent(homer, bart) =.. Lista.
+Lista = [parent, homer, bart].
+
+?- Termo =.. [tarefa, treino, 1].
+Termo = tarefa(treino, 1).
+```
+
+Para construir um termo com `=../2`, a lista à direita tem de ser própria e começar por um átomo válido. **Construir um termo não o executa:** `G =.. [soma, 4, 7, R]` apenas cria a estrutura `soma(4, 7, R)` com `R` livre.
+
+### Executar objetivos e programar em ordem superior
+
+`call(G)` tenta provar o termo `G` como objetivo (tal como escrever a meta-variável `G` diretamente no corpo); `callable(Term)` testa se `Term` pode ser chamado. A forma generalizada `call(G, A1, ..., An)` acrescenta argumentos adicionais a `G` (até 255 argumentos) e executa o resultado:
+
+```prolog
+square(X, Y) :- Y is X * X.
+
+?- P = square, call(P, 3, Y).
+Y = 9.
+```
+
+Com `call/N` ou `=../2`, escrevem-se predicados de ordem superior análogos aos de Haskell e de `library(lists)`:
+
+```prolog
+% map(+Pred, +Lista): prova Pred(H) para cada elemento
+map(_, []).
+map(P, [H|T]) :-
+    call(P, H),
+    map(P, T).
+
+% filter(+Pred, +Lista, ?Filtrada): guarda os elementos onde Pred(H) sucede
+filter(_, [], []).
+filter(P, [H|T], [H|R]) :-
+    call(P, H), !,
+    filter(P, T, R).
+filter(P, [_|T], R) :-
+    filter(P, T, R).
+```
+
+Em `filter/3`, o corte depois de `call(P, H)` é indispensável: sem ele, o retrocesso entraria na terceira cláusula e também descartaria elementos que satisfizeram `P`. Da mesma forma se definem `map/3`, `fold/4` e `separate/4`. Nota ainda que `maplist(P, Lista)` verifica `P` em todos os elementos, enquanto `maplist(P, Entrada, Saida)` relaciona elementos correspondentes de duas listas.
+
+## Operadores, precedência e associatividade
+
+Uma diretiva `:- op(+Precedence, +Type, +Name).` altera apenas a forma como o leitor sintático analisa e imprime termos; não define qualquer predicado nem executa cálculos. Declarar `:- op(700, xfx, likes).` faz `homer likes marge` ser exatamente o mesmo termo que `likes(homer, marge)`.
+
+A **precedência** é um inteiro de `1` a `1200`, e **um número menor liga mais fortemente**. Como `*` tem precedência `400` e `+` tem `500`, `5 + 3 * 2` lê-se `+(5, *(3, 2))`. Expressões entre parênteses têm precedência `0`.
+
+O **tipo** define a posição do operador (`f`) e a precedência permitida nos operandos: `x` exige precedência **estritamente menor** do que a do operador; `y` aceita precedência **menor ou igual**, permitindo encadear operadores da mesma precedência desse lado.
+
+| Tipo  | Posição           | Encadeamento na mesma precedência          |
+| ----- | ----------------- | ------------------------------------------ |
+| `fx`  | Prefixo (`op a`)  | Não encadeia (`op op a` exige parênteses). |
+| `fy`  | Prefixo (`op a`)  | Encadeia: `op op a` lê-se `op (op a)`.     |
+| `xf`  | Pós-fixo (`a op`) | Não encadeia (`a op op` exige parênteses). |
+| `yf`  | Pós-fixo (`a op`) | Encadeia: `a op op` lê-se `(a op) op`.     |
+| `xfx` | Infixo (`a op b`) | Não associativo (`a op b op c` é erro).    |
+| `xfy` | Infixo (`a op b`) | Associativo à direita: `a op (b op c)`.    |
+| `yfx` | Infixo (`a op b`) | Associativo à esquerda: `(a op b) op c`.   |
+
+<Dot
+  source={operadoresArvore}
+  alt="Três árvores sintáticas: em 5+3*2 o sinal + fica na raiz e * no ramo direito; em 60/10/2 (yfx) a divisão associa à esquerda como (60/10)/2; em 2^2^3 (xfy) a potência associa à direita como 2^(2^3)."
+/>
+
+Na figura, `/` (`400`, `yfx`) associa à esquerda (`60/10/2 = 3.0`), enquanto `^` (`200`, `xfy`) associa à direita (`2^2^3 = 256`). Usa `write_canonical/1` para inspecionar a árvore real de qualquer expressão sem notação de operadores.
+
+### Operadores predefinidos mais usados
+
+| Precedência | Tipo  | Operadores                                                                                        |
+| ----------- | ----- | ------------------------------------------------------------------------------------------------- |
+| `1200`      | `xfx` | `:-`, `-->`                                                                                       |
+| `1200`      | `fx`  | `:-`, `?-`                                                                                        |
+| `1150`      | `fx`  | `dynamic`, `multifile`, `discontiguous`, `meta_predicate`                                         |
+| `1100`      | `xfy` | `;` (e `do` em SICStus)                                                                           |
+| `1050`      | `xfy` | `->`                                                                                              |
+| `1000`      | `xfy` | `,`                                                                                               |
+| `900`       | `fy`  | `\+`                                                                                              |
+| `700`       | `xfx` | `=`, `\=`, `is`, `=..`, `==`, `\==`, `@<`, `@>`, `@=<`, `@>=`, `=:=`, `=\=`, `<`, `>`, `=<`, `>=` |
+| `550`       | `xfy` | `:` (em SICStus; `600` em SWI)                                                                    |
+| `500`       | `yfx` | `+`, `-`, `/\`, `\/`                                                                              |
+| `400`       | `yfx` | `*`, `/`, `//`, `div`, `mod`, `rem`, `<<`, `>>`                                                   |
+| `200`       | `xfy` | `^`                                                                                               |
+| `200`       | `fy`  | `+`, `-`, `\`                                                                                     |
+
+### Operadores de dados e operadores executáveis
+
+Operadores podem apenas construir dados (com `:- op(380, xfy, and).` e `:- op(400, xfx, likes).`, o facto `tom likes wine and cheese.` guarda o termo `likes(tom, and(wine, cheese))`) ou ter cláusulas associadas que os tornam executáveis:
+
+```prolog
+:- op(400, xfx, parented).
+:- op(380, xfy, and).
+
+and(X, Y) :- X, Y.
+
+X and Y parented Z :-
+    bagof(S, (parent(X, S), parent(Y, S), X @< Y), L),
+    as_list(L, Z).
+
+as_list([A, B|T], A and R) :- !, as_list([B|T], R).
+as_list([A], A).
+```
+
+Da mesma forma, declarar operadores para `if Cond then Then else Else` permite definir a regra executável `(if Cond then Then else _Else) :- Cond, !, Then.` e `(if _ then _ else Else) :- Else.`. Lembra-te de declarar sempre `:- op/3` antes dos factos e regras que utilizam a nova sintaxe.
+
+<CodePlayground
+  language="prolog"
+  code={sintaxe}
+  title="Termos, recolha ordenada e impressão por retrocesso"
+/>
+
+## Modelos computacionais e DCGs
+
+A unificação e o não determinismo tornam concisa a implementação dos quatro modelos clássicos da hierarquia de Chomsky em Prolog:
+
+- **Autómato finito (DFA):** factos `initial/1`, `final/1` e `delta(Estado, Simbolo, NovoEstado)`, consumindo uma lista de entrada elemento a elemento.
+- **Autómato de pilha (PDA):** acrescenta um argumento `Stack` a `delta(Estado, Simbolo, Pilha, NovoEstado, NovaPilha)` para reconhecer linguagens livres de contexto, como palíndromos.
+- **Gramática livre de contexto (CFG):** cada produção vira uma cláusula sobre listas (por exemplo `s([]).`, `s([X]).`, `s([X|SX]) :- append(S, [X], SX), s(S).`).
+- **Máquina de Turing:** representa a fita como dois segmentos à volta da cabeça (`Left` invertido e `[S|Right]`), movendo elementos entre listas em `delta/6`.
+
+### Gramáticas de Cláusulas Definidas (DCGs)
+
+Escrever gramáticas com `append/3` é lento e verboso. As **DCGs** usam o operador `-->` como açúcar sintático que o compilador traduz automaticamente para predicados com dois argumentos escondidos: a lista de entrada e o resto ainda por consumir.
+
+<CodeSnippet language="prolog" code={gramaticaAnbn} />
+
+Esta gramática para $a^n b^n$ é traduzida para:
+
+```prolog
+s([a|R1], S) :- s(R1, R2), R2 = [b|S].
+s(S, S).
+```
+
+Para invocar uma DCG usa-se `phrase(Regra, Lista)` (exige consumo completo, resto `[]`) ou `phrase(Regra, Lista, Resto)` (permite observar o sufixo não consumido). Em `phrase(s, [a, a, b, b])`, cada chamada recursiva retira um `a`, o caso vazio mantém `[b, b]` e no regresso retiram-se os dois `b`, deixando `[]`. Em `phrase(s, [a, b, a, b])`, após o primeiro `a` sobra `[b, a, b]`, o caso vazio consome um `b` e resta `[a, b] \= []`, pelo que falha.
+
+Como uma DCG é apenas Prolog traduzido, **recursão à esquerda** antes de consumir terminais pode entrar em ciclo infinito, e a ordem das regras continua a controlar a procura.
+
+### Objetivos Prolog entre chavetas e cálculo durante a análise
+
+Qualquer objetivo Prolog normal pode ser inserido numa regra DCG entre chavetas `{ ... }`, sem consumir elementos da lista de entrada. Isso permite impor condições aos símbolos (como aceitar apenas dígitos binários num palíndromo) ou calcular valores durante a análise sintática, como num avaliador de expressões aritméticas:
+
+```prolog
+expr(Z) --> term(X), "+", expr(Y), { Z is X + Y }.
+expr(X) --> term(X).
+term(Z) --> num(X), "*", term(Y), { Z is X * Y }.
+term(Z) --> num(Z).
+```
+
+:::note[Strings com aspas duplas em SICStus vs. SWI-Prolog]
+Em SICStus Prolog, `"+"` e `"6+4*3"` são listas de códigos ASCII (`[43]`, `[54, 43, ...]`), pelo que encaixam diretamente em DCGs sobre listas de códigos. Em SWI-Prolog 7+, literais entre aspas duplas são _strings_ distintas de listas; para executar código SICStus com `phrase(expr(V), "6+4*3")` em SWI-Prolog, inclui `:- set_prolog_flag(double_quotes, codes).` no topo do ficheiro e usa literais de código ISO como `0'0` e `0'9` em expressões aritméticas.
+:::
+
+## Estruturas incompletas e listas-diferença
+
+Uma **estrutura incompleta** contém variáveis livres nas posições onde poderá crescer no futuro. Em vez de devolver uma nova cópia num argumento extra de saída, estendemos a estrutura diretamente por unificação:
+
+- **Dicionário como lista aberta:** `[x-1, y-2, z-3 | _R]` termina numa variável livre. O predicado `lookup/3` encontra uma chave existente ou insere automaticamente uma nova chave ao atingir a cauda livre:
+
+```prolog
+lookup(Key, [Key-Value | _], Value).
+lookup(Key, [K-_ | Dic], Value) :-
+    Key \= K,
+    lookup(Key, Dic, Value).
+```
+
+Com `Dic = [x-1, y-2, z-3 | _R]`, `lookup(y, Dic, V)` dá `V = 2`; já `lookup(w, Dic, 4)` unifica a cauda livre com `[w-4 | _NovaCauda]`, estendendo `Dic` para `[x-1, y-2, z-3, w-4 | _NovaCauda]`.
+
+- **Árvore binária de pesquisa incompleta:** substituindo o átomo `null` por variáveis livres nos filhos das folhas (`dtnode(Key-Val, L, R)`), o mesmo `lookup/3` sobre a árvore tanto pesquisa como insere uma chave nova no lugar certo.
+
+### Listas-diferença
+
+O predicado `append/3` percorre toda a primeira lista ($O(n)$). Uma **lista-diferença** representa uma lista através do par entre a lista aberta e a sua cauda livre, escrito `Lista\Fim` nos slides da cadeira (em SICStus) ou `Lista-Fim` (portável sem declarar operador infixo `\` em SWI-Prolog). Assim, `[a, b | T]-T` representa `[a, b]`.
+
+<CodeSnippet language="prolog" code={juntarListasDiferenca} />
+
+<Dot
+  source={listasDiferenca}
+  alt="Duas listas-diferença, [a,b|T]-T e [c|U]-U, têm caudas abertas T e U. Unificar T=[c|U] produz [a,b,c|U]-U sem percorrer o prefixo. Unificar U=[] fecha a lista em [a,b,c]-[]."
+/>
+
+Em `juntar_dl([a, b | T]-T, [c | U]-U, Res)` (ou `append_dl(X\Y, Y\W, X\W)` em SICStus), unificar `T = [c | U]` produz `[a, b, c | U]-U` em **tempo constante $O(1)$**, sem copiar o prefixo. Para obter uma lista fechada habitual, unifica a cauda final com `[]` (`U = []`). Este contrato exige caudas abertas frescas: reutilizar a mesma variável de cauda pode criar termos cíclicos, e construir ou converter listas continua a ter custo linear.
+
+## Açúcar sintático, estatísticas e bibliotecas
+
+### Ciclos `do` em SICStus Prolog
+
+O SICStus Prolog disponibiliza ciclos iterativos `(Iteradores do Corpo)` como açúcar sintático (exclusivo do SICStus; não existe em SWI-Prolog). Os iteradores principais são `foreach(Elem, Lista)`, `for(I, Min, Max)`, `count(I, Min, Max)` e o acumulador `fromto(Inicial, Entrada, Saida, Final)`. Vários iteradores separados por vírgula avançam em sincronia e param quando o mais curto termina. As variáveis do corpo são locais a cada iteração; para partilhar uma variável exterior num ciclo aninhado, declara-a com `param(X)`.
+
+<CodeSnippet language="prolog" code={sicstusDoSnippet} />
+
+### Medir tempo com `statistics/0` e `statistics/2`
+
+`statistics/0` imprime o uso de memória, recolha de lixo e tempo de execução da sessão. `statistics(?Keyword, ?Value)` devolve uma métrica específica (por exemplo `runtime` ou `total_runtime` em milissegundos), permitindo medir um objetivo:
+
+```prolog
+measure_time(Keyword, Goal, Before, After, Diff) :-
+    statistics(Keyword, [Before | _]),
+    Goal,
+    statistics(Keyword, [After | _]),
+    Diff is After - Before.
+```
+
+### `library(aggregate)` e introdução a `library(clpfd)`
+
+Em SICStus Prolog (e também disponível em SWI via `library(aggregate)`), `aggregate/3` expressa agregações ao estilo SQL (`count`, `sum`, `min`, `max`), usando quantificadores existenciais `^` com a mesma regra de `bagof/3`:
+
+```prolog
+% Pessoas com mais de um filho
+?- aggregate(count, Child^parent(Person, Child), N), N > 1.
+```
+
+Por fim, **`library(clpfd)`** (_Constraint Logic Programming over Finite Domains_) separa a declaração do problema da procura de valores sobre inteiros finitos em três passos:
+
+1. **Domínios:** atribui a cada variável um conjunto finito de inteiros: `domain(L, 1, 9)` em SICStus ou `L ins 1..9` em SWI-Prolog (para uma só variável, `X in 1..5` funciona em ambos).
+2. **Restrições:** relações aritméticas e globais como `#=`, `#\=`, `#<`, `#>`, `all_distinct/1` e `cumulative(Tasks, [limit(13)])` (usada em escalonamento de tarefas com limite de consumo instantâneo). Ao contrário de `is/2`, as restrições são multidirecionais (`7 #= 3 + Y` deduz logo `Y = 4`) e **propagam imediatamente**, reduzindo os domínios antes de qualquer ramificação.
+3. **Rotulagem (`labeling/2`):** atribui valores concretos às variáveis restantes por retrocesso, podendo otimizar uma variável objetivo (`labeling([minimize(End)], ...)` em SICStus; `labeling([min(End)], ...)` em SWI).
+
+Para aprofundar modelos históricos de CLP(FD) de exames anteriores, consulta o [banco de exercícios MT2](/cadeiras/pfl/exercicios-mt2/).
+
+<CodePlayground
+  language="prolog"
+  code={metaDcgClpfd}
+  title="DCG de expressões, listas-diferença e quadrado mágico CLP(FD)"
+/>

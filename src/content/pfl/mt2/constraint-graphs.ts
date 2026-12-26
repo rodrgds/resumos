@@ -1,5 +1,6 @@
 import type { PrologQuestion } from './questions';
-const link = '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética';
+const link =
+  '/cadeiras/pfl/metaprogramacao-operadores-prolog/#açúcar-sintático-estatísticas-e-bibliotecas';
 const base = `:- use_module(library(clpfd)).
 restricao_produto([], _, 1).
 restricao_produto([Pos|Ps], Nums, Prod) :- nth1(Pos, Nums, Num), Prod #= Prod1 * Num, restricao_produto(Ps, Nums, Prod1).
@@ -185,7 +186,7 @@ igual(M,X,B) :- B #<==> (X #= M).`,
         output: '[0,0]',
       },
     ],
-    'A soma ponderada fixa o total; a disjunção permite repetir zero e impede iguais positivos.',
+    'A soma ponderada fixa o total e a disjunção permite repetir zero impedindo iguais positivos (solução escrita no dialeto SWI-Prolog de `library(clpfd)`, com `ins`).',
   ),
   code(
     'mt2-autocarros-otimos',
@@ -215,7 +216,7 @@ no_bus(I,X,B) :- B #<==> (X #= I).`,
         output: 'result([],0)',
       },
     ],
-    'Cada indicador associa um grupo a um autocarro; a soma ponderada limita a carga e a etiquetagem minimiza o número usado.',
+    'Cada indicador associa um grupo a um autocarro; a soma ponderada limita a carga e a etiquetagem minimiza o número usado (dialeto SWI-Prolog de `library(clpfd)`: `ins` e `min(N)`).',
   ),
   choice(
     'mt2-grafo-consistencia',

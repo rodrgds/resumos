@@ -1,5 +1,8 @@
 import type { PrologQuestion } from './questions';
 
+const clpfdLink =
+  '/cadeiras/pfl/metaprogramacao-operadores-prolog/#açúcar-sintático-estatísticas-e-bibliotecas';
+
 export const questions: PrologQuestion[] = [
   {
     id: 'mt2-matching-generate-sums',
@@ -17,7 +20,7 @@ export const questions: PrologQuestion[] = [
     solution: '',
     reasoning:
       '`fill/3` escolhe sem reposição os elementos das duas listas a partir do mesmo conjunto `1..M`. `L2` contém, pela ordem, as somas de pares consecutivos de `L1`. Essas somas também têm de estar em `1..M` e ser distintas de todos os outros valores escolhidos.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation: clpfdLink,
     definitions:
       'prog1(N,M,L1,L2) :-\n    length(L1,N), N1 is N-1, length(L2,N1),\n    findall(E,between(1,M,E),LE), fill(L1,LE,LE1), fill(L2,LE1,_), check(L1,L2).\nfill([],LE,LE).\nfill([X|Xs],LE,Rest) :- select(X,LE,LE1), fill(Xs,LE1,Rest).\ncheck([_],[]).\ncheck([A,B|Rest],[X|Xs]) :- A+B =:= X, check([B|Rest],Xs).',
   },
@@ -30,47 +33,41 @@ export const questions: PrologQuestion[] = [
       kind: 'choice',
       options: [
         {
-          text: 'a. $2MN$',
+          text: '$2MN$',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. Há 2N−1 variáveis e M escolhas por variável. Esta contagem antecede as restrições de valores distintos e de somas; não é a contagem das permutações que `fill/3` consegue gerar.',
+            'O produto cartesiano multiplica $M$ por si mesmo uma vez por variável (crescimento exponencial), não linearmente por $2N$.',
         },
         {
-          text: 'b. $M^{L1}+M^{L2}$',
+          text: '$M^{L1}+M^{L2}$',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. Há 2N−1 variáveis e M escolhas por variável. Esta contagem antecede as restrições de valores distintos e de somas; não é a contagem das permutações que `fill/3` consegue gerar.',
+            'As escolhas de `L1` e `L2` combinam-se multiplicativamente ($M^N \\cdot M^{N-1} = M^{2N-1}$), não por soma, e a notação usa listas em vez dos seus comprimentos.',
         },
         {
-          text: 'c. $NM$',
+          text: '$NM$',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. Há 2N−1 variáveis e M escolhas por variável. Esta contagem antecede as restrições de valores distintos e de somas; não é a contagem das permutações que `fill/3` consegue gerar.',
+            'Ignora as $N-1$ variáveis de `L2` e multiplica em vez de elevar $M$ ao número de variáveis.',
         },
         {
-          text: 'd. $(2N-1)^M$',
+          text: '$(2N-1)^M$',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. Há 2N−1 variáveis e M escolhas por variável. Esta contagem antecede as restrições de valores distintos e de somas; não é a contagem das permutações que `fill/3` consegue gerar.',
+            'Troca a base com o expoente: cada uma das $2N-1$ variáveis escolhe entre $M$ valores, dando $M^{2N-1}$.',
         },
         {
-          text: 'e. [Não Responder]',
-          correct: false,
-          explanation:
-            'Esta opção não corresponde ao modelo pedido. Há 2N−1 variáveis e M escolhas por variável. Esta contagem antecede as restrições de valores distintos e de somas; não é a contagem das permutações que `fill/3` consegue gerar.',
-        },
-        {
-          text: 'f. $M^{2N-1}$',
+          text: '$M^{2N-1}$',
           correct: true,
           explanation:
-            'Há 2N−1 variáveis e M escolhas por variável. Esta contagem antecede as restrições de valores distintos e de somas; não é a contagem das permutações que `fill/3` consegue gerar.',
+            'Há $N + (N-1) = 2N-1$ variáveis independentes e $M$ escolhas em `1..M` por variável antes de aplicar as restrições.',
         },
       ],
     },
     solution: '',
     reasoning:
       'Multiplica M uma vez por variável, em vez de somar os espaços de cada lista.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation: clpfdLink,
     definitions:
       'prog1(N,M,L1,L2) :-\n    length(L1,N), N1 is N-1, length(L2,N1),\n    findall(E,between(1,M,E),LE), fill(L1,LE,LE1), fill(L2,LE1,_), check(L1,L2).\nfill([],LE,LE).\nfill([X|Xs],LE,Rest) :- select(X,LE,LE1), fill(Xs,LE1,Rest).\ncheck([_],[]).\ncheck([A,B|Rest],[X|Xs]) :- A+B =:= X, check([B|Rest],Xs).',
   },
@@ -103,10 +100,10 @@ export const questions: PrologQuestion[] = [
       ],
     },
     solution:
-      ':- use_module(library(clpfd)).\nprog2(N,M,L1,L2) :-\n    N >= 1, length(L1,N), N1 is N-1, length(L2,N1),\n    L1 ins 1..M, L2 ins 1..M, append(L1,L2,All), all_distinct(All),\n    sums(L1,L2),\n    (N > 1 -> L1=[First|_], last(L1,Last), First #< Last ; true),\n    labeling([],L1).\nsums([_],[]).\nsums([A,B|Rest],[S|Ss]) :- A+B #= S, sums([B|Rest],Ss).',
+      ':- use_module(library(clpfd)).\nlast_elem([X],X).\nlast_elem([_|T],X) :- last_elem(T,X).\nprog2(N,M,L1,L2) :-\n    N >= 1, length(L1,N), N1 is N-1, length(L2,N1),\n    L1 ins 1..M, L2 ins 1..M, append(L1,L2,All), all_distinct(All),\n    sums(L1,L2),\n    (N > 1 -> L1=[First|_], last_elem(L1,Last), First #< Last ; true),\n    labeling([],L1).\nsums([_],[]).\nsums([A,B|Rest],[S|Ss]) :- A+B #= S, sums([B|Rest],Ss).',
     reasoning:
-      'Usa `#=` para as somas antes da pesquisa e `all_distinct/1` sobre a concatenação das listas. Etiquetar `L1` determina `L2` através das somas. A comparação entre os extremos conserva uma orientação de cada reflexão.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+      'Usa `#=` para as somas antes da pesquisa e `all_distinct/1` sobre a concatenação das listas. Etiquetar `L1` determina `L2` através das somas. A comparação entre os extremos conserva uma orientação de cada reflexão (dialeto SWI-Prolog de `library(clpfd)`: `ins`).',
+    explanation: clpfdLink,
     definitions:
       'prog1(N,M,L1,L2) :-\n    length(L1,N), N1 is N-1, length(L2,N1),\n    findall(E,between(1,M,E),LE), fill(L1,LE,LE1), fill(L2,LE1,_), check(L1,L2).\nfill([],LE,LE).\nfill([X|Xs],LE,Rest) :- select(X,LE,LE1), fill(Xs,LE1,Rest).\ncheck([_],[]).\ncheck([A,B|Rest],[X|Xs]) :- A+B =:= X, check([B|Rest],Xs).',
   },
@@ -141,8 +138,8 @@ export const questions: PrologQuestion[] = [
     solution:
       ':- use_module(library(clpfd)).\ngym_pairs(Men,Women,Delta,Pairs) :-\n    same_length(Men,Women), length(Women,N), same_length(Men,Vars),\n    Vars ins 1..N, all_distinct(Vars),\n    gym_heights(Men,Women,Delta,Vars), labeling([],Vars), indexed_pairs(Vars,1,Pairs).\ngym_heights([],_,_,[]).\ngym_heights([H|Hs],Women,D,[I|Is]) :-\n    element(I,Women,W), H #>= W, H-W #< D, gym_heights(Hs,Women,D,Is).\nindexed_pairs([],_,[]).\nindexed_pairs([W|Ws],M,[M-W|Ps]) :- M1 is M+1, indexed_pairs(Ws,M1,Ps).',
     reasoning:
-      'Fixa a ordem dos homens e escolhe uma permutação dos índices das mulheres. `element/3` obtém a altura e as restrições rejeitam pares incompatíveis antes da pesquisa.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+      'Fixa a ordem dos homens e escolhe uma permutação dos índices das mulheres. `element/3` obtém a altura e as restrições rejeitam pares incompatíveis antes da pesquisa (dialeto SWI-Prolog de `library(clpfd)`: `ins`).',
+    explanation: clpfdLink,
   },
   {
     id: 'mt2-matching-optimal',
@@ -175,7 +172,7 @@ export const questions: PrologQuestion[] = [
     solution:
       ':- use_module(library(clpfd)).\noptimal_skating_pairs(Men,Women,Delta,Pairs) :-\n    length(Women,N), same_length(Men,Vars), Vars ins 0..N,\n    skating_heights(Men,[0|Women],Delta,Vars), distinct_nonzero(Vars),\n    maplist(matched,Vars,Bs), sum(Bs,#=,Count),\n    once(labeling([max(Count)],Vars)), selected_pairs(Vars,1,Pairs).\nskating_heights([],_,_,[]).\nskating_heights([H|Hs],Women,D,[V|Vs]) :-\n    I #= V+1, element(I,Women,W),\n    (V #> 0) #==> ((H #>= W) #/\\ (H-W #< D)),\n    skating_heights(Hs,Women,D,Vs).\ndistinct_nonzero([]).\ndistinct_nonzero([V|Vs]) :- maplist(compatible(V),Vs), distinct_nonzero(Vs).\ncompatible(X,Y) :- (X #= 0) #\\/ (Y #= 0) #\\/ (X #\\= Y).\nmatched(V,B) :- B #<==> (V #> 0).\nselected_pairs([],_,[]).\nselected_pairs([0|Vs],I,Ps) :- !, J is I+1, selected_pairs(Vs,J,Ps).\nselected_pairs([W|Vs],I,[I-W|Ps]) :- J is I+1, selected_pairs(Vs,J,Ps).',
     reasoning:
-      'O índice zero representa um homem sem par. Só os índices não nulos têm de ser distintos. Materializa-se a presença de cada par e maximiza-se a soma dessas presenças antes de apresentar uma solução ótima.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+      'O índice zero representa um homem sem par. Só os índices não nulos têm de ser distintos. Materializa-se a presença de cada par e maximiza-se a soma dessas presenças antes de apresentar uma solução ótima (dialeto SWI-Prolog de `library(clpfd)`: `ins` e `max/1`).',
+    explanation: clpfdLink,
   },
 ];

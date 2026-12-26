@@ -1,17 +1,15 @@
 ---
-title: Praticar unificação
-description: Substituições, termos finitos, negação e retrocesso na resolução SLD.
+title: Praticar unificação e resolução
+description: Substituições, occurs check, árvores SLD, contagem de retrocessos, terminação e relações de família em Prolog.
 section: exercicios
 editorial:
   basedOn: 2026/27
-  review:
-    edition: 2026/27
-    reviewer: Rodrigo
-    date: '2026-10-17'
   sources:
     - title: Programa PFL 2026/27
       url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=587002
-  coverage: Questões próprias sobre os conceitos da lição associada.
+    - title: Slides PL1–PL3 e fichas P00–P02 de PFL 2026/27
+      url: https://moodle2627.up.pt/course/view.php?id=4363
+  coverage: Unificação e MGU, occurs check, resolução SLD, contagem de retrocessos, não terminação e regras relacionais executáveis.
 ---
 
 import Exercise from '../../../components/Exercise.astro';
@@ -20,35 +18,37 @@ import Exercise from '../../../components/Exercise.astro';
   id="substituicao"
   revision={1}
   title="Propagar uma substituição"
-  explanation="/cadeiras/pfl/logica-unificacao-prolog/#termos-e-variáveis-de-cada-cláusula"
+  explanation="/cadeiras/pfl/logica-unificacao-prolog/#unificação"
   answer={{
     kind: 'self',
     checklist: [
-      'Ligo X a a.',
-      'Propago a ligação à segunda posição.',
-      'Ligo Y a f(a) sem alterar constantes.',
+      'Ligo `X` a `a`.',
+      'Propago `X = a` à segunda posição e confirmo `g(a) = g(a)`.',
+      'Ligo `Y` a `f(a)` sem alterar constantes.',
     ],
   }}
 >
   <p>
-    Unifica <code>{'t(X,g(X),Y)'}</code> com <code>{'t(a,g(a),f(a))'}</code>.
+    Unifica <code>{'t(X, g(X), Y)'}</code> com <code>{'t(a, g(a), f(a))'}</code>
+    , indicando o MGU obtido passo a passo.
   </p>
-  <div slot="hint">
-    <p>Compara os argumentos do mesmo functor um por um.</p>
-  </div>
+  <div slot="hint">Compara os argumentos do mesmo funtor um por um.</div>
   <div slot="hint-more">
-    <p>
-      A segunda posição já concorda depois de <code>{'X=a'}</code>.
-    </p>
+    Depois de ligar <code>{'X = a'}</code>, aplica essa substituição às equações
+    restantes na pilha.
   </div>
   <div slot="solution">
-    <div>
-      A substituição é <code>{'X=a'}</code>,Y=<code>{'f(a)'}</code>. As duas
-      ocorrências de X recebem a mesma ligação.
-    </div>
+    <p>
+      Os funtores coincidem (<code>{'t/3'}</code>). A primeira posição fixa{' '}
+      <code>{'X = a'}</code>. Propagando à segunda posição,{' '}
+      <code>{'g(a)'}</code> unifica com <code>{'g(a)'}</code> sem novas
+      ligações. A terceira fixa <code>{'Y = f(a)'}</code>. O MGU é{' '}
+      <code>{'{X = a, Y = f(a)}'}</code>.
+    </p>
   </div>
   <div slot="mistakes">
-    <p>Não cries uma substituição independente para cada ocorrência de X.</p>
+    Não cries uma substituição independente para cada ocorrência de{' '}
+    <code>X</code>.
   </div>
 </Exercise>
 
@@ -61,87 +61,41 @@ import Exercise from '../../../components/Exercise.astro';
     kind: 'choice',
     options: [
       {
-        text: 'Não; falha no occurs check.',
+        text: 'Não; falha no *occurs check*.',
         correct: true,
-        explanation: 'A ligação criaria um termo que contém a si próprio.',
+        explanation:
+          'A ligação criaria um termo finito que se contém a si próprio.',
       },
       {
-        text: 'Sim; basta substituir X por f(X).',
+        text: 'Sim; basta substituir `X` por `f(X)`.',
         correct: false,
-        explanation: 'A substituição volta a conter X indefinidamente.',
+        explanation: 'A substituição volta a conter `X` indefinidamente.',
       },
       {
-        text: 'Só se f tiver um argumento.',
+        text: 'Só se `f` tiver um argumento.',
         correct: false,
-        explanation: 'A aridade não elimina o ciclo.',
-      },
-    ],
-  }}
->
-  <div>
-    Em unificação de Herbrand sobre termos finitos, X pode unificar com{' '}
-    <code>{'f(X)'}</code>?
-  </div>
-  <div slot="hint">
-    <p>Procura X dentro do termo proposto para X.</p>
-  </div>
-  <div slot="solution">
-    <div>
-      Falha no modelo de termos finitos. O = de algumas implementações aceita
-      rational trees, um contrato diferente.
-    </div>
-  </div>
-  <div slot="mistakes">
-    <div>
-      Não uses o comportamento de uma implementação sem occurs check como prova
-      do exercício teórico.
-    </div>
-  </div>
-</Exercise>
-
-<Exercise
-  id="negacao"
-  revision={1}
-  title="Negar sem gerar candidatos"
-  explanation="/cadeiras/pfl/logica-unificacao-prolog/#negação-por-falha"
-  answer={{
-    kind: 'choice',
-    options: [
-      {
-        text: 'Falha sem devolver uma lista de não pais.',
-        correct: true,
-        explanation: 'Encontrar uma prova positiva faz falhar a negação.',
-      },
-      {
-        text: 'Devolve todas as pessoas exceto ana.',
-        correct: false,
-        explanation: 'A negação não enumera o domínio.',
-      },
-      {
-        text: 'Liga X a ana e tem sucesso.',
-        correct: false,
-        explanation: 'Essa prova é precisamente o motivo da falha.',
+        explanation: 'A aridade do funtor não elimina o ciclo.',
       },
     ],
   }}
 >
   <p>
-    Existe o facto <code>{'pai(ana,leo)'}</code>. Que sucede com a consulta \+{' '}
-    <code>{'pai(X,leo)'}</code>?
+    Em unificação de Herbrand sobre termos finitos, <code>X</code> pode unificar
+    com <code>{'f(X)'}</code>?
   </p>
   <div slot="hint">
-    <p>Tenta provar o objetivo interior.</p>
+    Procura <code>X</code> dentro do termo proposto para <code>X</code>.
   </div>
   <div slot="solution">
-    <div>
-      A consulta falha. Para procurar não pais, enumera primeiro pessoas e nega
-      o objetivo com cada pessoa instanciada.
-    </div>
+    <p>
+      Falha no modelo de termos finitos. O operador <code>=</code> de SICStus e
+      SWI-Prolog omite esta verificação por eficiência e cria árvores racionais;{' '}
+      <code>unify_with_occurs_check/2</code> rejeita o ciclo.
+    </p>
   </div>
   <div slot="mistakes">
-    <div>
-      Não leias negação por falha como complemento de um conjunto já conhecido.
-    </div>
+    Não uses o comportamento de <code>=/2</code> sem <em>occurs check</em> como
+    prova do exercício teórico.
   </div>
 </Exercise>
 
@@ -150,28 +104,198 @@ import Exercise from '../../../components/Exercise.astro';
   revision={2}
   title="Resolução SLD com ramo falhado"
   explanation="/cadeiras/pfl/logica-unificacao-prolog/#árvore-sld-com-falha-e-alternativa"
-  answer={{ kind: 'self', checklist: ['Renomeio as variáveis da regra.', 'Mostro a falha do ramo de ines e desfaço a ligação.', 'Obtenho N=leo no ramo de ana.'] }}
+  answer={{
+    kind: 'self',
+    checklist: [
+      'Renomeio as variáveis da regra.',
+      'Mostro a falha do ramo de `ines` e desfaço `Y1 = ines`.',
+      'Obtenho `N = leo` no ramo de `ana`.',
+    ],
+  }}
 >
   <div>
-Segue `avo(tomas,N)` com estes factos, na ordem escrita. Regista resolventes, substituições e o ponto de retrocesso.
+
+Segue `avo(tomas, N)` com estes factos, na ordem escrita. Regista resolventes, substituições e o ponto de retrocesso.
 
 ```prolog
 pai(tomas, ines).
 pai(tomas, ana).
 pai(ana, leo).
 pai(leo, rui).
-avo(X,Z) :- pai(X,Y), pai(Y,Z).
+avo(X, Z) :- pai(X, Y), pai(Y, Z).
 ```
 
   </div>
-  <div slot="hint">Marca a alternativa ainda disponível ao provar o primeiro pai.</div>
+  <div slot="hint">Marca a alternativa ainda disponível ao provar o primeiro objetivo `pai/2`.</div>
   <div slot="solution">
-Renomeamos a regra para `avo(X1,Z1) :- pai(X1,Y1), pai(Y1,Z1)`. Unificar a cabeça dá `X1=tomas` e `Z1=N`; fica `pai(tomas,Y1), pai(Y1,N)`.
 
-A primeira escolha dá `Y1=ines` e deixa `pai(ines,N)`. Nenhum facto tem essa cabeça: falha. Retrocedemos à escolha de `pai(tomas,Y1)`, desfazemos `Y1=ines` e tentamos o facto seguinte.
+Renomeamos a regra para `avo(X1, Z1) :- pai(X1, Y1), pai(Y1, Z1)`. Unificar a cabeça dá `X1 = tomas` e `Z1 = N`; fica `pai(tomas, Y1), pai(Y1, N)`.
 
-Com `Y1=ana`, resta `pai(ana,N)`. O facto `pai(ana,leo)` dá `N=leo` e o resolvente vazio assinala sucesso. Pedir mais respostas esgota as alternativas e falha.
+A primeira escolha dá `Y1 = ines` e deixa `pai(ines, N)`. Nenhum facto tem essa cabeça: falha. Retrocedemos à escolha de `pai(tomas, Y1)`, desfazemos `Y1 = ines` e tentamos o facto seguinte.
+
+Com `Y1 = ana`, resta `pai(ana, N)`. O facto `pai(ana, leo)` dá `N = leo` e o resolvente vazio assinala sucesso. Pedir mais respostas esgota as alternativas e falha.
 
   </div>
-  <div slot="mistakes">A ligação ines pertence ao ramo falhado e não pode passar para o ramo seguinte.</div>
+  <div slot="mistakes">A ligação `Y1 = ines` pertence ao ramo falhado e não transita para o ramo seguinte.</div>
+</Exercise>
+
+<Exercise
+  id="produto-cartesiano-consulta"
+  revision={1}
+  title="Contar retrocessos entre objetivos"
+  explanation="/cadeiras/pfl/logica-unificacao-prolog/#terminação-e-ordem-dos-objetivos"
+  answer={{ kind: 'number', value: 3, tolerance: 0 }}
+>
+  <div>
+
+Considera os factos seguintes, pela ordem em que aparecem (adaptado da ficha P02):
+
+```prolog
+r(a, b).
+r(a, d).
+r(b, a).
+r(a, c).
+s(b, c).
+s(b, d).
+s(c, c).
+s(d, e).
+```
+
+Na consulta `?- r(X, Y), s(Y, Y).`, quantas vezes o Prolog retrocede do segundo objetivo (`s(Y, Y)`) para o primeiro (`r(X, Y)`) antes de produzir a primeira resposta?
+
+  </div>
+  <div slot="hint">Segue cada facto de `r/2` pela ordem escrita e testa se `s(Y, Y)` existe para esse `Y`.</div>
+<div slot="solution">
+
+1. `r(a, b)` liga `Y = b`; `s(b, b)` falha (1.º retrocesso para `r/2`).
+2. `r(a, d)` liga `Y = d`; `s(d, d)` falha (2.º retrocesso para `r/2`).
+3. `r(b, a)` liga `Y = a`; `s(a, a)` falha (3.º retrocesso para `r/2`).
+4. `r(a, c)` liga `Y = c`; `s(c, c)` sucede e produz `X = a, Y = c`.
+
+Ocorrem **3** retrocessos. Se trocasses a ordem para `s(Y, Y), r(X, Y)`, `s(c, c)` restringia logo `Y = c` e a primeira resposta surgia sem retrocessos entre objetivos (_fail as fast as possible_).
+
+</div>
+  <div slot="mistakes">Não confundas o número de tentativas falhadas com o número total de factos testados: o quarto facto sucede.</div>
+</Exercise>
+
+<Exercise
+  id="recursao-esquerda-simetria"
+  revision={1}
+  title="Diagnosticar não terminação numa regra simétrica"
+  explanation="/cadeiras/pfl/logica-unificacao-prolog/#terminação-e-ordem-dos-objetivos"
+  answer={{
+    kind: 'choice',
+    options: [
+      {
+        text: 'Não termina, porque a segunda cláusula troca `X` e `Y` indefinidamente; corrige-se definindo um novo predicado `conjuge/2` com duas cláusulas sobre `casado/2`.',
+        correct: true,
+        explanation: 'Separar factos orientados da relação simétrica elimina o ciclo entre chamadas.',
+      },
+      {
+        text: 'Responde `false` após duas chamadas, porque Prolog deteta ciclos automaticamente.',
+        correct: false,
+        explanation: 'A resolução SLD padrão não guarda histórico de objetivos visitados.',
+      },
+      {
+        text: 'Basta colocar `casado(X, Y) :- casado(Y, X).` antes dos factos para terminar.',
+        correct: false,
+        explanation: 'Colocar a regra recursiva primeiro piora o ciclo: até `casado(homer, marge)` deixa de terminar.',
+      },
+    ],
+  }}
+>
+  <div>
+
+Considera o programa:
+
+```prolog
+casado(homer, marge).
+casado(X, Y) :- casado(Y, X).
+```
+
+O que acontece na consulta `?- casado(homer, bart).` e como corrigir o programa?
+
+  </div>
+  <div slot="hint">Traça os primeiros três resolventes a partir de `casado(homer, bart)`.</div>
+  <div slot="solution">
+
+`casado(homer, bart)` não casa com o facto, reduz para `casado(bart, homer)`, volta a reduzir para `casado(homer, bart)` e entra num ciclo infinito.
+
+Para exprimir simetria sem ciclo, mantém factos direcionados e define um predicado separado:
+
+```prolog
+conjuge(X, Y) :- casado(X, Y).
+conjuge(X, Y) :- casado(Y, X).
+```
+
+  </div>
+</Exercise>
+
+<Exercise
+  id="relacoes-familia"
+  revision={1}
+  title="Definir a relação tio/2 sobre uma árvore de família"
+  explanation="/cadeiras/pfl/logica-unificacao-prolog/#factos-regras-e-queries"
+  answer={{
+    kind: 'code',
+    language: 'prolog',
+    starter:
+      'male(jay).\nmale(phil).\nmale(mitchell).\nmale(joe).\nmale(luke).\n\nfemale(dede).\nfemale(gloria).\nfemale(claire).\nfemale(haley).\nfemale(lily).\n\nparent(jay, claire).\nparent(dede, claire).\nparent(jay, mitchell).\nparent(dede, mitchell).\nparent(jay, joe).\nparent(gloria, joe).\nparent(phil, haley).\nparent(claire, haley).\nparent(phil, luke).\nparent(claire, luke).\nparent(mitchell, lily).\n\n% Define tio(?Tio, ?Sobrinho).\n',
+    tests: [
+      {
+        name: 'Sobrinhos de mitchell (+,-)',
+        code: 'main :- findall(S, tio(mitchell, S), L), sort(L, Res), write(Res), nl.',
+        output: '[haley,luke]',
+      },
+      {
+        name: 'Tios de haley (-,+)',
+        code: 'main :- findall(T, tio(T, haley), L), sort(L, Res), write(Res), nl.',
+        output: '[joe,mitchell]',
+      },
+      {
+        name: 'Confirmação positiva (+,+)',
+        code: 'main :- (tio(mitchell, haley) -> write(sim) ; write(nao)), nl.',
+        output: 'sim',
+      },
+      {
+        name: 'Exclui tia, próprio pai e quem não tem tios',
+        code: 'main :- ((\\+ tio(claire, lily), \\+ tio(mitchell, lily), \\+ tio(_, claire)) -> write(ok) ; write(erro)), nl.',
+        output: 'ok',
+      },
+    ],
+  }}
+>
+  <p>
+    Define <code>tio(?Tio, ?Sobrinho)</code> sobre os factos fornecidos:
+    <code>Tio</code> é do sexo masculino (<code>male/1</code>) e partilha pelo
+    menos um progenitor com um progenitor <code>P</code> de{' '}
+    <code>Sobrinho</code>, sendo distinto desse progenitor (
+    <code>{'Tio \\= P'}</code>).
+  </p>
+  <div slot="hint">
+    Liga primeiro um progenitor <code>P</code> de <code>Sobrinho</code> e um
+    progenitor comum <code>Avo</code> de <code>P</code> e <code>Tio</code>.
+  </div>
+  <div slot="hint-more">
+    Não te esqueças de exigir <code>male(Tio)</code> e{' '}
+    <code>{'Tio \\= P'}</code> depois de ambos estarem ligados.
+  </div>
+  <div slot="solution">
+
+```prolog
+tio(Tio, Sobrinho) :-
+    parent(P, Sobrinho),
+    parent(Avo, P),
+    parent(Avo, Tio),
+    Tio \= P,
+    male(Tio).
+```
+
+Colocar `Tio \= P` só depois de ambos estarem ligados pelos factos `parent/2` garante que a regra funciona tanto em `(+,-)` como em `(-,+)`: se `Tio \= P` corresse com variáveis livres, falharia de imediato porque duas variáveis livres unificam entre si.
+
+  </div>
+  <div slot="mistakes">
+    Se omitires <code>{'Tio \\= P'}</code>, um pai masculino aparece como tio dos
+    próprios filhos (como <code>mitchell</code> em relação a <code>lily</code>).
+  </div>
 </Exercise>

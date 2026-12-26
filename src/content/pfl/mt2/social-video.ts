@@ -29,8 +29,9 @@ export const questions: PrologQuestion[] = [
     solution:
       "% user(UserID, Name, BirthDate, FollowingList).\nuser(1, 'Alice', 12-05-1999, [2,3]).\nuser(2, 'Bruno', 23-11-2000, [1,3,4]).\nuser(3, 'Carla', 01-01-1997, [1]).\nuser(4, 'Diana', 30-01-1997, []).\nuser(5, 'Edgar', 15-03-1999, [1,2,3,4]).\n% video(VideoID, UserID, Title, Genre).\nvideo(10, 1, 'Prolog for Beginners', education).\nvideo(11, 1, 'Logic Puzzles Explained', education).\nvideo(12, 2, 'Daily Coding Vlog', vlog).\nvideo(13, 3, 'Functional vs Logic', tech).\nvideo(14, 3, 'Cooking with Recursion', cooking).\nvideo(15, 4, 'Travel in Portugal', travel).\nvideo(16, 5, 'Advanced Prolog Tricks', education).\n\nvideo_username(V, N) :- video(V, U, _, _), user(U, N, _, _).",
     reasoning:
-      'Relaciona os factos pelos identificadores e verifica as condições pedidas.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+      'A variável partilhada `U` liga `video/4` a `user/4`, permitindo consultar pelo identificador do vídeo ou pelo nome do autor.',
+    explanation:
+      '/cadeiras/pfl/logica-unificacao-prolog/#factos-regras-e-queries',
   },
   {
     id: 'mt2-social-odd-birthyear',
@@ -60,8 +61,9 @@ export const questions: PrologQuestion[] = [
     solution:
       "% user(UserID, Name, BirthDate, FollowingList).\nuser(1, 'Alice', 12-05-1999, [2,3]).\nuser(2, 'Bruno', 23-11-2000, [1,3,4]).\nuser(3, 'Carla', 01-01-1997, [1]).\nuser(4, 'Diana', 30-01-1997, []).\nuser(5, 'Edgar', 15-03-1999, [1,2,3,4]).\n% video(VideoID, UserID, Title, Genre).\nvideo(10, 1, 'Prolog for Beginners', education).\nvideo(11, 1, 'Logic Puzzles Explained', education).\nvideo(12, 2, 'Daily Coding Vlog', vlog).\nvideo(13, 3, 'Functional vs Logic', tech).\nvideo(14, 3, 'Cooking with Recursion', cooking).\nvideo(15, 4, 'Travel in Portugal', travel).\nvideo(16, 5, 'Advanced Prolog Tricks', education).\n\nodd_birthyear(U) :- user(U, _, _-_-Y, _), 1 =:= Y mod 2.",
     reasoning:
-      'Relaciona os factos pelos identificadores e verifica as condições pedidas.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+      'Extrai o ano por unificação com `_-_-Y` em `user/4` e verifica a paridade com `1 =:= Y mod 2`.',
+    explanation:
+      '/cadeiras/pfl/recursao-aritmetica-listas/#aritmética-e-identidade',
   },
   {
     id: 'mt2-social-friends',
@@ -91,8 +93,9 @@ export const questions: PrologQuestion[] = [
     solution:
       "% user(UserID, Name, BirthDate, FollowingList).\nuser(1, 'Alice', 12-05-1999, [2,3]).\nuser(2, 'Bruno', 23-11-2000, [1,3,4]).\nuser(3, 'Carla', 01-01-1997, [1]).\nuser(4, 'Diana', 30-01-1997, []).\nuser(5, 'Edgar', 15-03-1999, [1,2,3,4]).\n% video(VideoID, UserID, Title, Genre).\nvideo(10, 1, 'Prolog for Beginners', education).\nvideo(11, 1, 'Logic Puzzles Explained', education).\nvideo(12, 2, 'Daily Coding Vlog', vlog).\nvideo(13, 3, 'Functional vs Logic', tech).\nvideo(14, 3, 'Cooking with Recursion', cooking).\nvideo(15, 4, 'Travel in Portugal', travel).\nvideo(16, 5, 'Advanced Prolog Tricks', education).\n\nare_friends(A, B) :- user(A, _, _, As), member(B, As), user(B, _, _, Bs), member(A, Bs).",
     reasoning:
-      'Relaciona os factos pelos identificadores e verifica as condições pedidas.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+      'Gera um seguido `B` na lista de `A` com `member/2` e confirma a reciprocidade verificando `member(A, Bs)` na lista de `B`.',
+    explanation:
+      '/cadeiras/pfl/logica-unificacao-prolog/#factos-regras-e-queries',
   },
   {
     id: 'mt2-social-followers',
@@ -122,8 +125,9 @@ export const questions: PrologQuestion[] = [
     solution:
       "% user(UserID, Name, BirthDate, FollowingList).\nuser(1, 'Alice', 12-05-1999, [2,3]).\nuser(2, 'Bruno', 23-11-2000, [1,3,4]).\nuser(3, 'Carla', 01-01-1997, [1]).\nuser(4, 'Diana', 30-01-1997, []).\nuser(5, 'Edgar', 15-03-1999, [1,2,3,4]).\n% video(VideoID, UserID, Title, Genre).\nvideo(10, 1, 'Prolog for Beginners', education).\nvideo(11, 1, 'Logic Puzzles Explained', education).\nvideo(12, 2, 'Daily Coding Vlog', vlog).\nvideo(13, 3, 'Functional vs Logic', tech).\nvideo(14, 3, 'Cooking with Recursion', cooking).\nvideo(15, 4, 'Travel in Portugal', travel).\nvideo(16, 5, 'Advanced Prolog Tricks', education).\n\nnum_followers(U, N) :- followers(U, [], L), length(L, N).\nfollowers(U, Seen, L) :- user(V, _, _, F), V \\= U, member(U, F), \\+ member(V, Seen), !, followers(U, [V|Seen], L).\nfollowers(_, L, L).",
     reasoning:
-      'Relaciona os factos pelos identificadores e verifica as condições pedidas.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+      'Sem `findall`/`setof`, usa um acumulador `Seen` para recolher cada seguidor distinto `V` (`\\+ member(V, Seen)`) e um corte para fixar cada avanço antes de contar o comprimento.',
+    explanation:
+      '/cadeiras/pfl/recursao-aritmetica-listas/#recursão-de-cauda-e-acumuladores',
   },
   {
     id: 'mt2-social-print-genre',
@@ -159,8 +163,9 @@ export const questions: PrologQuestion[] = [
     solution:
       "% user(UserID, Name, BirthDate, FollowingList).\nuser(1, 'Alice', 12-05-1999, [2,3]).\nuser(2, 'Bruno', 23-11-2000, [1,3,4]).\nuser(3, 'Carla', 01-01-1997, [1]).\nuser(4, 'Diana', 30-01-1997, []).\nuser(5, 'Edgar', 15-03-1999, [1,2,3,4]).\n% video(VideoID, UserID, Title, Genre).\nvideo(10, 1, 'Prolog for Beginners', education).\nvideo(11, 1, 'Logic Puzzles Explained', education).\nvideo(12, 2, 'Daily Coding Vlog', vlog).\nvideo(13, 3, 'Functional vs Logic', tech).\nvideo(14, 3, 'Cooking with Recursion', cooking).\nvideo(15, 4, 'Travel in Portugal', travel).\nvideo(16, 5, 'Advanced Prolog Tricks', education).\n\nprint_genre_videos(G) :- video(_, U, T, G), user(U, N, _, _), write(T), write(' by '), write(N), nl, fail.\nprint_genre_videos(_).",
     reasoning:
-      'Relaciona os factos pelos identificadores e verifica as condições pedidas.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+      'Usa um ciclo dirigido pela falha: imprime cada título e autor encontrados por retrocesso e força o passo seguinte com `fail`; a segunda cláusula termina sempre com sucesso.',
+    explanation:
+      '/cadeiras/pfl/solucoes-estruturas-prolog/#ciclos-dirigidos-pela-falha',
   },
   {
     id: 'mt2-social-can-see',
@@ -195,8 +200,9 @@ export const questions: PrologQuestion[] = [
     solution:
       "% user(UserID, Name, BirthDate, FollowingList).\nuser(1, 'Alice', 12-05-1999, [2,3]).\nuser(2, 'Bruno', 23-11-2000, [1,3,4]).\nuser(3, 'Carla', 01-01-1997, [1]).\nuser(4, 'Diana', 30-01-1997, []).\nuser(5, 'Edgar', 15-03-1999, [1,2,3,4]).\n% video(VideoID, UserID, Title, Genre).\nvideo(10, 1, 'Prolog for Beginners', education).\nvideo(11, 1, 'Logic Puzzles Explained', education).\nvideo(12, 2, 'Daily Coding Vlog', vlog).\nvideo(13, 3, 'Functional vs Logic', tech).\nvideo(14, 3, 'Cooking with Recursion', cooking).\nvideo(15, 4, 'Travel in Portugal', travel).\nvideo(16, 5, 'Advanced Prolog Tricks', education).\n\ncan_see_all_videos(U, Vs) :- user(U, _, _, F), visible_all(Vs, U, F).\nvisible_all([], _, _).\nvisible_all([V|Vs], U, F) :- video(V, Owner, _, _), (Owner = U ; member(Owner, F)), visible_all(Vs, U, F).",
     reasoning:
-      'Relaciona os factos pelos identificadores e verifica as condições pedidas.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+      'Obtém a lista de seguidos `F` de `U` e percorre recursivamente os vídeos pedidos, exigindo que cada identificador exista em `video/4` e pertença a `U` ou a alguém em `F`.',
+    explanation:
+      '/cadeiras/pfl/corte-negacao-io/#negar-e-quantificar-em-bases-de-factos',
   },
   {
     id: 'mt2-social-average-following',
@@ -229,10 +235,10 @@ export const questions: PrologQuestion[] = [
       ],
     },
     solution:
-      "% user(UserID, Name, BirthDate, FollowingList).\nuser(1, 'Alice', 12-05-1999, [2,3]).\nuser(2, 'Bruno', 23-11-2000, [1,3,4]).\nuser(3, 'Carla', 01-01-1997, [1]).\nuser(4, 'Diana', 30-01-1997, []).\nuser(5, 'Edgar', 15-03-1999, [1,2,3,4]).\n% video(VideoID, UserID, Title, Genre).\nvideo(10, 1, 'Prolog for Beginners', education).\nvideo(11, 1, 'Logic Puzzles Explained', education).\nvideo(12, 2, 'Daily Coding Vlog', vlog).\nvideo(13, 3, 'Functional vs Logic', tech).\nvideo(14, 3, 'Cooking with Recursion', cooking).\nvideo(15, 4, 'Travel in Portugal', travel).\nvideo(16, 5, 'Advanced Prolog Tricks', education).\n\navg_num_following_by_year(Y, Avg) :- findall(N, (user(_, _, _-_-Y, F), length(F, N)), Ns), length(Ns, Count), Count > 0, sum_list(Ns, Sum), Avg is float(Sum) / Count.",
+      "% user(UserID, Name, BirthDate, FollowingList).\nuser(1, 'Alice', 12-05-1999, [2,3]).\nuser(2, 'Bruno', 23-11-2000, [1,3,4]).\nuser(3, 'Carla', 01-01-1997, [1]).\nuser(4, 'Diana', 30-01-1997, []).\nuser(5, 'Edgar', 15-03-1999, [1,2,3,4]).\n% video(VideoID, UserID, Title, Genre).\nvideo(10, 1, 'Prolog for Beginners', education).\nvideo(11, 1, 'Logic Puzzles Explained', education).\nvideo(12, 2, 'Daily Coding Vlog', vlog).\nvideo(13, 3, 'Functional vs Logic', tech).\nvideo(14, 3, 'Cooking with Recursion', cooking).\nvideo(15, 4, 'Travel in Portugal', travel).\nvideo(16, 5, 'Advanced Prolog Tricks', education).\n\nsum_elems([], 0).\nsum_elems([X|Xs], S) :- sum_elems(Xs, S1), S is X + S1.\navg_num_following_by_year(Y, Avg) :- findall(N, (user(_, _, _-_-Y, F), length(F, N)), Ns), length(Ns, Count), Count > 0, sum_elems(Ns, Sum), Avg is float(Sum) / Count.",
     reasoning:
-      'Relaciona os factos pelos identificadores e verifica as condições pedidas.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+      'Recolhe com `findall/3` o número de seguidos de cada utilizador nascido no ano `Y`, garante `Count > 0` para falhar quando não existem resultados e calcula a média em vírgula flutuante.',
+    explanation: '/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha',
   },
   {
     id: 'mt2-social-birthdays',
@@ -262,8 +268,8 @@ export const questions: PrologQuestion[] = [
     solution:
       "% user(UserID, Name, BirthDate, FollowingList).\nuser(1, 'Alice', 12-05-1999, [2,3]).\nuser(2, 'Bruno', 23-11-2000, [1,3,4]).\nuser(3, 'Carla', 01-01-1997, [1]).\nuser(4, 'Diana', 30-01-1997, []).\nuser(5, 'Edgar', 15-03-1999, [1,2,3,4]).\n% video(VideoID, UserID, Title, Genre).\nvideo(10, 1, 'Prolog for Beginners', education).\nvideo(11, 1, 'Logic Puzzles Explained', education).\nvideo(12, 2, 'Daily Coding Vlog', vlog).\nvideo(13, 3, 'Functional vs Logic', tech).\nvideo(14, 3, 'Cooking with Recursion', cooking).\nvideo(15, 4, 'Travel in Portugal', travel).\nvideo(16, 5, 'Advanced Prolog Tricks', education).\n\nget_following_birthdays(U, M, IDs) :- user(U, _, _, F), findall(D-V, (member(V, F), user(V, _, D-M-_, _)), Pairs), keysort(Pairs, Sorted), birthday_ids(Sorted, IDs).\nbirthday_ids([], []).\nbirthday_ids([_-V|Rest], [V|IDs]) :- birthday_ids(Rest, IDs).",
     reasoning:
-      'Relaciona os factos pelos identificadores e verifica as condições pedidas.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+      'Recolhe pares `Dia-UserID` dos utilizadores seguidos com aniversário no mês `M`, ordena por dia com `keysort/2` (conservando empates) e extrai os identificadores.',
+    explanation: '/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha',
   },
   {
     id: 'mt2-social-group-videos',
@@ -293,8 +299,8 @@ export const questions: PrologQuestion[] = [
     solution:
       "% user(UserID, Name, BirthDate, FollowingList).\nuser(1, 'Alice', 12-05-1999, [2,3]).\nuser(2, 'Bruno', 23-11-2000, [1,3,4]).\nuser(3, 'Carla', 01-01-1997, [1]).\nuser(4, 'Diana', 30-01-1997, []).\nuser(5, 'Edgar', 15-03-1999, [1,2,3,4]).\n% video(VideoID, UserID, Title, Genre).\nvideo(10, 1, 'Prolog for Beginners', education).\nvideo(11, 1, 'Logic Puzzles Explained', education).\nvideo(12, 2, 'Daily Coding Vlog', vlog).\nvideo(13, 3, 'Functional vs Logic', tech).\nvideo(14, 3, 'Cooking with Recursion', cooking).\nvideo(15, 4, 'Travel in Portugal', travel).\nvideo(16, 5, 'Advanced Prolog Tricks', education).\n\ngroup_videos_by_genre(U, Pairs) :- findall(G, video(_, U, _, G), Gs), sort(Gs, Genres), genre_pairs(Genres, U, Pairs).\ngenre_pairs([], _, []).\ngenre_pairs([G|Gs], U, [G-IDs|Pairs]) :- findall(V, video(V, U, _, G), Vs), sort(Vs, IDs), genre_pairs(Gs, U, Pairs).",
     reasoning:
-      'Relaciona os factos pelos identificadores e verifica as condições pedidas.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+      'Obtém os géneros distintos publicados por `U` com `findall/3` e `sort/2` e constrói, para cada género, o par `G-IDs` com os vídeos correspondentes sem repetições.',
+    explanation: '/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha',
   },
   {
     id: 'mt2-social-date-cuts',
@@ -309,29 +315,32 @@ export const questions: PrologQuestion[] = [
           text: 'Só o corte da primeira regra.',
           correct: true,
           explanation:
-            'O primeiro corte elimina alternativas incompatíveis com anos diferentes. O segundo impede a terceira regra quando os meses são iguais, alterando as soluções.',
+            'Quando `Y1 < Y2`, os anos são distintos, pelo que as regras seguintes (que exigem o mesmo `Y`) nunca unificam; o 1.º corte é verde. Na 2.ª regra, `M1 =< M2` sobrepõe-se ao caso de meses iguais (`M`) da 3.ª regra: removê-lo altera as soluções (por exemplo, `1-5-2020` e `2-5-2020` passam a suceder duas vezes), logo o 2.º corte é vermelho.',
         },
         {
           text: 'Só o corte da segunda regra.',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            'É o contrário: o 1.º corte é verde porque `Y1 < Y2` exclui o caso de anos iguais, enquanto o 2.º é vermelho porque `M1 =< M2` se sobrepõe ao mês igual `M` da 3.ª regra.',
         },
         {
           text: 'Nenhum dos cortes.',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            'O 1.º corte é verde: se `Y1 < Y2`, nenhuma das duas regras seguintes (que impõem anos iguais `Y`) consegue unificar.',
         },
         {
           text: 'Ambos os cortes.',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            'O 2.º corte é vermelho porque `M1 =< M2` inclui `M1 =:= M2`, sobrepondo-se à 3.ª regra (`D1-M-Y` e `D2-M-Y`).',
         },
       ],
     },
     solution: '',
     reasoning:
-      'O primeiro corte elimina alternativas incompatíveis com anos diferentes. O segundo impede a terceira regra quando os meses são iguais, alterando as soluções.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+      'Quando `Y1 < Y2`, os anos são distintos e as regras seguintes (que exigem o mesmo `Y`) nunca podem unificar, pelo que o 1.º corte é verde. Na 2.ª regra, `M1 =< M2` sobrepõe-se ao caso `M1 =:= M2` (`M`) da 3.ª regra: sem esse corte, datas no mesmo mês com `D1 < D2` sucedem duas vezes (e a 2.ª regra já sucede indevidamente quando `M1 = M2` e `D1 >= D2`), logo o 2.º corte é vermelho.',
+    explanation: '/cadeiras/pfl/corte-negacao-io/#corte-verde-e-corte-vermelho',
   },
   {
     id: 'mt2-social-unification',
@@ -345,29 +354,32 @@ export const questions: PrologQuestion[] = [
           text: '`[b,a,a,b]`',
           correct: true,
           explanation:
-            'A segunda posição da primeira lista e a terceira da segunda são ambas `X`, logo têm de ser iguais.',
+            'A unificação impõe `Y = X` e `T = [X|_]`, exigindo que a 2.ª e a 3.ª posições sejam iguais (`a` e `a`).',
         },
         {
           text: 'Não existe instância comum.',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            'Os dois padrões unificam com `Y = X` e `T = [X|_]`, admitindo infinitas instâncias comuns.',
         },
         {
           text: '`[b,a,b,a]`',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            'A 2.ª posição (`a`) difere da 3.ª (`b`), violando a igualdade imposta pela variável partilhada `X`.',
         },
         {
           text: '`[b,a,b,c]`',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            'A 2.ª posição (`a`) e a 3.ª (`b`) são distintas, pelo que não é instância de `[b,X,X|_]`.',
         },
       ],
     },
     solution: '',
     reasoning:
       'A segunda posição da primeira lista e a terceira da segunda são ambas `X`, logo têm de ser iguais.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+    explanation: '/cadeiras/pfl/logica-unificacao-prolog/#unificação',
   },
   {
     id: 'mt2-social-tail-recursion',
@@ -381,30 +393,34 @@ export const questions: PrologQuestion[] = [
         {
           text: 'Só (2) e (3).',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            '(2) é falsa (cortes vermelhos também podam a procura) e (3) é falsa (`append([], [1,2,3], L)` resolve-se num passo na cláusula base).',
         },
         {
           text: 'Nenhuma das outras opções.',
           correct: true,
           explanation:
-            'Cortes vermelhos também podem reduzir a procura e a segunda chamada de `append/3` termina imediatamente. Nenhuma das combinações propostas é correta.',
+            'Apenas (1) é verdadeira: cortes vermelhos também podem reduzir a procura e `append([], [1,2,3], L)` termina imediatamente na cláusula base, ao contrário de `append([1,2,3], [], L)`.',
         },
         {
           text: 'Só (1) e (2).',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            '(2) é falsa: cortes vermelhos também eliminam pontos de escolha e reduzem objetivos executados.',
         },
         {
           text: 'Só (1) e (3).',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            '(3) é falsa: `append([], [1,2,3], L)` termina em O(1) na cláusula base, enquanto `append([1,2,3], [], L)` percorre a lista toda.',
         },
       ],
     },
     solution: '',
     reasoning:
-      'Cortes vermelhos também podem reduzir a procura e a segunda chamada de `append/3` termina imediatamente. Nenhuma das combinações propostas é correta.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+      'Apenas (1) é verdadeira: cortes vermelhos também podem reduzir a procura e a segunda chamada de `append/3` termina imediatamente na cláusula base.',
+    explanation:
+      '/cadeiras/pfl/recursao-aritmetica-listas/#recursão-de-cauda-e-acumuladores',
   },
   {
     id: 'mt2-social-select',
@@ -418,30 +434,34 @@ export const questions: PrologQuestion[] = [
         {
           text: '`select(X,Y,Z) :- append([X],Y,Z).`',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            'Acrescenta `X` à cabeça de `Y` para formar `Z`, em vez de retirar `X` de `Y`.',
         },
         {
           text: '`select(X,Y,Z) :- append([X|A],B,Y), append(A,B,Z).`',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            'Exige que `X` seja sempre o primeiro elemento de `Y`, falhando para posições interiores.',
         },
         {
           text: '`select(X,Y,Z) :- append(_,[X|Y],Z).`',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            'Procura `[X|Y]` como sufixo de `Z`, trocando os papéis da lista original e do resíduo.',
         },
         {
           text: '`select(X,Y,Z) :- append(A,[X|B],Y), append(A,B,Z).`',
           correct: true,
           explanation:
-            'A lista original é a concatenação de um prefixo com `X` e um sufixo; o resíduo junta o mesmo prefixo e sufixo.',
+            'A lista original `Y` é a concatenação de um prefixo `A`, do elemento `X` e de um sufixo `B`; o resíduo `Z` junta `A` e `B`.',
         },
       ],
     },
     solution: '',
     reasoning:
       'A lista original é a concatenação de um prefixo com `X` e um sufixo; o resíduo junta o mesmo prefixo e sufixo.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+    explanation:
+      '/cadeiras/pfl/recursao-aritmetica-listas/#predicados-fundamentais-e-append',
   },
   {
     id: 'mt2-social-follows-operator',
@@ -455,34 +475,39 @@ export const questions: PrologQuestion[] = [
         {
           text: '`:- op(600, xfx, follows).`',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            '`xfx` não é associativo, pelo que impede encadear vários `follows` sem parênteses.',
         },
         {
           text: '`:- op(600, xf, follows).`',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            '`xf` é pós-fixo (um operando), mas `follows` liga dois operandos.',
         },
         {
           text: '`:- op(600, xfy, follows).`',
           correct: true,
-          explanation: '`xfy` é infixo e permite associar a cadeia à direita.',
+          explanation:
+            '`xfy` é infixo e associa à direita, permitindo encadear a relação sem parênteses.',
         },
         {
           text: '`:- op(600, fx, follows).`',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            '`fx` é prefixo (um operando), mas `follows` aparece entre dois termos.',
         },
       ],
     },
     solution: '',
     reasoning: '`xfy` é infixo e permite associar a cadeia à direita.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+    explanation:
+      '/cadeiras/pfl/metaprogramacao-operadores-prolog/#operadores-precedência-e-associatividade',
   },
   {
     id: 'mt2-social-who-operator',
     title: 'Operador who',
     prompt:
-      'Para a cadeia `edgar follows bruno who follows alice who follows carla`, qual é a definição mais adequada de `who`?',
+      'Assumindo `:- op(600, xfy, follows).`, qual é a definição mais adequada de `who` para a cadeia `edgar follows bruno who follows alice who follows carla`?',
     definitions: '',
     answer: {
       kind: 'choice',
@@ -490,30 +515,34 @@ export const questions: PrologQuestion[] = [
         {
           text: '`:- op(560, fy, who).`',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            '`fy` é prefixo: em `bruno who follows`, surge um átomo seguido de operador prefixo sem operador infixo entre eles, provocando erro de sintaxe.',
         },
         {
           text: '`:- op(590, fx, who).`',
-          correct: true,
+          correct: false,
           explanation:
-            '`who` é prefixo; com prioridade 590 pode surgir como operando de `follows` com prioridade 600.',
+            '`fx` é prefixo, mas `who` aparece depois do nome (`bruno who`) e antes de `follows`; com `fx`, a cadeia gera erro de sintaxe.',
         },
         {
           text: '`:- op(580, xf, who).`',
-          correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          correct: true,
+          explanation:
+            '`xf` é pós-fixo não associativo com precedência inferior a 600: `bruno who` e `alice who` formam `who(bruno)` e `who(alice)` como operandos esquerdos de `follows`, dando `follows(edgar, follows(who(bruno), follows(who(alice), carla)))` e impedindo repetições como `bruno who who`.',
         },
         {
           text: '`:- op(570, yf, who).`',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            'Embora `yf` seja pós-fixo com precedência inferior a 600, permite encadear `who` repetidamente (`bruno who who`), ao passo que `xf` impede essa repetição.',
         },
       ],
     },
     solution: '',
     reasoning:
-      '`who` é prefixo; com prioridade 590 pode surgir como operando de `follows` com prioridade 600.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+      'Como `who` aparece após cada nome e antes de `follows` (`op(600, xfy, follows)`), tem de ser pós-fixo com precedência inferior a 600 e não associativo (`xf`), produzindo `follows(edgar, follows(who(bruno), follows(who(alice), carla)))` e rejeitando `bruno who who`.',
+    explanation:
+      '/cadeiras/pfl/metaprogramacao-operadores-prolog/#operadores-precedência-e-associatividade',
   },
   {
     id: 'mt2-social-univ',
@@ -526,29 +555,33 @@ export const questions: PrologQuestion[] = [
         {
           text: 'Verificar o nome do functor de um termo.',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            'Com `T =.. [F|_]`, o primeiro elemento da lista obtida é o nome do functor.',
         },
         {
           text: 'Concatenar duas listas em tempo O(1).',
           correct: true,
           explanation:
-            '`=../2` relaciona um termo com a lista do functor e argumentos; não fornece concatenação em tempo constante.',
+            '`=../2` relaciona um termo com a lista do functor e argumentos; não fornece concatenação de listas em tempo constante (isso exige listas-diferença).',
         },
         {
           text: 'Verificar a aridade de um termo.',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            'Com `T =.. [_|Args], length(Args, N)`, o comprimento da cauda dá a aridade.',
         },
         {
           text: 'Construir termos para executar em tempo de execução.',
           correct: false,
-          explanation: 'Esta opção não satisfaz a condição indicada.',
+          explanation:
+            '`Goal =.. [Pred|Args]` seguido de `call(Goal)` é um uso clássico de `=../2`.',
         },
       ],
     },
     solution: '',
     reasoning:
       '`=../2` relaciona um termo com a lista do functor e argumentos; não fornece concatenação em tempo constante.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+    explanation:
+      '/cadeiras/pfl/metaprogramacao-operadores-prolog/#inspeção-de-termos-e-ordem-superior',
   },
 ];

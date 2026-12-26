@@ -1,55 +1,47 @@
-import gramaticaAnbn from '../../pfl/examples/gramatica-anbn.pl?raw';
-import CodeSnippet from '../../../components/CodeSnippet.astro';
-import juntarListasDiferenca from '../../pfl/examples/listas-diferenca.pl?raw';
-
 import Dot from '../../../components/Dot.astro';
-import listasDiferenca from '../../pfl/listas-diferenca.dot?raw';
+import arvoreBinaria from '../../pfl/arvore-binaria.dot?raw';
 
-## Recolha de soluções
+## Recolha de soluções e quantificador existencial
 
-| Predicado        | Repetições e ordem                     | Variáveis livres em `G` | Sem soluções     |
-| ---------------- | -------------------------------------- | ----------------------- | ---------------- |
-| `findall(T,G,L)` | Conserva a enumeração e repetições.    | Não agrupam.            | Sucede com `[]`. |
-| `bagof(T,G,L)`   | Conserva repetições em cada grupo.     | Criam grupos.           | Falha.           |
-| `setof(T,G,L)`   | Ordena por termos e elimina repetidos. | Criam grupos.           | Falha.           |
+| Predicado        | Repetições e ordem                      | Variáveis livres em `G` | Sem soluções     |
+| ---------------- | --------------------------------------- | ----------------------- | ---------------- |
+| `findall(T,G,L)` | Conserva ordem das provas e repetições. | Não agrupam.            | Sucede com `[]`. |
+| `bagof(T,G,L)`   | Conserva repetições em cada grupo.      | Criam grupos.           | Falha.           |
+| `setof(T,G,L)`   | Ordena por termos e elimina duplicados. | Criam grupos.           | Falha.           |
 
-- `T` é o template recolhido por prova de `G`. Variáveis de `G` ausentes de `T` criam grupos em `bagof`/`setof`, salvo quantificação existencial com `^`.
-- Com `inscrito(ana,pfl). inscrito(ana,lbaw). inscrito(bruno,pfl).`:
-  - `bagof(C,inscrito(A,C),L)` dá `A=ana,L=[pfl,lbaw]` e depois `A=bruno,L=[pfl]`: pedir mais respostas percorre grupos.
-  - `bagof(C,A^inscrito(A,C),L)` dá `[pfl,lbaw,pfl]`, sem agrupar por pessoa.
-  - `setof(C,A^inscrito(A,C),L)` dá `[lbaw,pfl]`.
-- A recolha completa exige que a enumeração termine. `findall` não fornece um prefixo de uma procura infinita; as ligações interiores não se tornam respostas exteriores.
+- Variáveis em `G` ausentes do template `T` agrupam respostas em `bagof/3` e `setof/3`; prefixa `Var^Goal` (ou `V1^V2^Goal`) para as quantificar existencialmente.
+- O objetivo `G` tem de **gerar** soluções (por exemplo `between/3`, não apenas `X > 0`) e **terminar**; objetivos compostos precisam de parênteses.
+- `keysort/2` ordena pares `Chave-Valor` pela chave, mantém duplicados e preserva a ordem de empates; `sort/2` compara o termo inteiro e remove duplicados.
+- `\+ \+ (H = Term)` testa unificabilidade sem instanciar variáveis (`unifiable/3`).
 
-## Diferenças de listas
+[Recolha e quantificação existencial](/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha).
 
-`[a,b|T]` é uma lista aberta: `T` ainda não tem valor e preenchê-la acrescenta a continuação sem copiar o prefixo. Uma diferença de listas é o par entre a lista completa e a cauda por preencher, como `[a,b|T]-T`.
+## Árvores binárias
 
-<CodeSnippet language="prolog" code={juntarListasDiferenca} />
+Representação: `null` para árvore vazia e `node(Valor, Esq, Dir)` para cada nó.
 
 <Dot
-  source={listasDiferenca}
-  alt="Duas diferenças de listas, [a,b|T]-T e [c|U]-U, têm caudas abertas T e U. A ligação T=[c|U] dá [a,b,c|U]-U sem copiar o prefixo. U=[] fecha a cauda e dá [a,b,c]-[]."
+  source={arvoreBinaria}
+  alt="Árvore binária de pesquisa com raiz 3, filho esquerdo 1 e filho direito 7; o nó 7 tem filho esquerdo 5 e filho direito 9."
 />
 
-Para juntar, unifica `T` com `[c|U]` e obtém `[a,b,c|U]-U`; para fechar, unifica `U=[]`. Exige caudas abertas frescas: reutilizar uma cauda com a própria estrutura pode criar um ciclo. A ligação não percorre o prefixo; construir, converter ou copiar as listas tem outros custos.
+- `tree_member/2`: procura nos dois ramos em árvores genéricas; em BST usa `Val < V` e `Val > V`.
+- `tree_list/2`: travessia em ordem com `append(Left, [Val|Right], List)`; para a figura devolve `[1, 3, 5, 7, 9]`.
+- `tree_is_ordered/1`: `tree_list(T, L), sort(L, L)` exige ordem estrita sem duplicados.
+- `tree_insert/3`: devolve uma nova árvore sem alterar a original.
+- `tree_height/2`: `0` para `null`, `1 + max(HL, HR)` para um nó.
+- `tree_is_balanced/1`: exige ambas as subárvores equilibradas **e** `abs(HL - HR) =< 1`.
 
-## Gramáticas e tradução DCG
+[Operações sobre árvores binárias](/cadeiras/pfl/solucoes-estruturas-prolog/#árvores-binárias).
 
-```prolog
-s --> [a], s, [b].
-s --> [].
-```
+## Base dinâmica, memoização e ciclos por falha
 
-- Uma DCG descreve uma sequência de tokens; a tradução acrescenta a entrada e o resto como argumentos, como nas diferenças de listas.
-- `phrase(s,[a,a,b,b])` sucede; `phrase(s,[a,b,a,b])` falha. `phrase/2` exige consumo completo; `phrase/3` permite observar o resto.
-- Recursão à esquerda antes de consumir um token pode entrar num ciclo. A ordem das alternativas e o modo de chamada afetam a procura.
+- Declara predicados alteráveis com `:- dynamic nome/aridade.` (alterar predicado estático dá _permission error_).
+- `asserta/1` insere no início; `assertz/1` no fim. Regras exigem parênteses extra: `asserta((H :- B))`.
+- `retract/1` remove a primeira cláusula compatível; `retractall(Head)` remove todas mantendo o predicado (chamadas seguintes dão `false`); `abolish(Nome/Ar)` apaga a definição (chamadas seguintes dão _existence error_).
+- `clause(+Head, ?Body)` lê cláusulas dinâmicas (`Body = true` para factos); `listing/1` imprime as cláusulas atuais.
+- **Regras de execução:** alterações à base **não são desfeitas no retrocesso** e só entram em vigor em **novas chamadas** (visão lógica de atualização).
+- **Memoização:** guarda cada resultado com `asserta((fib(N, F) :- !))`. `asserta/1` coloca a cache antes da regra recursiva (`assertz/1` recalcularia tudo) e `!` evita recomputar no retrocesso. Em `hanoi/5`, chamar com pinos livres guarda uma cláusula reutilizável para qualquer permutação de pinos.
+- **Ciclo dirigido pela falha:** `gerador(X), efeito(X), fail.` mais uma cláusula vazia final para terminar com sucesso. Liberta memória a cada iteração e serve apenas para efeitos laterais sobre geradores finitos.
 
-## Predicados meta e operadores
-
-- `call(P,X)` aplica o objetivo `P` a um argumento adicional. `maplist(P,Lista)` pede que o predicado se prove para todos os elementos; não devolve uma lista transformada. A forma com duas listas relaciona elementos correspondentes.
-- `op(Prioridade,Tipo,Nome)` muda a leitura da sintaxe, não cria operações. Número menor liga mais forte; `x` exige prioridade menor, `y` permite menor ou igual. `xfy` associa à direita, `yfx` à esquerda: confirma com `write_canonical/1`.
-- O univ `=../2` relaciona um termo com `[Nome|Argumentos]`; `call(Termo)` tenta provar o objetivo construído. Construir e executar são operações distintas.
-- Para mostrar todas as tarefas com impressão por retrocesso, enumera, imprime e usa `fail` para pedir a seguinte, com uma segunda cláusula para sucesso final. Pressupõe enumeração finita; os efeitos de I/O não são anulados pelo retrocesso.
-- Para ordenar, recolhe pares `Chave-Valor`: `keysort/2` ordena pela chave e conserva repetidos e a ordem dos empates; `sort/2` também compara o valor e elimina duplicados.
-
-[Recolha, DCG e termos](/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha).
+[Base dinâmica, memoização e ciclos](/cadeiras/pfl/solucoes-estruturas-prolog/#base-de-conhecimento-dinâmica).

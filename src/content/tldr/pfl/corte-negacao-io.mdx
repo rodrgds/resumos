@@ -1,0 +1,38 @@
+import Dot from '../../../components/Dot.astro';
+import corteArvore from '../../pfl/corte-arvore.dot?raw';
+
+## Corte (`!`): âmbito e cor
+
+- `!` sucede sempre e **poda**: (1) alternativas dos objetivos à sua esquerda na mesma cláusula e (2) cláusulas abaixo no mesmo predicado. **Não poda** objetivos à sua direita.
+- Quando o retrocesso atinge `!`, o objetivo pai falha imediatamente.
+
+<Dot
+  source={corteArvore}
+  alt="O corte poda outras soluções de a(X), b(X) à esquerda e a cláusula e(X) abaixo, mas c(X), d(X) à direita continuam a retroceder."
+/>
+
+- **Corte verde:** removê-lo não muda as respostas lógicas (apenas elimina trabalho inútil, como em `classify/2` com guardas exclusivas).
+- **Corte vermelho:** removê-lo altera as respostas.
+- **Regra de `max/3`:** unifica a saída **depois** do corte e mantém a guarda na 2.ª cláusula para ser correto com saídas instanciadas (`max(3, 1, 1)` falha) e manter o corte verde:
+
+```prolog
+max(X, Y, Z) :- X >= Y, !, Z = X.
+max(X, Y, Y) :- X < Y.
+```
+
+## Negação por falha e quantificadores
+
+- **Definição:** `not(X) :- X, !, fail.` e `not(_).` (corte vermelho; ordem fixa). Em ISO Prolog portável, usa **`\+ X`**.
+- `\+ G` sucede se `G` **falhar finitamente** na base atual; não prova falsidade lógica e diverge se `G` divergir.
+- **Condição essencial:** argumentos dentro de `\+` devem estar **ground**; gera primeiro os candidatos (`male(X), \+ parent(X, _)`).
+- Coloca a relação existencial **dentro** de `\+` (`sem_irmaos(P) :- crianca(P), \+ (progenitor(M, P), progenitor(M, O), O \= P).`). Numa dupla negação sobre uma lista, garante que registos inexistentes não desaparecem antes do teste. [Exemplos de quantificadores](/cadeiras/pfl/corte-negacao-io/#negar-e-quantificar-em-bases-de-factos).
+
+## Entrada/saída, `repeat`, `between` e `random`
+
+- Efeitos de **I/O não são desfeitos no retrocesso** (mas ligações de variáveis são).
+- Termos: `write/1`, `nl/0`, `read/1` (terminado por `.`).
+- Caracteres/códigos/bytes: `get_char/1`, `get_code/1`, `put_char/1`, `put_code/1`, `char_code/2`, `peek_char/1`, `peek_code/1` (não consome), `format/2`.
+- **`skip_line/0`** (built-in SICStus) descarta o resto da linha; em SWI usa `skip(10)` ou leitura até código `10`. Ficheiros: `see/1`+`seen/0` e `tell/1`+`told/0`.
+- `repeat/0` volta a suceder em retrocesso; fecha sempre o ciclo com `!`.
+- `between(+Low, +High, ?X)` gera ou testa inteiros (`High` pode ser `inf`; `library(between)` em SICStus, built-in em SWI).
+- `library(random)`: `maybe/0,1`, `random(L, U, X)` ($L \le X < U$), `random_member/2`, `random_select/3`, `random_permutation/2`. [Referência completa de I/O](/cadeiras/pfl/corte-negacao-io/#entrada-e-saída).

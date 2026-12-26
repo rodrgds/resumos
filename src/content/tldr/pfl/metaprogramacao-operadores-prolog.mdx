@@ -1,0 +1,61 @@
+import CodeSnippet from '../../../components/CodeSnippet.astro';
+import Dot from '../../../components/Dot.astro';
+import gramaticaAnbn from '../../pfl/examples/gramatica-anbn.pl?raw';
+import juntarListasDiferenca from '../../pfl/examples/listas-diferenca.pl?raw';
+import listasDiferenca from '../../pfl/listas-diferenca.dot?raw';
+import operadoresArvore from '../../pfl/operadores-arvore.dot?raw';
+
+## Testes de tipo e metaprogramação
+
+- **Tipos:** `integer`, `float`, `number` (`integer` ou `float`), `atom`, `atomic` (`atom` ou `number`), `compound` (aridade $\ge 1$).
+- **Instanciação:** `var` (livre), `nonvar` (instanciado), `ground` (`nonvar` sem variáveis livres em nenhum subtermo). Servem para falhar graciosamente (`number(X)`) e escolher a direção de procura (`nonvar(Y)`).
+- **`functor(?T, ?Nome, ?Ar)`:** extrai funtor/aridade ou cria termo com variáveis frescas.
+- **`arg(+I, +T, ?Arg)`:** devolve o argumento na posição `I` (começa em `1`).
+- **Univ `=../2`:** relaciona `Termo` com `[Nome | Args]`. Constrói o termo **sem o executar**.
+- **`call/1` e `call(G, A1, ..., An)`:** executam um objetivo (acrescentando argumentos). Permitem escrever `map/2`, `filter/3` (com `!` após `call(P, H)`), `fold/4` e `separate/4`.
+
+[Testes de tipo e ordem superior](/cadeiras/pfl/metaprogramacao-operadores-prolog/#testes-de-tipo-e-instanciação).
+
+## Operadores `op/3`
+
+`:- op(+Prec, +Tipo, +Nome).` altera apenas a leitura e escrita sintática, antes dos termos que a usam.
+
+- **Precedência (`1..1200`):** número **menor** liga mais fortemente (`*` é `400`, `+` é `500`; parênteses valem `0`).
+- **Associatividade:** `f` marca o operador; `x` exige precedência estritamente menor; `y` aceita menor ou igual. `xfx` não encadeia, `yfx` associa à esquerda, `xfy` à direita; prefixos `fx`/`fy`, pós-fixos `xf`/`yf`.
+- Usa `write_canonical/1` para conferir a árvore real; um operador só é executável se existirem cláusulas definidas para o seu funtor.
+
+<Dot
+  source={operadoresArvore}
+  alt="Árvores sintáticas de 5+3*2, 60/10/2 (yfx à esquerda) e 2^2^3 (xfy à direita)."
+/>
+
+[Precedência, associatividade e tabela de operadores](/cadeiras/pfl/metaprogramacao-operadores-prolog/#operadores-precedência-e-associatividade).
+
+## Modelos computacionais e DCGs
+
+- DFA (`delta/3`), PDA (com pilha), CFG (cláusulas sobre listas) e MT (fita dividida em esquerda/direita) escrevem-se diretamente em Prolog.
+- **DCGs (`-->`):** traduzem cada regra para dois argumentos escondidos (entrada e resto), invocando-se com `phrase/2` (consumo total) ou `phrase/3` (com resto). Recursão à esquerda antes de consumir tokens pode ciclar.
+
+<CodeSnippet language="prolog" code={gramaticaAnbn} />
+
+- Objetivos Prolog entre `{ ... }` correm durante a análise sem consumir tokens. Em SWI-Prolog 7+, para usar strings `"..."` como listas de códigos ASCII (como em SICStus), declara `:- set_prolog_flag(double_quotes, codes).`.
+
+[Modelos computacionais e DCGs](/cadeiras/pfl/metaprogramacao-operadores-prolog/#modelos-computacionais-e-dcgs).
+
+## Listas-diferença, ciclos `do` e bibliotecas
+
+- **Estruturas incompletas:** listas abertas `[x-1|_R]` e árvores com folhas livres permitem pesquisar e inserir por unificação direta (`lookup/3`).
+- **Listas-diferença (`List-End` ou `List\End` em SICStus):** concatenam em $O(1)$ unificando caudas abertas frescas e fecham com `U = []`.
+
+<CodeSnippet language="prolog" code={juntarListasDiferenca} />
+
+<Dot
+  source={listasDiferenca}
+  alt="Ligação de [a,b|T]-T com [c|U]-U por T=[c|U], fechando com U=[]."
+/>
+
+- **Ciclos `do` (apenas SICStus):** `foreach`, `for`, `count`, `fromto` correm sincronizados; `param(X)` partilha variáveis em ciclos aninhados.
+- **`statistics/2`:** mede `runtime` e `total_runtime`; **`library(aggregate)`** faz `count`/`sum`/`min`/`max` com `^`.
+- **`library(clpfd)`:** (1) domínios (`domain(L, 1, 9)` em SICStus / `L ins 1..9` em SWI), (2) restrições que propagam logo (`#=`, `all_distinct/1`, `cumulative/2`), (3) procura com `labeling/2` (`minimize(End)` em SICStus / `min(End)` em SWI).
+
+[Ciclos do, estatísticas e bibliotecas](/cadeiras/pfl/metaprogramacao-operadores-prolog/#açúcar-sintático-estatísticas-e-bibliotecas).

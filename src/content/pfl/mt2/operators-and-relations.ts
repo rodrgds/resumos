@@ -1,5 +1,4 @@
 import type { PrologQuestion } from './questions';
-const link = '/cadeiras/pfl/logica-unificacao-prolog/#factos-regras-e-queries';
 function choice(
   id: string,
   title: string,
@@ -7,6 +6,7 @@ function choice(
   options: string[],
   correct: number,
   reasoning: string,
+  explanation: string,
   definitions?: string,
 ): PrologQuestion {
   return {
@@ -27,7 +27,7 @@ function choice(
     },
     solution: options[correct],
     reasoning,
-    explanation: link,
+    explanation,
   };
 }
 const family = `male(frank). male(jay). male(javier). male(merle). male(phil). male(mitchell). male(cameron). male(joe). male(manny). male(bo). male(dylan). male(luke). male(rexford). male(calhoun). male(george).
@@ -46,6 +46,7 @@ function code(
   given: string,
   solution: string,
   reasoning: string,
+  explanation: string,
   tests: Test[],
 ): PrologQuestion {
   return {
@@ -60,7 +61,7 @@ function code(
     },
     solution: `${given}\n\n${solution}`,
     reasoning,
-    explanation: link,
+    explanation,
   };
 }
 export const questions: PrologQuestion[] = [
@@ -76,6 +77,7 @@ export const questions: PrologQuestion[] = [
     ],
     2,
     'O corpo implica a cabeça, mas a regra não afirma a implicação inversa.',
+    '/cadeiras/pfl/logica-unificacao-prolog/#factos-regras-e-queries',
   ),
   choice(
     'unify-fact',
@@ -89,6 +91,7 @@ export const questions: PrologQuestion[] = [
     ],
     2,
     'A unificação com o facto liga X a pizza.',
+    '/cadeiras/pfl/logica-unificacao-prolog/#unificação',
   ),
   choice(
     'cut',
@@ -102,6 +105,7 @@ export const questions: PrologQuestion[] = [
     ],
     3,
     'O corte descarta os pontos de escolha anteriores da chamada atual.',
+    '/cadeiras/pfl/corte-negacao-io/#como-o-corte-poda-a-procura',
   ),
   choice(
     'term',
@@ -115,6 +119,7 @@ export const questions: PrologQuestion[] = [
     ],
     0,
     'Os funtores exteriores coincidem e o primeiro argumento impõe X = g(Y).',
+    '/cadeiras/pfl/logica-unificacao-prolog/#unificação',
   ),
   choice(
     'sld',
@@ -128,6 +133,7 @@ export const questions: PrologQuestion[] = [
     ],
     1,
     'Sem cláusula aplicável a esse objetivo, esse ramo falha.',
+    '/cadeiras/pfl/logica-unificacao-prolog/#árvore-sld-com-falha-e-alternativa',
   ),
   choice(
     'collect',
@@ -141,6 +147,7 @@ export const questions: PrologQuestion[] = [
     ],
     2,
     '`findall` devolve uma lista vazia quando não há soluções; `setof` falha.',
+    '/cadeiras/pfl/solucoes-estruturas-prolog/#escolher-a-recolha',
   ),
   choice(
     'io',
@@ -154,6 +161,7 @@ export const questions: PrologQuestion[] = [
     ],
     1,
     'O ponto termina o termo lido; a apresentação deve indicar o formato.',
+    '/cadeiras/pfl/corte-negacao-io/#entrada-e-saída',
   ),
   choice(
     'cut-query',
@@ -167,6 +175,7 @@ export const questions: PrologQuestion[] = [
     ],
     1,
     'Depois do primeiro sucesso de q, o corte elimina as suas alternativas.',
+    '/cadeiras/pfl/corte-negacao-io/#como-o-corte-poda-a-procura',
   ),
   code(
     'parents',
@@ -175,6 +184,7 @@ export const questions: PrologQuestion[] = [
     family,
     String.raw`parents(A,B,C) :- parent(A,C), parent(B,C), A \= B.`,
     'Procura dois factos para a mesma pessoa e exige progenitores distintos.',
+    '/cadeiras/pfl/logica-unificacao-prolog/#factos-regras-e-queries',
     [
       {
         name: 'Duas ordens',
@@ -195,6 +205,7 @@ export const questions: PrologQuestion[] = [
     family,
     String.raw`single_child(P) :- setof(C,A^parent(A,C),Children), member(P,Children), \+ (parent(A,P),parent(A,S),S \= P).`,
     'Gera cada filho uma vez e nega a existência de outra pessoa com um progenitor em comum.',
+    '/cadeiras/pfl/corte-negacao-io/#negar-e-quantificar-em-bases-de-factos',
     [
       {
         name: 'Todos',
@@ -220,11 +231,17 @@ export const questions: PrologQuestion[] = [
     family,
     `ancestor(P,A) :- parent(A,P).\nancestor(P,A) :- parent(B,P), ancestor(B,A).\nancestors(P,L) :- findall(A,ancestor(P,A),L).`,
     'A relação recursiva encontra progenitores e os respetivos antepassados; findall recolhe os percursos.',
+    '/cadeiras/pfl/recursao-aritmetica-listas/#recursão-e-guardas',
     [
       {
         name: 'Diretos',
         code: 'main :- ancestors(cameron,L),write_canonical(L),nl.',
         output: '[barb,merle]',
+      },
+      {
+        name: 'Várias gerações',
+        code: 'main :- ancestors(haley,L),sort(L,S),write_canonical(S),nl.',
+        output: '[claire,dede,frank,grace,jay,phil]',
       },
       {
         name: 'Sem antepassados',
@@ -240,6 +257,7 @@ export const questions: PrologQuestion[] = [
     score,
     scoreHelpers,
     'Conta posições iguais e remove cada dígito encontrado da chave antes de procurar o seguinte.',
+    '/cadeiras/pfl/recursao-aritmetica-listas/#recursão-e-guardas',
     [
       {
         name: 'Invertido',
@@ -265,6 +283,7 @@ export const questions: PrologQuestion[] = [
     `${score}\n${scoreHelpers}`,
     `solve(Scores,Key) :- length(Key,4), maplist(digit,Key), consistent(Scores,Key).\ndigit(X) :- between(1,9,X).\nconsistent([],_).\nconsistent([score(G,C,E)|Ss],K) :- score(G,K,C,E), consistent(Ss,K).`,
     'Gera os quatro dígitos e verifica cada resultado com score.',
+    '/cadeiras/pfl/procura-grafos-jogos/#resolver-puzzles-como-procura',
     [
       {
         name: 'Exemplo',

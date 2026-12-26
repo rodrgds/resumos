@@ -1,0 +1,45 @@
+import Dot from '../../../components/Dot.astro';
+import listaCons from '../../pfl/lista-cons.dot?raw';
+
+## Recursão, guardas e acumuladores
+
+- Um predicado recursivo combina **cláusula(s) base** e **cláusula(s) recursiva(s)** sobre uma instância menor.
+- Em recursão numérica (`sum_n(N, S)`), a guarda **`N > 0`** impede que o retrocesso após `N = 0` desça infinitamente por `-1, -2, ...`.
+- **Recursão de cauda:** transfere o cálculo para antes da chamada recursiva usando um **acumulador** (`sum_n(N, Sum) :- sum_n(N, Sum, 0).`). A chamada recursiva fica como último subobjetivo, sem contas pendentes na subida.
+
+## Aritmética, comparações e Peano
+
+| Operador                              | Papel                                                                       | Exemplo                                                 |
+| ------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `=`                                   | Unifica termos sem avaliar                                                  | `A = 4 + 2` dá `+(4, 2)`                                |
+| `is`                                  | Avalia lado direito (tem de ser _ground_) e unifica com esquerdo            | `B is 4 + 2` dá `6`; `C is 4 + B` com `B` livre dá erro |
+| `=:=`, `=\=`, `<`, `=<`, `>`, `>=`    | Compara valores numéricos avaliados (menor ou igual é **`=<`**, nunca `<=`) | `2 + 1 =:= 3` e `5 =:= 5.0` sucedem                     |
+| `==`, `\==`, `@<`, `@=<`, `@>`, `@>=` | Compara estrutura literal de termos sem avaliar                             | `2 + 1 == 3` e `5 == 5.0` falham                        |
+
+Divisão inteira e resto com negativos:
+
+| Expressão             | `5` e `2` | `-5` e `2`  | Regra                            |
+| --------------------- | :-------: | :---------: | -------------------------------- |
+| `X // Y` / `X rem Y`  | `2` / `1` | `-2` / `-1` | Trunca em direção a `0`          |
+| `X div Y` / `X mod Y` | `2` / `1` | `-3` / `1`  | Arredonda para baixo ($-\infty$) |
+
+- **Naturais de Peano:** `0` e `s(X)` tornam `plus_peano/3` reversível (soma, subtração e decomposição de pares), ao contrário de `is/2`. [Exemplos de Peano](/cadeiras/pfl/recursao-aritmetica-listas/#números-naturais-de-peano).
+
+## Listas e representação interna
+
+- `[H|T]` separa cabeça `H` da cauda `T` (sempre lista); `[A, B|T]` destaca vários elementos; `[H|T] = []` falha.
+- Internamente, `[1, 2, 3]` é `.(1, .(2, .(3, [])))` em SICStus/ISO (`'[|]'/2` em SWI 7+). Em SICStus, `"Hello"` é a lista de códigos ASCII; em SWI 7+, exige `:- set_prolog_flag(double_quotes, codes).` para funcionar como lista de códigos.
+
+<Dot
+  source={listaCons}
+  alt="Estrutura interna da lista [1, 2, 3] como pares aninhados de cabeça e cauda até []."
+/>
+
+## Predicados base, `library(lists)` e eficiência
+
+- `length(?L, ?N)` mede ou gera esqueletos de variáveis.
+- `member/2` devolve uma solução por ocorrência; `memberchk/2` é determinístico (`X \= Y` na cláusula recursiva).
+- `append(?L1, ?L2, ?L3)` concatena, extrai prefixos/sufixos e gera todas as $n + 1$ divisões de uma lista de comprimento $n$.
+- `sort/2` ordena e remove duplicados; `keysort/2` ordena pares `Chave-Valor` de forma **estável**, mantendo duplicados.
+- `reverse` com `append/3` tem custo **$O(n^2)$**; com acumulador (`inverter_acc([X|Xs], Acc, Rev) :- inverter_acc(Xs, [X|Acc], Rev).`) passa a **$O(n)$**.
+- Em SICStus, importa com `:- use_module(library(lists)).` (`nth0/3,4`, `nth1/3,4`, `select/4`, `delete/3,4`, `last/3`, `sublist/5`, `transpose/2`, `remove_dups/2`, `sumlist/2`, `maplist/2..4`, `scanlist/4`, `include/3`, `exclude/3`, `group/4`). [Tabela SICStus vs. SWI](/cadeiras/pfl/recursao-aritmetica-listas/#biblioteca-lists-e-eficiência).

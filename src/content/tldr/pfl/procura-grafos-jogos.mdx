@@ -1,0 +1,41 @@
+import Dot from '../../../components/Dot.astro';
+import grafoProcura from '../../pfl/dfs-bfs.dot?raw';
+
+## DFS e BFS em grafos
+
+<Dot
+  source={grafoProcura}
+  alt="a liga a b e c; b liga a d; d liga a e e regressa a a; c liga diretamente a e. DFS encontra o caminho de três arestas e BFS o de duas."
+/>
+
+- **Grafos como factos:** arestas dirigidas como `ligado(X, Y)` ou `flight(Origem, Destino, ...)`.
+- **DFS sem ciclos:** mantém o acumulador `V` dos nós visitados **no caminho atual** e exige `\+ memberchk(Y, V)`. Protege contra ciclos no ramo sem proibir o nó em caminhos alternativos.
+- **BFS com fila de caminhos:** inicia em `[[S]]`, retira `[Atual|Resto]` da frente, recolhe extensões `[Y, Atual|Resto]` com `findall/3` e coloca-as no fim com `append/3`.
+- **Porquê guardar caminhos na fila:** guardar apenas nós isolados num acumulador devolve a ordem de expansão dos vértices, não o caminho mínimo real. Com caminhos invertidos, `reverse/2` recupera o caminho exato ao retirar `[Destino|Resto]` da frente da fila.
+- **Otimalidade e custo:** BFS garante menor custo apenas quando todas as arestas têm igual peso e cada expansão termina; com pesos diferentes falha e a fila pode crescer exponencialmente em memória.
+
+[DFS e fila BFS passo a passo](/cadeiras/pfl/procura-grafos-jogos/#procura-em-largura-e-fila).
+
+## Ciclos, componentes e pontes
+
+- **Ciclo desde `Origem`:** dá o primeiro passo `Origem -> Prox` e procura um caminho simples `Prox -> Origem` com comprimento total $\le \text{Max}$.
+- **Subgrafo fortemente ligado:** todos os pares distintos `U, V` do conjunto têm caminho dirigido entre si (`\+ (member(U, S), member(V, S), U \= V, \+ caminho(U, V, [U], _))`). As componentes fortemente ligadas (SCC) são subconjuntos fortemente ligados maximais.
+- **Ponte dirigida:** aresta `U -> V` que não pertence a nenhum ciclo, ou seja, `\+ caminho(V, U, [V], _)`.
+
+[Ciclos, componentes e pontes](/cadeiras/pfl/procura-grafos-jogos/#ciclos-componentes-e-pontes).
+
+## Puzzles e aprofundamento iterativo
+
+- Modela puzzles como grafo implícito: `initial/1`, `final/1` e `move/2` (ou `transition(Acao, Antigo, Novo)` para devolver nomes de ações).
+- `puzzle(Regras)` sem limite faz DFS e pode devolver uma solução longa (8 ações nos jarros 5L/3L).
+- **Aprofundamento iterativo:** `length(Regras, N), puzzle(Regras)` tenta listas de tamanho `0, 1, 2, …`, limitando a profundidade da DFS a `N`. A primeira resposta tem obrigatoriamente o menor número de ações (`6` nos jarros), sem a memória exponencial da BFS.
+
+[Puzzles e jarros de água](/cadeiras/pfl/procura-grafos-jogos/#resolver-puzzles-como-procura).
+
+## Ciclo genérico de jogo
+
+- `play_game` inicializa `Estado-Jogador`, mostra o tabuleiro e chama `game_cycle/1`.
+- `game_cycle/1` testa `game_over(Estado, Vencedor), !` na primeira cláusula; na segunda, executa `choose_move/3`, `move/3`, `next_player/2`, `display_game/1`, `!` e repete recursivamente em cauda.
+- `valid_moves/2` recolhe jogadas com `findall/3`. O nível 1 usa `random_select/3`; o nível 2 guloso usa `setof(Valor-Jog, NovoEstado^(...), [_-Jogada|_])`, onde `NovoEstado^` é obrigatório para ordenar todas as jogadas numa só lista.
+
+[Ciclo genérico de jogo](/cadeiras/pfl/procura-grafos-jogos/#ciclo-genérico-de-jogo).

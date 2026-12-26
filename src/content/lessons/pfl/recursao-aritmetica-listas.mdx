@@ -1,0 +1,289 @@
+---
+title: Recursão, aritmética e listas em Prolog
+description: Predicados recursivos, guardas, acumuladores de cauda, operadores aritméticos, naturais de Peano, listas e library(lists).
+section: conteudo
+order: 9
+practices:
+  - pfl/praticar-recursao-listas
+editorial:
+  basedOn: 2026/27
+  sources:
+    - title: Programa de PFL 2026/27
+      url: https://sigarra.up.pt/feup/pt/ucurr_geral.ficha_uc_view?pv_ocorrencia_id=587002
+    - title: Slides PFL 2026/27 (PL4–PL5) e fichas P02–P03 no Moodle
+      url: https://moodle2627.up.pt/course/view.php?id=4363
+  coverage: Recursão com guardas, recursão de cauda e acumuladores, aritmética com is, comparação de números e termos, naturais de Peano, listas, append e library(lists).
+---
+
+import Dot from '../../../components/Dot.astro';
+import CodePlayground from '../../../components/CodePlayground.astro';
+import listaCons from '../../pfl/lista-cons.dot?raw';
+import recursaoListas from '../../pfl/examples/recursao-listas.pl?raw';
+
+Para somar os inteiros de $1$ até $N$ em Prolog, reduzimos o problema para $N - 1$ até atingir o caso base `0`, e só avaliamos as operações aritméticas quando os operandos já estão instanciados. A mesma estrutura indutiva aplica-se a listas através da separação cabeça/cauda.
+
+## Recursão e guardas
+
+Um predicado recursivo segue a forma de uma prova por indução:
+
+- **Uma ou mais cláusulas base**, que resolvem o caso mais simples diretamente.
+- **Uma ou mais cláusulas recursivas**, que reduzem o problema a uma instância menor e invocam o próprio predicado.
+
+Em relações sobre dados, como `ancestral/2`, o passo concreto vem antes da chamada recursiva para evitar [recursão à esquerda](/cadeiras/pfl/logica-unificacao-prolog/#terminação-e-ordem-dos-objetivos):
+
+```prolog
+ancestral(X, Y) :- pai(X, Y).
+ancestral(X, Y) :- pai(X, Z), ancestral(Z, Y).
+```
+
+Na recursão numérica, como `sum_n(+N, -Sum)` para calcular $\sum_{i=1}^{N} i$, precisamos de uma **guarda** (`N > 0`):
+
+```prolog
+sum_n(0, 0).
+sum_n(N, Sum) :-
+    N > 0,
+    N1 is N - 1,
+    sum_n(N1, Sum1),
+    Sum is Sum1 + N.
+```
+
+Sem `N > 0`, a consulta `sum_n(2, S)` ainda encontra `S = 3`, mas pedir mais soluções (`;`) faz o retrocesso entrar na segunda cláusula com `N = 0`, calcular `N1 = -1` e descer infinitamente para `-2, -3, ...`. A guarda bloqueia a segunda cláusula para `N = 0` e para qualquer entrada negativa.
+
+Em `sum_n(2, S)`, as chamadas descem até ao caso base e as somas só acontecem na subida:
+
+1. `sum_n(2, S)` calcula `N1 = 1` e chama `sum_n(1, Sum1)`, deixando `S is Sum1 + 2` pendente.
+2. `sum_n(1, Sum1)` calcula `N1 = 0` e chama `sum_n(0, Sum2)`, deixando `Sum1 is Sum2 + 1` pendente.
+3. `sum_n(0, Sum2)` casa com o caso base e liga `Sum2 = 0`.
+4. Na subida: `Sum1 is 0 + 1` dá `1`, e `S is 1 + 2` dá `3`.
+
+## Recursão de cauda e acumuladores
+
+Quando a última operação da cláusula recursiva é a própria chamada recursiva (sem trabalho pendente na subida), dizemos que o predicado tem **recursão de cauda** (_tail recursion_). Para transformar `sum_n/2`, acrescentamos um argumento **acumulador** que transporta o resultado parcial, encapsulado por `sum_n/2`:
+
+```prolog
+sum_n(N, Sum) :-
+    sum_n(N, Sum, 0).
+
+sum_n(0, Sum, Sum).
+sum_n(N, Sum, Acc) :-
+    N > 0,
+    N1 is N - 1,
+    Acc1 is Acc + N,
+    sum_n(N1, Sum, Acc1).
+```
+
+`sum_n/2` e `sum_n/3` são predicados distintos (diferentes aridades). Compara a evolução de `sum_n(2, S)` nas duas versões:
+
+| Etapa     | Sem acumulador (`sum_n/2`)       | Com acumulador (`sum_n/3`)                                   |
+| --------- | -------------------------------- | ------------------------------------------------------------ |
+| Descida 1 | `sum_n(2, S)` espera `Sum1`      | `sum_n(2, S, 0)` calcula `Acc1 = 2` e chama `sum_n(1, S, 2)` |
+| Descida 2 | `sum_n(1, Sum1)` espera `Sum2`   | `sum_n(1, S, 2)` calcula `Acc1 = 3` e chama `sum_n(0, S, 3)` |
+| Caso base | `sum_n(0, 0)`                    | `sum_n(0, 3, 3)` unifica logo `S = 3`                        |
+| Regresso  | Calcula `0 + 1` e depois `1 + 2` | Nenhuma operação pendente                                    |
+
+Quando o predicado também não deixa pontos de escolha abertos (por exemplo, com um corte verde no caso base, visto no [capítulo seguinte](/cadeiras/pfl/corte-negacao-io/#como-o-corte-poda-a-procura)), o motor reutiliza a moldura de pilha em espaço constante.
+
+## Aritmética e identidade
+
+Em Prolog, expressões aritméticas como `4 + 2` são termos compostos `+(4, 2)` e **não** são avaliadas automaticamente:
+
+- `A = 4 + 2` **unifica** `A` com o termo `4 + 2`, sem calcular `6`.
+- `B is 4 + 2` **avalia** o lado direito e unifica o resultado numérico com o lado esquerdo (`B = 6`).
+- `4 + 2 is 4 + 2` **falha**, porque o lado direito avalia para `6` e o termo `+(4, 2)` não unifica com `6`.
+- `C is 4 + B` com `B` livre produz um **erro de instanciação**: todas as variáveis do lado direito de `is/2` têm de estar instanciadas com números quando `is` executa.
+
+Por essa razão, predicados que usam `is/2` perdem a reversibilidade completa: `sum_n(+N, -Sum)` calcula `Sum` a partir de `N` ou verifica `sum_n(2, 3)`, mas não resolve `sum_n(N, 3)` para um `N` desconhecido.
+
+### Comparar valores numéricos vs. comparar termos
+
+Os operadores de comparação dividem-se em duas famílias que respondem a perguntas diferentes:
+
+| Família                                | Operadores                            | Comportamento                                                     | Exemplo                                   |
+| -------------------------------------- | ------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------- |
+| **Aritmética** (avalia ambos os lados) | `=:=`, `=\=`, `<`, `=<`, `>`, `>=`    | Avalia $E_1$ e $E_2$ como expressões numéricas antes de comparar. | `2 + 1 =:= 3` sucede; `5 =:= 5.0` sucede. |
+| **Termos** (sem avaliar)               | `==`, `\==`, `@<`, `@=<`, `@>`, `@>=` | Compara a estrutura literal e a ordem padrão dos termos.          | `2 + 1 == 3` falha; `5 == 5.0` falha.     |
+
+:::warning[Menor ou igual escreve-se `=<`]
+Ao contrário de C, Python, Java ou Haskell, em Prolog menor ou igual é **`=<`** (e maior ou igual é `>=`). Escrever `<=` não é uma comparação válida e gera um erro de sintaxe.
+:::
+
+Distinguir `=/2`, `==/2` e `=:=/2` evita erros comuns: `X = Y` tenta criar ligações entre variáveis, `X == Y` testa apenas se já são literalmente idênticos (com variáveis livres diferentes, `X == Y` falha), e `X =:= Y` exige expressões numéricas totalmente instanciadas.
+
+### Divisão inteira, resto e funções aritméticas
+
+As operações básicas são `+`, `-`, `*`, `/` (divisão em vírgula flutuante), além de funções como `round/1`, `truncate/1`, `floor/1`, `ceiling/1`, `abs/1`, `sign/1`, `min/2`, `max/2`, `sqrt/1`, `log/1`, `exp/1`, `**`, `^` e funções trigonométricas.
+
+Na divisão inteira e no resto, o comportamento com **números negativos** distingue dois pares de operadores (ISO Prolog):
+
+| Operador  | Definição                                                            | `5` e `2` | `-5` e `2` |
+| --------- | -------------------------------------------------------------------- | :-------: | :--------: |
+| `X // Y`  | Quociente inteiro truncado em direção a $0$                          |    `2`    |    `-2`    |
+| `X div Y` | Quociente inteiro arredondado para baixo ($-\infty$)                 |    `2`    |    `-3`    |
+| `X rem Y` | Resto compatível com `//`: $X - Y \cdot (X \mathbin{//} Y)$          |    `1`    |    `-1`    |
+| `X mod Y` | Resto compatível com `div`: $X - Y \cdot (X \mathbin{\text{div}} Y)$ |    `1`    |    `1`     |
+
+Nota o sinal do resto: com divisor positivo `2`, `-5 rem 2` devolve `-1` (sinal do dividendo), enquanto `-5 mod 2` devolve `1` (sinal do divisor).
+
+## Números naturais de Peano
+
+A aritmética com `is/2` sacrifica parte da pureza relacional por eficiência. Se representarmos os números naturais como termos usando a constante `0` e o funtor sucessor `s/1` ($0, s(0), s(s(0)), \dots$), a soma volta a ser uma relação completamente reversível:
+
+```prolog
+natural_number(0).
+natural_number(s(X)) :-
+    natural_number(X).
+
+% plus_peano(?X, ?Y, ?Z): X + Y = Z
+plus_peano(0, X, X) :-
+    natural_number(X).
+plus_peano(s(X), Y, s(Z)) :-
+    plus_peano(X, Y, Z).
+```
+
+Um único predicado `plus_peano/3` soma (`plus_peano(s(s(0)), s(0), Z)` dá `Z = s(s(s(0)))`), subtrai em qualquer argumento (`plus_peano(s(s(0)), Y, s(s(s(0))))` dá `Y = s(0)`) e enumera todos os pares cuja soma é um valor dado (`plus_peano(X, Y, s(s(0)))` devolve os três pares `(0, 2)`, `(1, 1)` e `(2, 0)`).
+
+<CodePlayground
+  language="prolog"
+  title="Recursão de cauda, divisão negativa e naturais de Peano"
+  code={
+    "sum_n(N, Sum) :- sum_n(N, Sum, 0).\nsum_n(0, Sum, Sum).\nsum_n(N, Sum, Acc) :-\n    N > 0,\n    N1 is N - 1,\n    Acc1 is Acc + N,\n    sum_n(N1, Sum, Acc1).\n\nnatural_number(0).\nnatural_number(s(X)) :- natural_number(X).\n\nplus_peano(0, X, X) :- natural_number(X).\nplus_peano(s(X), Y, s(Z)) :- plus_peano(X, Y, Z).\n\nmain :-\n    sum_n(5, S), write('sum_n(5): '), write(S), nl,\n    Q1 is (-5) // 2, Q2 is (-5) div 2,\n    R1 is (-5) rem 2, R2 is (-5) mod 2,\n    write('-5 com 2 -> //: '), write(Q1), write(', div: '), write(Q2),\n    write(', rem: '), write(R1), write(', mod: '), write(R2), nl,\n    findall(X-Y, plus_peano(X, Y, s(s(0))), Pares),\n    write('Pares Peano para 2: '), write(Pares), nl."
+  }
+/>
+
+## Listas e representação interna
+
+Uma lista é a estrutura de dados central do Prolog: a lista vazia escreve-se `[]`, os elementos separam-se por vírgulas dentro de parênteses retos (`[a, b, c]`) e podem ser termos arbitrários, incluindo outras listas (`[1, [a, b], X]`).
+
+Esta sintaxe é açúcar sintático para pares aninhados construídos com um funtor binário (cabeça e cauda) terminado em `[]`:
+
+```prolog
+[1, 2, 3] = .(1, .(2, .(3, [])))
+```
+
+<Dot
+  source={listaCons}
+  alt="Estrutura interna da lista [1, 2, 3] como árvore de nós ponto: cada nó aponta à esquerda para o elemento (1, 2, 3) e à direita para a cauda restante até à lista vazia []."
+/>
+
+:::note[SICStus vs. SWI-Prolog em listas e strings]
+Em **SICStus Prolog** (padrão ISO usado nas aulas), o funtor interno de lista é `'.'/2` e uma string entre aspas como `"Hello"` representa a lista de códigos ASCII `[72, 101, 108, 108, 111]`. Em **SWI-Prolog 7+** (usado no navegador), o funtor interno é `'[|]'/2` e `"Hello"` é um tipo _string_ distinto das listas. Para executar código da cadeira que trata `"..."` como listas de códigos em SWI-Prolog, declara `:- set_prolog_flag(double_quotes, codes).` no topo do ficheiro.
+:::
+
+O padrão **`[H|T]`** separa a cabeça `H` da cauda `T` (que é sempre uma lista). Também podes destacar vários elementos iniciais antes da barra:
+
+| Padrão             | Unificação com `[4, 8, 15, 16]`      |
+| ------------------ | ------------------------------------ |
+| `[H\|T]`           | `H = 4`, `T = [8, 15, 16]`           |
+| `[A, B\|T]`        | `A = 4`, `B = 8`, `T = [15, 16]`     |
+| `[H\|T]` com `[4]` | `H = 4`, `T = []`                    |
+| `[H\|T]` com `[]`  | Falha (a lista vazia não tem cabeça) |
+
+A definição indutiva de lista própria confirma que apenas a cauda precisa de continuar a ser lista; a cabeça pode ser qualquer termo:
+
+```prolog
+is_list([]).
+is_list([_|T]) :-
+    is_list(T).
+```
+
+## Predicados fundamentais e append
+
+Quatro predicados base cobrem a maioria das operações recursivas sobre listas e ilustram bem o estilo relacional:
+
+### `length(?List, ?Size)`
+
+Mede uma lista, verifica um tamanho ou gera listas de variáveis frescas (`length(L, 3)` produz `L = [_A, _B, _C]`; `length(L, S)` enumera todos os comprimentos $0, 1, 2, \dots$):
+
+```prolog
+my_length([], 0).
+my_length([_|T], L) :-
+    my_length(T, L1),
+    L is L1 + 1.
+```
+
+### `member(?Elem, ?List)` e `memberchk(?Elem, ?List)`
+
+`member/2` produz uma solução por cada ocorrência na lista; com `[2, 2]`, `member(2, [2, 2])` sucede duas vezes. Acrescentar `X \= Y` na cláusula recursiva torna as cláusulas mutuamente exclusivas e origina **`memberchk/2`**, determinístico:
+
+```prolog
+member(X, [X|_]).
+member(X, [_|T]) :-
+    member(X, T).
+
+memberchk(X, [X|_]).
+memberchk(X, [Y|T]) :-
+    X \= Y,
+    memberchk(X, T).
+```
+
+### `append(?L1, ?L2, ?L3)`
+
+Concatena `L1` e `L2` em `L3`, mas funciona em todas as direções:
+
+```prolog
+append([], L2, L2).
+append([H|T], L2, [H|T3]) :-
+    append(T, L2, T3).
+```
+
+Com um único predicado consegues concatenar (`append([1,2], [3,4], L)`), extrair sufixos (`append([1,2], L, [1,2,3,4])`), extrair prefixos (`append(L, [3,4], [1,2,3,4])`) e enumerar todas as partições (`append(L1, L2, [1,2,3])` devolve 4 divisões, incluindo as extremidades vazias `[]`).
+
+Combinando `append/3` (e por vezes `length/2`), resolvem-se várias tarefas de lista sem escrever recursão explícita:
+
+- **Pertinência:** `list_member(Elem, L) :- append(_, [Elem|_], L).`
+- **Último elemento:** `list_last(L, Last) :- append(_, [Last], L).`
+- **N-ésimo elemento (base 0):** `list_nth(N, L, Elem) :- length(Pref, N), append(Pref, [Elem|_], L).`
+- **Remover uma ocorrência:** `list_del(L, Elem, Res) :- append(A, [Elem|B], L), append(A, B, Res).`
+- **Rotação à esquerda por `N`:** `list_shift_rotate(L, N, R) :- length(Front, N), append(Front, Back, L), append(Back, Front, R).`
+
+### `sort(+List, -Sorted)` e `keysort(+PairList, -Sorted)`
+
+- **`sort/2`** ordena uma lista própria pela ordem padrão de termos e **remove duplicados** (`sort([4, 2, 2, 1], S)` dá `[1, 2, 4]`).
+- **`keysort/2`** ordena uma lista de pares `Chave-Valor` apenas pela chave e é **estável**: conserva duplicados e preserva a ordem original entre pares com a mesma chave (`keysort([2-a, 1-b, 2-c, 1-d], S)` dá `[1-b, 1-d, 2-a, 2-c]`).
+
+## Biblioteca lists e eficiência
+
+Em SICStus Prolog, a biblioteca de listas carrega-se com a diretiva `:- use_module(library(lists)).` (no SWI-Prolog, muitos destes predicados são carregados automaticamente ou diferem ligeiramente de nome). A tabela resume os predicados principais de PL5 e as diferenças relevantes para o SWI-Prolog:
+
+| Predicado (SICStus `library(lists)`)                            | Função                                                                                     | Nota SWI-Prolog                       |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------- |
+| `nth0/3,4`, `nth1/3,4`                                          | Acede, remove, insere ou substitui (com duas chamadas a partilhar `Rest`) no índice 0 ou 1 | Igual                                 |
+| `select(?X, ?XList, ?Y, ?YList)`                                | Substitui uma ocorrência de `X` por `Y`                                                    | Igual                                 |
+| `delete(+List, +Elem, -R)` e `delete/4`                         | Apaga todas as ocorrências (ou `Count` ocorrências em SICStus)                             | `delete/3` igual                      |
+| `last(?Init, ?Last, ?List)`                                     | Separa prefixo `Init` e último elemento `Last`                                             | SWI usa `last(?List, ?Last)`          |
+| `segment/2`, `sublist/5`                                        | Sublistas contíguas com comprimentos de prefixo/parte/sufixo                               | Específicos de SICStus                |
+| `append(+ListOfLists, -List)`                                   | Achata uma lista de listas (`concat` em Haskell)                                           | Igual                                 |
+| `reverse/2`, `permutation/2`, `rotate_list/3`                   | Inversão, permutações e rotação cíclica                                                    | `reverse/2` e `permutation/2` iguais  |
+| `transpose/2`                                                   | Transpõe matriz (lista de listas)                                                          | Em SWI: `library(clpfd)`              |
+| `remove_dups/2`, `sumlist/2`                                    | Remove repetidos; soma lista de números                                                    | Em SWI: `list_to_set/2`, `sum_list/2` |
+| `max_member/2,3`, `min_member/2,3`                              | Máximo/mínimo (com comparador opcional `:Comp` de aridade 2)                               | `max_member/2`, `min_member/2`        |
+| `maplist/2..4`, `include/3..5`, `exclude/3..5`                  | Testa, transforma (`map`), combina (`zipWith`) ou filtra listas                            | `library(apply)` (autoload)           |
+| `scanlist/4`, `cumlist/4`, `map_product/4`, `some/2`, `group/4` | Dobragem (`foldl`), somas parciais, produto cartesiano, existencial e prefixo contínuo     | Em SWI: `foldl/4`, `scanl/4`          |
+
+### Inverter uma lista: $O(n^2)$ vs. $O(n)$
+
+Embora `append/3` simplifique protótipos, usá-lo dentro de uma recursão pode degradar o custo. Inverter uma lista com `append/3`:
+
+```prolog
+reverse_lento([], []).
+reverse_lento([X|Xs], Rev) :-
+    reverse_lento(Xs, Ys),
+    append(Ys, [X], Rev).
+```
+
+percorre `Ys` inteiro em cada regresso da recursão, gerando uma árvore de prova de tamanho $O(n^2)$ para uma lista de $n$ elementos. Com um acumulador de cauda, cada elemento passa diretamente para a cabeça do acumulador em $O(1)$, reduzindo o total para $O(n)$ passos:
+
+```prolog
+inverter_acc(Xs, Rev) :-
+    inverter_acc(Xs, [], Rev).
+
+inverter_acc([], Acc, Acc).
+inverter_acc([X|Xs], Acc, Rev) :-
+    inverter_acc(Xs, [X|Acc], Rev).
+```
+
+<CodePlayground
+  language="prolog"
+  title="append, memberchk, keysort e inversão linear"
+  code={recursaoListas}
+/>

@@ -42,7 +42,7 @@ export const questions: PrologQuestion[] = [
     reasoning:
       'A sintaxe exige um operador infixo e outro pós-fixo, cujo termo pode ser o operando direito de `has`.',
     explanation:
-      '/cadeiras/pfl/procura-jogos-simbolos/#termos-que-representam-expressões',
+      '/cadeiras/pfl/metaprogramacao-operadores-prolog/#operadores-precedência-e-associatividade',
   },
   {
     id: 'mt2-terms-argumento-termo',
@@ -84,7 +84,7 @@ export const questions: PrologQuestion[] = [
     reasoning:
       'A lista produzida por `=..` começa pelo funtor. `append/3` seleciona o terceiro elemento da lista.',
     explanation:
-      '/cadeiras/pfl/procura-jogos-simbolos/#termos-que-representam-expressões',
+      '/cadeiras/pfl/metaprogramacao-operadores-prolog/#inspeção-de-termos-e-ordem-superior',
   },
   {
     id: 'mt2-terms-recursao-final',
@@ -127,7 +127,7 @@ export const questions: PrologQuestion[] = [
     reasoning:
       'O acumulador permite passar trabalho por fazer para a chamada seguinte, deixando-a como último objetivo.',
     explanation:
-      '/cadeiras/pfl/prolog-recursao-procura/#acumuladores-e-terminação',
+      '/cadeiras/pfl/recursao-aritmetica-listas/#recursão-de-cauda-e-acumuladores',
   },
   {
     id: 'mt2-terms-listas-diferenca',
@@ -170,7 +170,8 @@ export const questions: PrologQuestion[] = [
     solution: 'Só A está correta.',
     reasoning:
       'A cauda partilhada delimita o segmento, mas não guarda o seu comprimento.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation:
+      '/cadeiras/pfl/metaprogramacao-operadores-prolog/#estruturas-incompletas-e-listas-diferença',
   },
   {
     id: 'mt2-terms-operador-some',
@@ -214,7 +215,7 @@ export const questions: PrologQuestion[] = [
     reasoning:
       'A forma prefixa deve ter prioridade inferior à ligação e usar `x` para proibir repetição à mesma prioridade.',
     explanation:
-      '/cadeiras/pfl/procura-jogos-simbolos/#termos-que-representam-expressões',
+      '/cadeiras/pfl/metaprogramacao-operadores-prolog/#operadores-precedência-e-associatividade',
   },
   {
     id: 'mt2-terms-operador-and',
@@ -257,7 +258,7 @@ export const questions: PrologQuestion[] = [
     reasoning:
       'Um operador infixo associativo e de menor prioridade pode aparecer no operando direito de `requires`.',
     explanation:
-      '/cadeiras/pfl/procura-jogos-simbolos/#termos-que-representam-expressões',
+      '/cadeiras/pfl/metaprogramacao-operadores-prolog/#operadores-precedência-e-associatividade',
   },
   {
     id: 'mt2-terms-corte-consulta',
@@ -282,7 +283,7 @@ export const questions: PrologQuestion[] = [
     solution: 'É um corte vermelho.',
     reasoning:
       'O corte fixa a primeira solução de `member/2`; removê-lo altera o conjunto de respostas.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+    explanation: '/cadeiras/pfl/corte-negacao-io/#corte-verde-e-corte-vermelho',
   },
   {
     id: 'mt2-terms-mover-corte',
@@ -311,6 +312,6 @@ export const questions: PrologQuestion[] = [
       'Não. O corte inicial não elimina as alternativas de `member(X, ...)`.',
     reasoning:
       'Um corte elimina escolhas anteriores, não as que são criadas depois de o executar.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#corte-e-findall',
+    explanation: '/cadeiras/pfl/corte-negacao-io/#como-o-corte-poda-a-procura',
   },
 ];

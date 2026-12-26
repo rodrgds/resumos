@@ -1,5 +1,8 @@
 import type { PrologQuestion } from './questions';
 
+const clpfdLink =
+  '/cadeiras/pfl/metaprogramacao-operadores-prolog/#açúcar-sintático-estatísticas-e-bibliotecas';
+
 export const questions: PrologQuestion[] = [
   {
     id: 'mt2-allocation-binary-space',
@@ -10,35 +13,35 @@ export const questions: PrologQuestion[] = [
       kind: 'choice',
       options: [
         {
-          text: 'a. $2^{NK}$',
+          text: '$2^{NK}$',
           correct: true,
           explanation:
-            'Cada uma das NK variáveis binárias tem duas possibilidades. A exclusividade de atribuição de cada presente é uma restrição posterior.',
+            'Cada uma das $NK$ variáveis binárias assume 0 ou 1; a exclusividade de atribuição de cada presente é imposta depois como restrição.',
         },
         {
-          text: 'b. $N^K$',
+          text: '$N^K$',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. Cada uma das NK variáveis binárias tem duas possibilidades. A exclusividade de atribuição de cada presente é uma restrição posterior.',
+            'Corresponderia a $K$ variáveis de domínio $N$, não a uma matriz de $NK$ variáveis binárias.',
         },
         {
-          text: 'c. $NK$',
+          text: '$NK$',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. Cada uma das NK variáveis binárias tem duas possibilidades. A exclusividade de atribuição de cada presente é uma restrição posterior.',
+            '$NK$ é apenas o número de variáveis da matriz, não o número total de atribuições ($2^{NK}$).',
         },
         {
-          text: 'd. $K^N$',
+          text: '$K^N$',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. Cada uma das NK variáveis binárias tem duas possibilidades. A exclusividade de atribuição de cada presente é uma restrição posterior.',
+            'Esse é o espaço da modelação alternativa com uma variável em `1..K` por presente, não da matriz binária.',
         },
       ],
     },
     solution: '',
     reasoning:
       'Contam-se atribuições às variáveis da modelação, não apenas soluções válidas.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation: clpfdLink,
   },
   {
     id: 'mt2-allocation-index-space',
@@ -49,35 +52,35 @@ export const questions: PrologQuestion[] = [
       kind: 'choice',
       options: [
         {
-          text: 'a. $NK$',
+          text: '$NK$',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. Há N variáveis e K escolhas independentes para cada uma. Cada atribuição já escolhe uma pessoa por presente.',
+            'Soma os tamanhos dos domínios em vez de os multiplicar: cada um dos $N$ presentes tem $K$ escolhas independentes.',
         },
         {
-          text: 'b. $2^{NK}$',
+          text: '$2^{NK}$',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. Há N variáveis e K escolhas independentes para cada uma. Cada atribuição já escolhe uma pessoa por presente.',
+            'Esse é o espaço da matriz binária de $NK$ variáveis, não da modelação com uma variável por presente.',
         },
         {
-          text: 'c. $K^N$',
+          text: '$K^N$',
           correct: true,
           explanation:
-            'Há N variáveis e K escolhas independentes para cada uma. Cada atribuição já escolhe uma pessoa por presente.',
+            'Há $N$ variáveis (uma por presente) e $K$ escolhas independentes (pessoas) para cada uma.',
         },
         {
-          text: 'd. $N^K$',
+          text: '$N^K$',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. Há N variáveis e K escolhas independentes para cada uma. Cada atribuição já escolhe uma pessoa por presente.',
+            'Troca presentes por pessoas: há $N$ variáveis de domínio $K$, não $K$ variáveis de domínio $N$.',
         },
       ],
     },
     solution: '',
     reasoning:
       'Mudar a representação muda o número de variáveis e os seus domínios.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation: clpfdLink,
   },
   {
     id: 'mt2-allocation-parity',
@@ -95,7 +98,7 @@ export const questions: PrologQuestion[] = [
     solution: '',
     reasoning:
       'O presente de índice ímpar só pode ir para uma pessoa de índice par; o presente de índice par só pode ir para uma pessoa de índice ímpar. Não há `all_distinct/1` nem uma restrição sobre quantos presentes cada pessoa recebe.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation: clpfdLink,
     definitions:
       ':- use_module(library(clpfd)).\npres(N,K,Vars) :-\n    length(Vars,N), domain(Vars,1,K), indices(1,Vars), labeling([],Vars).\nindices(I,[V|Vs]) :- V mod 2 #\\= I mod 2, J is I+1, indices(J,Vs).\nindices(_,[]).\n% Compatibilidade com a notação domain/3.\ndomain(Vars,Lo,Hi) :- Vars ins Lo..Hi.',
   },
@@ -108,35 +111,35 @@ export const questions: PrologQuestion[] = [
       kind: 'choice',
       options: [
         {
-          text: 'a. Não.',
+          text: 'Não.',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. O propagador pode ajustar os extremos do intervalo sem remover todos os valores interiores incompatíveis. Por exemplo, `X in 1..10` e `X mod 2 #\\= 1` deixam um intervalo `2..10`; nem todos os ímpares interiores são eliminados antes de `labeling`.',
+            'Altera sim: quando um extremo do domínio tem a paridade proibida (por exemplo, `1` em `1..10` com `V mod 2 #\\= 1`), o propagador ajusta esse limite.',
         },
         {
-          text: 'b. O limite inferior ou superior do domínio das variáveis é alterado.',
+          text: 'O limite inferior ou superior do domínio das variáveis é alterado.',
           correct: true,
           explanation:
-            'O propagador pode ajustar os extremos do intervalo sem remover todos os valores interiores incompatíveis. Por exemplo, `X in 1..10` e `X mod 2 #\\= 1` deixam um intervalo `2..10`; nem todos os ímpares interiores são eliminados antes de `labeling`.',
+            'A propagação por intervalos ajusta os extremos incompatíveis (por exemplo, `1..10` com `V mod 2 #\\= 1` passa a `2..10`), sem eliminar necessariamente os valores interiores.',
         },
         {
-          text: 'c. Todos os valores redundantes são removidos dos domínios das variáveis.',
+          text: 'Todos os valores redundantes são removidos dos domínios das variáveis.',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. O propagador pode ajustar os extremos do intervalo sem remover todos os valores interiores incompatíveis. Por exemplo, `X in 1..10` e `X mod 2 #\\= 1` deixam um intervalo `2..10`; nem todos os ímpares interiores são eliminados antes de `labeling`.',
+            'A propagação por intervalos só estreita os extremos, não abre buracos interiores (os restantes valores ímpares em `2..10` mantêm-se até `labeling/2`).',
         },
         {
-          text: 'd. Sim, mas apenas em algumas das variáveis.',
+          text: 'Sim, mas apenas em algumas das variáveis.',
           correct: false,
           explanation:
-            'Esta opção não corresponde ao modelo pedido. O propagador pode ajustar os extremos do intervalo sem remover todos os valores interiores incompatíveis. Por exemplo, `X in 1..10` e `X mod 2 #\\= 1` deixam um intervalo `2..10`; nem todos os ímpares interiores são eliminados antes de `labeling`.',
+            'A redução de extremos aplica-se a todas as variáveis cujo limite inferior ou superior viole a paridade exigida, afetando quer presentes pares quer ímpares.',
         },
       ],
     },
     solution: '',
     reasoning:
       'A propagação reduz os domínios, mas não deve ser confundida com a enumeração das soluções. O efeito concreto depende do domínio e do propagador.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation: clpfdLink,
     definitions:
       ':- use_module(library(clpfd)).\npres(N,K,Vars) :-\n    length(Vars,N), domain(Vars,1,K), indices(1,Vars), labeling([],Vars).\nindices(I,[V|Vs]) :- V mod 2 #\\= I mod 2, J is I+1, indices(J,Vs).\nindices(_,[]).\n% Compatibilidade com a notação domain/3.\ndomain(Vars,Lo,Hi) :- Vars ins Lo..Hi.',
   },
@@ -176,7 +179,7 @@ export const questions: PrologQuestion[] = [
       ':- use_module(library(clpfd)).\nconstroi_bins(_,[],[]).\nconstroi_bins(I,[V|Vs],[B|Bs]) :-\n    B #<==> (V #= I), constroi_bins(I,Vs,Bs).',
     reasoning:
       'A equivalência reificada `B #<==> (V #= I)` permite deduzir o bit a partir do destinatário e restringir o destinatário a partir do bit.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation: clpfdLink,
     definitions:
       'constroi_binarias(I,K,Vars,[LBin|LBins]) :-\n    I =< K, !, constroi_bins(I,Vars,LBin),\n    J is I+1, constroi_binarias(J,K,Vars,LBins).\nconstroi_binarias(_,_,_,[]).',
   },
@@ -211,8 +214,8 @@ export const questions: PrologQuestion[] = [
     solution:
       ':- use_module(library(clpfd)).\narmario([[20,30,6,50],[50,75,15,125],[60,90,18,150],[30,45,9,75],[40,60,12,100]]).\nobjetos([114-54,305-30,295-53,376-39,468-84,114-48,337-11,259-80,473-28,386-55,258-39,391-37,365-76,251-18,144-42,399-94,463-48,473-9,132-56,367-81]).\nprat(Rows,Objects,Vars) :-\n    Rows=[First|_], length(First,Cols), maplist(same_length(First),Rows),\n    append(Rows,Caps), length(Caps,K), same_length(Objects,Vars), Vars ins 1..K,\n    object_data(Objects,Weights,Volumes),\n    compartment_loads(Caps,1,Vars,Weights,Volumes,Loads),\n    Last is K-Cols, numlist(1,Last,Upper), maplist(not_heavier(Loads,Cols),Upper),\n    labeling([],Vars).\nobject_data([],[],[]).\nobject_data([W-V|Os],[W|Ws],[V|Vs]) :- object_data(Os,Ws,Vs).\ncompartment_loads([],_,_,_,_,[]).\ncompartment_loads([Cap|Caps],I,Vars,Weights,Volumes,[Load|Loads]) :-\n    maplist(in_slot(I),Vars,Bits), scalar_product(Volumes,Bits,#=<,Cap),\n    scalar_product(Weights,Bits,#=,Load),\n    J is I+1, compartment_loads(Caps,J,Vars,Weights,Volumes,Loads).\nin_slot(I,V,B) :- B #<==> (V #= I).\nnot_heavier(Loads,Cols,I) :-\n    J is I+Cols, nth1(I,Loads,Upper), nth1(J,Loads,Lower), Upper #=< Lower.',
     reasoning:
-      'Materializa-se a atribuição de cada objeto a cada compartimento. Produtos escalares somam volumes e pesos; a capacidade limita o volume e uma comparação por coluna limita o peso superior.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+      'Materializa-se a atribuição de cada objeto a cada compartimento. Produtos escalares somam volumes e pesos; a capacidade limita o volume e uma comparação por coluna limita o peso superior (dialeto SWI-Prolog de `library(clpfd)`: `ins`).',
+    explanation: clpfdLink,
     context:
       'Há N objetos maleáveis, com peso em gramas e volume em cm³, para distribuir por compartimentos de um armário matricial. Cada compartimento tem uma capacidade volumétrica. O peso total num compartimento não pode ser superior ao do compartimento imediatamente abaixo na mesma coluna. Numere os compartimentos por linhas, da esquerda para a direita e de cima para baixo.',
   },
@@ -232,7 +235,7 @@ export const questions: PrologQuestion[] = [
     solution: '',
     reasoning:
       'Use X_i em `1..K` para o compartimento do objeto i. Para cada compartimento j, B_ij equivale a X_i=j. A soma Volume_i×B_ij não excede a capacidade j; a soma Peso_i×B_ij é o peso j. Para cada posição que tenha uma posição inferior na mesma coluna, imponha Peso_j ≤ Peso_inferior. A pesquisa etiqueta os X_i.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation: clpfdLink,
     definitions:
       'armario([[20,30,6,50],[50,75,15,125],[60,90,18,150],[30,45,9,75],[40,60,12,100]]).\nobjetos([114-54,305-30,295-53,376-39,468-84,114-48,337-11,259-80,473-28,386-55,258-39,391-37,365-76,251-18,144-42,399-94,463-48,473-9,132-56,367-81]).',
     context:
@@ -269,8 +272,8 @@ export const questions: PrologQuestion[] = [
     solution:
       ':- use_module(library(clpfd)).\n:- dynamic objeto/3, homens/1, tempo_max/1.\nobjeto(piano,3,30).\nobjeto(cadeira,1,10).\nobjeto(cama,3,15).\nobjeto(mesa,2,15).\nhomens(4).\ntempo_max(60).\nfurniture(Schedule,Total) :-\n    findall(obj(N,R,D),objeto(N,R,D),Objs), homens(Limit), tempo_max(Max),\n    same_length(Objs,Starts), same_length(Objs,Ends),\n    Starts ins 0..Max, Ends ins 0..Max,\n    build_jobs(Objs,Starts,Ends,Tasks,Schedule),\n    cumulative(Tasks,[limit(Limit)]), max_end(Ends,Total),\n    once(labeling([min(Total),ffc,bisect],Starts)).\nbuild_jobs([],[],[],[],[]).\nbuild_jobs([obj(N,R,D)|Os],[S|Ss],[E|Es],[task(S,D,E,R,N)|Ts],[task(N,S,E)|Ps]) :-\n    E #= S+D, build_jobs(Os,Ss,Es,Ts,Ps).\nmax_end([],0).\nmax_end([E|Es],M) :- max_end(Es,Rest), M #= max(E,Rest).',
     reasoning:
-      'Uma variável indica o início de cada tarefa. O fim é início mais duração. `cumulative/2` limita trabalhadores simultâneos, o máximo dos fins dá o tempo total e a pesquisa minimiza esse total.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+      'Uma variável indica o início de cada tarefa. O fim é início mais duração. `cumulative/2` limita trabalhadores simultâneos, o máximo dos fins dá o tempo total e a pesquisa minimiza esse total (dialeto SWI-Prolog de `library(clpfd)`: `ins` e `min/1`).',
+    explanation: clpfdLink,
     context:
       'Existem quatro trabalhadores e, no máximo, 60 minutos. Transportar um piano exige três trabalhadores durante 30 minutos; uma cadeira, um durante 10; uma cama, três durante 15; uma mesa, dois durante 15. As tarefas não podem ser interrompidas. Pretende-se concluir tudo no menor tempo possível. O programa tem de funcionar também com outros objetos, números de trabalhadores e limites de tempo.',
   },
@@ -290,7 +293,7 @@ export const questions: PrologQuestion[] = [
     solution: '',
     reasoning:
       'Use um início S_i em `0..TempoMax` por objeto e um fim E_i=S_i+Duração_i, também limitado por `TempoMax`. Cada tarefa consome o número de trabalhadores indicado no seu facto durante [S_i,E_i). `cumulative/2` limita o consumo agregado ao total de homens. `Total` é o máximo dos E_i e deve ser minimizado na pesquisa.',
-    explanation: '/cadeiras/pfl/prolog-recursao-procura/#listas-e-aritmética',
+    explanation: clpfdLink,
     definitions:
       ':- dynamic objeto/3, homens/1, tempo_max/1.\nobjeto(piano,3,30).\nobjeto(cadeira,1,10).\nobjeto(cama,3,15).\nobjeto(mesa,2,15).\nhomens(4).\ntempo_max(60).',
     context:
