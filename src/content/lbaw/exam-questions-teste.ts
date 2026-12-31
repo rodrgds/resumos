@@ -113,7 +113,7 @@ export const testeModelacao: ExamQuestion[] = [
     id: 'lbaw-teste-2018-q2',
     title: 'Esquema relacional de utilizadores e itens',
     source: 'Exame modelo, 2018',
-    topic: 'modelacao',
+    topic: 'relacional',
     prompt:
       'Considere um modelo conceptual com duas entidades, User e Item, numa associação de um para muitos: cada item pertence a um único utilizador e um utilizador pode ter vários itens. Qual dos seguintes esquemas relacionais representa melhor esse modelo?',
     answer: {
@@ -154,7 +154,7 @@ export const testeModelacao: ExamQuestion[] = [
     id: 'lbaw-teste-2019-q1',
     title: 'Composição de quartos num hotel',
     source: 'Teste de prática, 2019',
-    topic: 'modelacao',
+    topic: 'conceptual',
     prompt:
       'Para melhor representar num diagrama de classes UML a afirmação "Hoteis são constituídos por listas de quartos numerados sequencialmente dentro do hotel", o que deve ser feito?',
     answer: {
@@ -195,7 +195,7 @@ export const testeModelacao: ExamQuestion[] = [
     id: 'lbaw-teste-2021-q2',
     title: 'Classificação da herança de Animal',
     source: 'Teste de prática, 2021',
-    topic: 'modelacao',
+    topic: 'conceptual',
     prompt:
       "Considere que a partir de um modelo conceptual em UML com generalização foi gerado o esquema relacional:\n\n```sql\nCREATE TABLE animal (\n   id SERIAL,\n   nome VARCHAR(30) NOT NULL,\n   tipo ENUM ('cao', 'gato', 'golfinho') NOT NULL\n);\n```\n\nComo classifica a herança representada em UML?",
     answer: {
@@ -599,7 +599,7 @@ export const testeWeb: ExamQuestion[] = [
     id: 'lbaw-teste-2018-q5',
     title: 'O que é o AJAX',
     source: 'Exame modelo, 2018',
-    topic: 'web',
+    topic: 'cliente',
     prompt: 'O que é o AJAX?',
     answer: {
       kind: 'choice',
@@ -675,7 +675,7 @@ export const testeWeb: ExamQuestion[] = [
     id: 'lbaw-teste-2021-q6',
     title: 'Eloquent e Blade na framework Laravel',
     source: 'Teste de prática, 2021',
-    topic: 'web',
+    topic: 'laravel',
     prompt:
       'Na framework Laravel, quais das seguintes tecnologias são usadas para, respetivamente, (1) gerir o acesso aos dados e (2) definir as vistas HTML?',
     answer: {
@@ -713,7 +713,7 @@ export const testeWeb: ExamQuestion[] = [
     id: 'lbaw-teste-2023-q3',
     title: 'O que é um leitor de ecrã',
     source: 'Teste de prática, 2023',
-    topic: 'web',
+    topic: 'qualidade',
     prompt: 'O que é um leitor de ecrã (screen reader)?',
     answer: {
       kind: 'choice',
