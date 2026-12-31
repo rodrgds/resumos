@@ -25,5 +25,3 @@
 
 - [GitHub](fontes-github.md): apontamentos, exercícios, exames e projetos públicos.
 - [Bibliografia](fontes-bibliografia.md): manuais, evidência da FEUP e acesso legal.
-- [Moodle](fontes-moodle.md): recolha e verificação dos materiais da cadeira.
-- [Arquivo local](fontes-locais.md): organização dos materiais privados de referência.

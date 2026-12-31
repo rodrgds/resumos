@@ -8,13 +8,9 @@ Foram verificados **82 registos de artefactos** e consolidados em **64 pares cad
 
 O resultado não é uniforme. P, AED, BD, SO, LTW, ME, COMP, CG, IA, RC e FSI têm material forte. FSC ficou sem uma fonte pública específica convincente; ALGA ficou apenas com uma pista de proveniência mista. Em PI e CPD, o material útil é sobretudo documentação de projetos.
 
-## Coleção local
+## Fontes oficiais acrescentadas
 
-Em 1 de outubro de 2026 foram guardados **74 arquivos de repositórios**, num total de **3 015 060 227 bytes**: os 67 repositórios distintos do inventário e sete fontes oficiais de autores. Cada arquivo está fixado ao SHA completo do commit obtido de `HEAD`, tem um SHA-256 próprio e teve os membros lidos sem executar o código.
-
-[`fontes-github.json`](fontes-github.json) mantém os 64 pares cadeira-repositório originais. Cada entrada liga a `local_snapshot_id`; `local_snapshots` descreve os 74 arquivos, e `supplementary_resources` identifica as sete fontes acrescentadas. [Fontes locais](fontes-locais.md) reúne os ficheiros já existentes e as novas cópias.
-
-Os arquivos ficam em `/_data/github/<autor>--<repositório>/<commit>.tar.gz`, ignorados pelo Git. Os nomes individuais de ficheiros e os aliases de conteúdo ficam apenas em `/_data/references/inventory.json`. Os direitos e a adequação ao programa continuam a ser verificados por documento.
+[`fontes-github.json`](fontes-github.json) mantém os 64 pares cadeira-repositório originais e identifica as sete fontes oficiais acrescentadas em `supplementary_resources`. Os direitos e a adequação ao programa continuam a ser verificados por documento.
 
 | Fonte oficial acrescentada                                              | Cadeiras             | Material local                                                              |
 | ----------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------- |

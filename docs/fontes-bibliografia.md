@@ -10,13 +10,9 @@ ALGA, AMII, Projeto UP, AED, Física II, LDTS, BD e SO têm bibliografias 2026/2
 
 PDFs aleatórios no GitHub, espelhos de manuais e cópias sem autorização clara foram excluídos. `Acesso gratuito autorizado` também não significa automaticamente uma licença aberta para redistribuir ou adaptar.
 
-O Moodle de análise de dados em Python inclui How to Think Like a Computer Scientist, 3.ª edição de 2020, com os mesmos bytes da cópia já catalogada, e Python for Everybody, de Charles R. Severance, com 245 páginas. Os dois ficam identificados no [inventário Moodle](fontes-moodle.json).
+## Notas por obra
 
-## Ficheiros locais
-
-A coleção de 2 de outubro de 2026 tem **95 ficheiros de livros e suplementos**, incluindo **12 PDFs de texto integral** e **68 capítulos públicos do OSTEP**. Há ainda **74 arquivos do GitHub**, guardados numa revisão fixa. [Fontes locais](fontes-locais.md) explica os totais, os caminhos e a deduplicação.
-
-Cada entrada de [`fontes-bibliografia.json`](fontes-bibliografia.json) tem um `reference_id` e um `local_reference`. Os ficheiros são descritos uma única vez em `local_artifacts`, com edição verificada, data, tamanho, SHA-256 e tipo. Slides, código e capítulos não são marcados como um livro completo. As **75 obras da lista fornecida** têm correspondência bibliográfica; isso não significa que todas tenham um PDF local.
+Cada entrada de [`fontes-bibliografia.json`](fontes-bibliografia.json) documenta a edição verificada e a disponibilidade pública ou licenciamento. Slides, código e capítulos não são marcados como um livro completo.
 
 - **Tanenbaum e Wetherall, Computer Networks, 5.ª edição:** o PDF fornecido foi guardado localmente. As páginas iniciais confirmam 2011 e ISBN 9780132126953. Tem 962 páginas; `pdfinfo` assinala avisos de dicionário, mas a árvore de páginas e o texto inicial são legíveis. Não foi verificada uma licença aberta.
 - **Programming in Haskell, 2.ª edição:** slides e código oficiais de Graham Hutton, sem o texto integral do livro.
