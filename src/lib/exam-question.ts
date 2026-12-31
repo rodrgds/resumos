@@ -16,6 +16,7 @@ export type ExamCodeLanguage =
   | 'haskell'
   | 'python'
   | 'javascript'
+  | 'php'
   | 'java'
   | 'c'
   | 'cpp'
@@ -43,6 +44,8 @@ export interface ExamQuestion {
   definitions?: string;
   definitionsLanguage?: ExamCodeLanguage;
   figures?: { label: string; alt: string; svg: string }[];
+  /** Diagram source rendered at build time, shown after the prompt. */
+  diagram?: { kind: 'mermaid' | 'dot'; source: string; alt: string };
   answer: ExamAnswer;
   /** Markdown for non-code answers; source code for code answers. */
   solution: string;
